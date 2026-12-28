@@ -4,15 +4,21 @@
 ;
 ; Két réteg: elöl a kártya csempés, görgő képe, mögötte a TVC saját 16 színű képe. A táj átlátszó részein
 ; (hasadékok, aknák) a TVC képe látszik; ha épp nincs ilyen rész a képernyőn, a háttér kicserélődik.
-; A pálya külön fájl (NLLEVEL1.LVL), a kártya gyors RAM-jába töltődik. Lapok:
+; Minden pálya külön fájl (NLLEVEL1.LVL ...), egészben a kártya lassú memóriájába töltődik, és ott is marad: újra kezdve
+; már nem kell tölteni. Induláskor onnan kerül a gyors RAM-ba, illetve a program OVL címére, ami a pályához tartozik.
+; A gyors RAM lapjai:
 ;   1: látszó csempék (éjszakai, villámfényes), 2: sprite-ok, 3: két térkép (villanásmentes váltás), 10-12: háttérképek
-;   A pálya 128 soros szakaszokból áll, mind a kártya lassú memóriájában vár. Kettő van egyszerre a gyors RAM-ban:
+;   4: a függvények paraméterei, átmenő hely, és a címképernyő adatai (az OVL-en kívül itt várnak)
+;   A pálya 128 soros szakaszokból áll. Kettő van egyszerre a gyors RAM-ban:
 ;   6-7, 8-9: a csempéik, 13: a térképük, cserelistáik, felhőmaszkjuk. Amelyik elhagyta a képet, annak a helyére a
 ;   kártya másolja a következőt, képkockánként 2 KB-ot (folyam). Az utolsó kettő körbejár.
 ; Egyszerre 256-féle csempe látszhat; a belépő sorokhoz kellőket menet közben másolja be.
 ; A kártya grafikus regisztereit a megszakítás írja, a kép alján.
 ; ============================================================================
             DEFINE CIM_NELKUL
+            IFNDEF RESZ            ; build.py: 0 a program, benne a címkép; 1-től a pályák cserélhető része (OVL)
+            DEFINE RESZ 0
+            ENDIF
             DEFINE CSAK_SID
             include "cas.inc"
 P_SAVE      equ 0003h
@@ -24,7 +30,24 @@ TERKEP      equ 8000h
 PALYA       equ 0C000h              ; 128 x 24 bájt; a másik félé +2000h
 L_CSERE     equ PALYA + 0C00h       ; soronként a cserelista címe
 L_MASZK     equ PALYA + 0D00h       ; soronként 24 bit: felhő
-LASSU       equ 70h                 ; a pálya helye a lassú memóriában: 700000h
+LASSU       equ 78h                 ; az első pálya helye a lassú memóriában: 780000h; a többié 80000h-val lejjebb
+; a fájl részei a lassú memóriában, 256 bájtban: szakaszok, a főellenség (32 KB), bemondás (32 KB), OVL, sprite-ok, hátterek
+FO_TAR      equ SZAKASZOK * 0A0h
+H_OVL       equ FO_TAR + 100h
+H_SPRITE    equ H_OVL + 20h
+DARAB       equ 31                  ; 16 KB-os darab egy fájlban
+            assert H_SPRITE + 4 * 40h == DARAB * 40h
+; az OVL eleje: a pálya belépési pontjai
+ovl_zene    equ OVL                 ; a pálya zenéje
+ovl_hull    equ OVL + 2             ; a hullámok
+ovl_hp      equ OVL + 4             ; a főellenség részeinek ereje
+ovl_gorget  equ OVL + 7
+ovl_fonok   equ OVL + 10
+ovl_arc     equ OVL + 13
+ovl_kris    equ OVL + 16            ; képkockánként, a lövések után
+CIM_ITT     equ 8000h + 2800h       ; a 4. lapon: a címképernyő adatai
+CIM_HOSSZ   equ 1700h
+OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
 L_PALYA     equ 13
 L_CSEMPE    equ 6
 L_HATTER    equ 10
@@ -58,8 +81,6 @@ HAJOK       equ 3
 VEDETT      equ 120                 ; az új hajó ennyi képkockáig sérthetetlen
 TOLTES_MAX  equ 96
 TOLTES_KELL equ 28
-FO_AGYU     equ 32                  ; a főellenség részeinek ereje
-FO_MAG      equ 96
 VEGE_IDO    equ 1024                ; 20 mp, a záró zene 17
 
 start:      push ix
@@ -88,6 +109,8 @@ start:      push ix
             call cim_ki             ; LOADING, aztán a címkép is, már a töltés alatt
             call tolt
             jp nz, tolt_hiba
+            ld a, 1
+            ld (megvan), a
             di
             ld sp, verem
             ld hl, 0038h
@@ -121,6 +144,41 @@ fekete:     xor a
 indul:      call fekete
             ld hl, crtc_ki          ; amíg a kép összeáll, a TVC egy sort se mutasson
             call crtc
+            ld hl, zaro
+            call regs
+            call sprite_be
+            ld de, H_SPRITE + 40h   ; a három háttér
+            ld hl, L_HATTER * 40h
+            ld b, 3
+.h:         push bc
+            push de
+            push hl
+            call masol16
+            pop hl
+            pop de
+            ld bc, 40h
+            add hl, bc
+            ex de, hl
+            add hl, bc
+            ex de, hl
+            pop bc
+            djnz .h
+            ld de, H_OVL            ; a pálya saját része
+            ld hl, 104h
+            ld a, 20h
+            call masol
+            ld a, 4
+            call lap
+            ld hl, OVL_ITT
+            ld de, OVL
+            ld bc, 2000h
+            ldir
+            ld hl, (ovl_hull)
+            ld (hull_p), hl
+            ld hl, ovl_hp
+            ld de, fo_hp
+            ld bc, 3
+            ldir
             ld a, L_PALYA
             call lap3
             ld a, 3
@@ -184,7 +242,7 @@ indul:      call fekete
             ld a, L_PALYA
             call lap3
             call hg_init
-            ld hl, hz_zene
+            ld hl, (ovl_zene)
             call hg_zene
             ld hl, kezdo
             call regs
@@ -206,10 +264,104 @@ it_be:
             ei
             ret
 
-; ---- címképernyő: 256 x 240-es, 16 színű kép a 6-7. lapon (oda induláskor a pálya kerül) -----------------------
-cim_ki:     di
-            call fekete
-            ld a, 2                 ; amíg a címkép kibomlik: fekete kép, rajta csak a LOADING, a 2-3. lapon
+; a mostani pálya sprite-jai a 2. lapra
+sprite_be:  ld de, H_SPRITE
+            ld hl, 2 * 40h
+; 16 KB a pálya fájljának DE helyéről a gyors RAM HL helyére (256 bájtban)
+masol16:    ld a, 40h
+masol:      ld (foly_par + 7), a
+            ld (foly_par + 1), hl
+            ld a, (lassu)
+            add a, d
+            ld d, a
+            ld (foly_par + 4), de
+            call foly_kuld
+            ld a, 8
+            ld (foly_par + 7), a
+            ret
+; a címképernyő adatai vissza az OVL-re
+ovl_cim:    ld a, 4
+            call lap
+            ld hl, CIM_ITT
+            ld de, OVL
+            ld bc, CIM_HOSSZ
+            ldir
+            ret
+
+; ---- egy pálya eleje: a neve, és ha még nincs bent, a betöltése -----------------------------------------------
+palya_be:   call ovl_cim
+            call ures_kep
+            ld a, (palya)
+            ld b, a
+            ld c, 1
+            inc b
+            ld a, LASSU + 8
+.l:         sub 8
+            rlc c
+            djnz .l
+            rrc c
+            ld (lassu), a
+            ld a, c
+            ld (kell), a
+            ld a, (palya)           ; LEVEL n, alatta a neve
+            add a, '1'
+            ld (fajlnev + 8), a
+            ld (sz_hiba + 19), a
+            sub '1'
+            add a, a
+            add a, a
+            ld e, a
+            ld d, 0
+            ld ix, nevek
+            add ix, de
+            ld l, (ix)
+            ld h, (ix + 1)
+            ld de, 8000h + 86 * 128 + 40
+            ld c, 48
+            call kiir
+            ld l, (ix + 2)
+            ld h, (ix + 3)
+            ld de, 8000h + 112 * 128 + 28
+            ld c, 72
+            call kiir
+            ld a, (megvan)
+            ld hl, kell
+            and (hl)
+            push af
+            call z, tolt_felirat
+            ld hl, cim_reg1
+            call regs
+            pop af
+            jr z, .be
+            ld b, 3                 ; már bent van: csak a nevét mutatja, kb. 1,7 mp
+            ld hl, 0
+.v:         dec hl
+            ld a, h
+            or l
+            jr nz, .v
+            djnz .v
+            jp indul
+.be:        ld sp, (basic_sp)       ; a rendszer töltője a puffert használja, ott a veremnek most nincs helye
+            call os_be
+            call tolt
+            jp nz, tolt_hiba
+            di
+            ld sp, verem
+            ld a, (megvan)
+            ld hl, kell
+            or (hl)
+            ld (megvan), a
+            jp indul
+; a rendszer megszakítása
+os_be:      ld hl, mentve
+            ld de, 0038h
+            ld bc, 3
+            ldir
+            ld a, (hl)
+            ld (P_SAVE), a
+            ret
+; fekete kártyakép a 2-3. lapon
+ures_kep:   ld a, 2
             call lap
             ld a, 3
             call lap3
@@ -218,6 +370,18 @@ cim_ki:     di
             ld bc, 77FFh
             ld (hl), l
             ldir
+            ret
+
+; ---- címképernyő: 256 x 240-es, 16 színű kép a 6-7. lapon (oda induláskor a pálya kerül) -----------------------
+cim_ki:     di
+            call fekete
+            ld a, 4                 ; a helyére később a pályák saját része kerül
+            call lap
+            ld hl, OVL
+            ld de, CIM_ITT
+            ld bc, CIM_HOSSZ
+            ldir
+            call ures_kep           ; amíg a címkép kibomlik: fekete kép, rajta csak a LOADING, a 2-3. lapon
             call tolt_felirat
             ld hl, cim_reg1
             call regs
@@ -241,18 +405,28 @@ cim_ki:     di
             ret
 ; LOADING... a belapozott képre, a későbbi PRESS FIRE helyére
 tolt_felirat:
-            ld hl, loading
-            ld de, puffer
-            call dzx7_standard
-            ld hl, puffer
+            ld hl, (cim_load)
             ld de, 8000h + 213 * 128 + 40
+            ld c, 48
+; HL = tömörített, 21 soros felirat, DE = hová, C = bájt / sor; a képernyő alatti 2 KB-on bomlik ki. IX marad
+kiir:       push bc
+            push de
+            ld de, 0F800h
+            call dzx7_standard
+            pop de
+            pop bc
+            ld hl, 0F800h
             ld a, 21
-.s:         ld bc, 48
+.s:         push bc
+            push de
+            ld b, 0
             ldir
+            pop de
             ex de, hl
-            ld c, 128 - 48
+            ld c, 128
             add hl, bc
             ex de, hl
+            pop bc
             dec a
             jr nz, .s
             ret
@@ -262,7 +436,7 @@ cim_bont:   ld a, 0B0h
             call lap
             ld a, 7
             call lap3
-            ld hl, cimkep
+            ld hl, (cim_kep)
             ld de, 8000h
             jp dzx7_standard
 cim_reg1:   db 90h, 0, 91h, 0, 0A4h, 1, 0A5h, 0, 0A6h, 0, 0A7h, 0, 0A0h, 3, 0FFh
@@ -289,6 +463,8 @@ csill_t:    db 15h, 15h, 55h, 55h, 15h, 15h, 01h, 01h, 01h, 15h, 15h, 51h, 55h, 
 cim_reg2:   db 9Eh, 2, 94h, 255, 95h, 255, 0FFh
 ; a pálya már bent van: zene, villogó PRESS FIRE
 cim:        call fekete             ; (a címkép eltakarja)
+            call ovl_cim
+            call sprite_be
             ld hl, 0
             call csill_pal
             call mod4               ; mögötte csillagos ég a TVC 4 színű képén: a három szín három csoport,
@@ -358,7 +534,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             inc a
             djnz .f
             call hg_init
-            ld hl, hz_intro
+            ld hl, (cim_zene)
             call hg_zene
             call it_be
 .k:         ld a, (kesz)
@@ -390,26 +566,55 @@ cim:        call fekete             ; (a címkép eltakarja)
             jp nz, kilep
             and 20h
             ld c, a
-            ld a, (0B11h)           ; IDEIGLENES, a teszteléshez: Í-vel (0. sor, 5. bit) indítva sérthetetlen
+            ld a, (0B11h)           ; IDEIGLENES, a teszteléshez: a 0. sorban Í (5. bit): sérthetetlen, 2 (2. bit), 3 (1. bit): pálya
             and 0F0h
             out (3), a
             in a, (58h)
             cpl
-            and 20h
+            and 26h
             ld b, a
+            ld hl, vege_t           ; előbb fel kell engedni; az első gomb után még 12 képkockáig gyűjti a többit
+            ld a, (hl)
+            cp 2
+            jr nc, .gy
+            ld a, b
             or c
-            ld hl, vege_t           ; előbb fel kell engedni
             jr nz, .le
             ld (hl), 1
             jr .k
 .le:        ld a, (hl)
             or a
             jr z, .k
+            xor a
+            ld (cim_gomb), a
+.gy:        inc (hl)
+            ld a, (hl)
+            ld hl, cim_gomb
+            ld c, a
+            ld a, (hl)
+            or b
+            ld (hl), a
+            ld b, a
+            ld a, c
+            cp 14
+            jp c, .k
             ld a, b
+            and 20h
             ld (csalas), a
+            xor a
+            bit 2, b
+            jr z, .p3
+            inc a
+.p3:        bit 1, b
+            jr z, .p
+            ld a, 2
+.p:         cp PALYAK
+            jr c, .pj
+            ld a, PALYAK - 1
+.pj:        ld (palya), a
             jp ujra
 
-; ---- a pályafájl: 16 bájt fej, aztán 2 KB-os darabok a tolt_lapok szerinti lapokra. -> NZ: hiba ------
+; ---- a pályafájl: 16 bájt fej, aztán DARAB * 16 KB, a 0. lapon át a lassú memóriába. -> NZ: hiba ------
 ;      Ha a fájl a kártya meghajtóján van, a kártya saját függvényei töltik, egyenesen a gyors RAM-ba:
 ;      felirat nélkül. Különben (más fájlkezelőnél) a rendszer kazettahívásai.
 FV_NYIT     equ 81h
@@ -453,48 +658,20 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             inc hl
             inc de
             djnz .fej
-            ld hl, tolt_lapok
-.l:         ld a, (hl)
-            or a
-            jr z, .zar              ; kész (Z)
-            inc hl
-            ld b, (hl)              ; ennyi 2 KB
-            inc hl
-            push hl
-            cp 128                  ; 128-tól: a lassú memóriába, a 0. lapon át
-            jr c, .gy
             xor a
-.gy:        ld h, a                 ; a cél = lap * 4000h
-            ld l, 0
-            srl h
-            rr l
-            srl h
-            rr l
-            ld d, l
-            ld e, 0
-            ld a, h
-            ld c, a
-            ld a, b                 ; a hossz = B * 800h (legfeljebb 62 KB)
-            add a, a
-            add a, a
-            add a, a
-            ld h, a
-            ld l, 0
-            ld a, c
+.l:         ld (t_lap), a
+            ld hl, 4000h
+            ld de, 0
+            ld a, d
             call olvas
-            pop hl
             jr nz, .zar
-            dec hl
-            dec hl
-            ld a, (hl)
-            inc hl
-            inc hl
-            sub 128
-            jr c, .l
-            push hl
+            ld a, (t_lap)
             call lassuba
-            pop hl
-            jr z, .l
+            jr nz, .zar
+            ld a, (t_lap)
+            inc a
+            cp DARAB
+            jr nz, .l               ; a végén: kész (Z)
 .zar:       push af
             ld a, FV_ZAR
             call fv
@@ -509,7 +686,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING7"
+fej:        db "NIGHT LIGHTNING8"
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (FV_PAR + 4), hl
             ld (FV_PAR + 7), de
@@ -531,8 +708,8 @@ lassuba:    ld l, a
             REPT 6
             add hl, hl
             ENDR
-            ld a, h
-            add a, LASSU
+            ld a, (lassu)
+            add a, h
             ld h, a
             ld (FV_PAR2 + 1), hl    ; cél (3), forrás (3), hossz (3)
             xor a
@@ -614,16 +791,10 @@ tolt_os:    ld de, fajlnev
             inc hl
             inc de
             djnz .f
-            ld hl, tolt_lapok
-.l:         ld a, (hl)
-            or a
-            jp z, .kesz
-            ld (t_lap), a
-            inc hl
-            ld b, (hl)              ; ennyi 2 KB-os darab
-            inc hl
-            push hl
+            xor a
+.l:         ld (t_lap), a
             ld de, 0C000h
+            ld b, 16 / PUFFER_KB
 .d:         push bc
             push de
             ld de, puffer
@@ -636,11 +807,8 @@ tolt_os:    ld de, fajlnev
             di                      ; a rendszer a 3. lapon a saját ROM-ját látja: csak a másolás idejére U3
             ld a, 0B0h
             out (2), a
-            ld a, (t_lap)
-            bit 7, a
-            jr z, .gy
             xor a
-.gy:        call lap3
+            call lap3
             ld hl, puffer
             ld bc, PUFFER_KB * 1024
             ldir
@@ -651,14 +819,12 @@ tolt_os:    ld de, fajlnev
             ei
             pop bc
             djnz .d
-            ld a, (t_lap)
-            sub 128
-            jr c, .k
             di
-            ld c, a
             ld a, 0B0h
             out (2), a
-            ld a, c
+            ld a, 4                 ; a függvény paraméterei
+            call lap
+            ld a, (t_lap)
             call lassuba
             ld b, a
             ld a, (P_SAVE)
@@ -666,18 +832,16 @@ tolt_os:    ld de, fajlnev
             ei
             ld a, b
             or a
-            jr nz, .hiba3
-.k:         pop hl
-            jp .l
-.hiba3:     pop hl
-            jr .hiba
+            jr nz, .hiba
+            ld a, (t_lap)
+            inc a
+            cp DARAB
+            jr nz, .l
 .kesz:      rst 30h
             db 0D4h
-            ld hl, puffer           ; (a fejet az első darab már felülírta)
             xor a
             ret
 .hiba2:     pop bc
-            pop hl
 .hiba:      push af
             rst 30h
             db 0D4h
@@ -718,7 +882,7 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             push af
             call c, gorget
             pop af
-            call nc, fo_gorget
+            call nc, ovl_gorget
             call bemenet
             bit 3, a
             jp nz, kilep
@@ -732,10 +896,11 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call felhoben
             call arc
             call lovesek
+            call ovl_kris
             call roncs
             call ellenseg
             call golyok
-            call fonok
+            call ovl_fonok
             call targy
             call villam
             call vege
@@ -745,43 +910,61 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             jr kor
 
 ; vissza a címképernyőre, illetve új játék a pálya elejéről: a változók a kezdőértékükre
-cimre:      ld hl, cim
+cimre:      ld a, (allapot)         ; ha a pálya megvan, jön a következő: a fegyver, a hajók és a pontok maradnak
+            cp 3
+            jr nz, .cim
+            ld a, (palya)
+            inc a
+            cp PALYAK
+            jr nc, .cim
+            ld (palya), a
+            ld hl, fegyver
+            ld de, atvitt
+            ld bc, 3
+            ldir
+            di
+            ld sp, verem
+            call jatek_vege
+            call alaphelyzet
+            ld hl, atvitt
+            ld de, fegyver
+            ld bc, 3
+            ldir
+            jp palya_be
+.cim:       ld hl, cim
             jr ujra.k
-ujra:       ld hl, indul
+ujra:       ld hl, palya_be
 .k:         di
             ld sp, verem
             push hl
-            call bem_allj
-            call fekete             ; amíg a kártya képe még takarja
-            ld hl, zaro
-            call regs
-            ld a, 1
-            ld (bejott), a
-            ld hl, valt_m
-            ld de, valt
-            ld bc, valt_v - valt
-            ldir
+            call jatek_vege
+            call alaphelyzet
             ld hl, pont
             ld b, 6
 .p:         ld (hl), '0'
             inc hl
             djnz .p
             ret
-
-kilep:      di
-            ld sp, verem
-            call bem_allj
+; csend, sötét
+jatek_vege: call bem_allj
             call hg_csend
             call hg_tick
             call fekete             ; amíg a kártya képe még takarja
             ld hl, zaro
-            call regs
-            ld hl, mentve
-            ld de, 0038h
-            ld bc, 3
+            jp regs
+alaphelyzet:
+            ld a, 1
+            ld (bejott), a
+            ld hl, valt_m
+            ld de, valt
+            ld bc, valt_v - valt
             ldir
-            ld a, (hl)
-            ld (P_SAVE), a
+            ret
+
+kilep:      di
+            ld sp, verem
+            call jatek_vege
+            call os_be
             out (2), a
             ld a, (0B13h)
             out (6), a
@@ -1135,8 +1318,8 @@ folyam:     ld a, (foly_db)
             add hl, hl
             add hl, hl
             add hl, hl
-            ld a, h
-            add a, LASSU
+            ld a, (lassu)
+            add a, h
             ld h, a
             ld (foly_par + 4), hl
 foly_kuld:  ld a, 4
@@ -2495,13 +2678,19 @@ mozgas:     ld a, (ix + 8)
             ld a, (ix + 3)          ; a talajjal együtt
             inc a
             ret
-.rep:       ld l, (ix + 11)         ; Y += dY (8.8)
+.rep:       cp 5
+            jp z, .szur
+.repk:      ld l, (ix + 11)         ; Y += dY (8.8)
             ld h, (ix + 3)
             ld e, (ix + 14)
             ld d, (ix + 15)
             add hl, de
             ld (ix + 11), l
             ld c, h
+            cp 5
+            ld a, c
+            jp z, .egyen
+            ld a, (ix + 8)
             cp 2
             jr z, .ivel
             jr nc, .kovet
@@ -2561,8 +2750,47 @@ mozgas:     ld a, (ix + 8)
 .na:        ld (ix + 12), l
             ld (ix + 13), h
             jr .old
+; fúrógép: bejön, megáll, a Wisp fölé áll, aztán lecsap
+.szur:      ld a, (ix + 5)
+            cp 100
+            jr nc, .ki
+            inc a
+            ld (ix + 5), a
+            cp 38
+            ld b, a
+            ld a, 5
+            jp c, .repk
+            ld a, b
+            cp 99
+            jr nz, .cel
+            ld (ix + 14), 60h       ; 4,4 képpont
+            ld (ix + 15), 4
+.cel:       ld c, (ix + 2)
+            cp 84                   ; az utolsó pillanatokban már csak remeg
+            jr nc, .rem
+            ld a, (haj_x)
+            cp c
+            jr z, .all
+            inc c
+            jr nc, .all
+            dec c
+            dec c
+            jr .all
+.rem:       and 1
+            add a, a
+            dec a
+            add a, c
+            ld c, a
+.all:       ld (ix + 2), c
+            ld a, (ix + 3)
+            or a
+            ret
+.ki:        ld a, 5
+            jp .repk
+.egyen:     or a
+            ret
 ; mozgásonként dX, dY (8.8)
-mozg_t:     dw 0, 0280h, 0, 0140h, 0180h, 0380h, 0, 0240h, 0, 0100h
+mozg_t:     dw 0, 0280h, 0, 0140h, 0180h, 0380h, 0, 0240h, 0, 0100h, 0, 0180h
 
 ; egy bejegyzés a hullámok táblájából: A = kód, C = X vagy érték
 hull_egy:   cp 0FCh
@@ -2711,7 +2939,7 @@ utkozes:    ld hl, lov
             ret
 ; IX = ellenség: felrobban, pontot ér, minden nyolcadik hagy valamit
 talalat:    bit 3, (ix + 1)
-            jp nz, fo_arc
+            jp nz, ovl_arc
             ld (ix), 2
             push hl
             push de
@@ -3440,7 +3668,7 @@ lov_ido:    db 0
 lov:        ds L_MERET * N_LOV
 megtett:    dw 0                    ; ennyi sort haladt
 uj_sor:     db 0
-hull_p:     dw hullam + 1
+hull_p:     dw 0
 hull_d:     db 1                    ; (az első bejegyzés az 1. sornál van)
 vege_jon:   db 0
 foly_db:    db 0
@@ -3494,9 +3722,10 @@ fo_st:      db 0                    ; zárva, nyílik, nyitva, záródik
 fo_c:       db 150                  ; ennyi képkocka a váltásig
 bem_db:     db 0                    ; a bemondásból ennyi darab van a helyén
 fo_ut:      db 0                    ; a riadó ideje, két képkockánként
-fo_hp:      db FO_AGYU, FO_AGYU, FO_MAG
+fo_hp:      db 0, 0, 0
 fo_vill:    db 0
 fo_uj:      db 1
+fo_ujhely:  dw 0
 fo_most:    dw 0                    ; ahová rajzolva van (cella)
 fo_regi:    dw 0FFFFh, 0FFFFh       ; a két térképen (0FFFFh: sehol)
 valt_v:
@@ -3505,16 +3734,57 @@ mentve:     ds 4
 basic_sp:   dw 0
 csalas:     db 0                    ; IDEIGLENES: nem 0: sérthetetlen
             include "build/hud.inc"
-            include "build/hullam.inc"
+palya:      db 0
+lassu:      db LASSU
+megvan:     db 0                    ; bitenként: melyik pálya van már a lassú memóriában
+kell:       db 0
+cim_gomb:   db 0
+atvitt:     ds 3                    ; fegyver, szint, hajók
+            include "build/szinusz.inc"
             include "../lib/zx7.inc"
-cimkep:     incbin "build/title.zx7"
-loading:    incbin "build/loading.zx7"
-            include "fonok.asm"
             include "beszed.asm"
             include "bejon.asm"
             include "hang.inc"
+fo_kozos_v:
+; ---- innentől pályánként más; a program fájljában a címképernyő adatai ----------------------------------------
+OVL:
+            IF RESZ == 0
+cim_kep:    dw cim_k
+cim_load:   dw cim_l
+cim_zene:   dw hz_intro
+nevek:      include "build/nevek.inc"
+cim_k:      incbin "build/title.zx7"
+cim_l:      incbin "build/loading.zx7"
+            include "build/intro.inc"
+            ELSE
+            dw hz_zene, hullam + 1
+            db FO_HP0, FO_HP1, FO_HP2
+            jp fo_gorget
+            jp fonok
+            jp fo_arc
+            jp kristalyok
+            include "build/palya.inc"
+            include "fonok.asm"
+            IF RESZ == 2
+            include "kristaly.asm"
+            ELSE
+kristalyok: ret
+            ENDIF
+cim_kep     equ OVL
+cim_load    equ OVL + 2
+cim_zene    equ OVL + 4
+nevek       equ OVL + 6
+            ENDIF
 prog_end:
-puffer      equ (prog_end + 255) & 0FF00h
+OVL_MAX     equ 7800h
+puffer      equ 7800h
+            assert prog_end <= OVL_MAX
+            assert OVL + 2000h <= OVL_MAX
+            IF RESZ == 0
+            assert prog_end - OVL <= CIM_HOSSZ
+            ELSE
+            assert prog_end - OVL <= 2000h
+            ENDIF
 PUFFER_KB   equ 2
 verem       equ puffer + 512
             assert puffer + PUFFER_KB * 1024 <= 8000h

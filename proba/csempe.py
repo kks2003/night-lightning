@@ -15,7 +15,7 @@ def szeletel(kep):
     return kep.reshape(h // 8, 8, w // 8, 8).transpose(0, 2, 1, 3).reshape(h // 8, w // 8, 64)
 
 
-def osszevon(kep, ej, keret, szak_keret, vedett):
+def osszevon(kep, ej, keret, szak_keret, vedett, sziklas, sziklasuly):
     """-> csempék (n x (64 nappali + 64 éjszakai)), térkép; a hasonló csempék összevonva, amíg minden ablakba belefér"""
     k = np.concatenate([szeletel(kep), szeletel(ej)], 2)[::-1]
     sor, osz = k.shape[:2]
@@ -40,11 +40,12 @@ def osszevon(kep, ej, keret, szak_keret, vedett):
     sima = sum(p[:, a:a + 8, b:b + 8] for a in range(3) for b in range(3)) / 9
     jegy = np.concatenate([sima.reshape(n0, -1), szin.reshape(n0, -1) * .5], 1).astype(np.float32)
     # a sima sziklán egy csere alig látszik, az épületeken nagyon: előbb a szikla csempéit vonja össze
-    szikla = np.isin(egyedi[:, :64], (0, 4, 6)).all(1) & (egyedi[:, :64] != 0).any(1)
-    suly = np.where(szikla, .12, 1.)
-    for x, y in vedett:                     # 32 x 32 képpont
+    e = egyedi[:, :64]
+    szikla = np.isin(e, sziklas).all(1) & (e != 0).any(1) & (np.isin(e, sziklas[:3]).all(1) | (e == sziklas[2]).any(1))
+    suly = np.where(szikla, sziklasuly, 1.)
+    for x, y, n in vedett:                  # n x n csempe
         t = sor - 1 - y // 8
-        suly[terkep[t - 3:t + 1, x // 8:x // 8 + 4]] = 8
+        suly[terkep[t + 1 - n:t + 1, x // 8:x // 8 + n]] = 8
     db = np.bincount(terkep.ravel(), minlength=n0).astype(float)
     van = np.zeros((n0, sor), bool)             # melyik sorban fordul elő
     van[terkep, np.arange(sor)[:, None]] = True
@@ -126,10 +127,10 @@ def kioszt(terkep):
     return hely.astype(np.uint8), lista
 
 
-def keszlet(kep, ej, vedett):
+def keszlet(kep, ej, vedett, sziklas, sziklasuly):
     """-> a szakaszok [(csempék, helyek, cserelisták (hely, a szakaszon belüli csempe))], t szerint"""
     for keret in range(250, 200, -6):
-        csempek, terkep = osszevon(kep, ej, keret, 500, vedett)
+        csempek, terkep = osszevon(kep, ej, keret, 500, vedett, sziklas, sziklasuly)
         ki = kioszt(terkep)
         if ki:
             break

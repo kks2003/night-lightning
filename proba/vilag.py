@@ -1,4 +1,4 @@
-"""Night Lightning: a próba világa - pálya, a TVC-háttérképek, felhő, sprite-ok. Minden kép számolt domborzat."""
+"""Night Lightning: az első pálya, a Dead Colony világa - pálya, a TVC-háttérképek, felhő, sprite-ok. Minden kép számolt domborzat."""
 import numpy as np
 from domborzat import B4, EJ, EJ_FELHO, T, Vaszon, nd, zaj
 
@@ -96,11 +96,12 @@ def kupola(v, x, y, r=30, z=8):
         v.lampa(int(x + np.cos(a) * (r - 1.5)), int(y + np.sin(a) * (r - 1.5)), 2, 2, 14 if i % 3 else 12)
 
 
+SZIKLA, SZIKLA_SULY = (0, 4, 6), .12            # a szikla nappali színei, és hogy mennyire számít az összevonásnál
 VEDETT = []                                 # a leszállók közepe (képpont): az összevonás nem bántja
 
 
 def leszallo(v, x, y, z=10):
-    VEDETT.append((x + 16, y + 16))
+    VEDETT.append((x + 16, y + 16, 4))
     v.doboz(x, y, 64, 64, z, "acel", 2, a=.7, sarok=14)
     v.doboz(x + 3, y + 3, 58, 58, z + .8, "sotet", 1, a=.9, sarok=13)
     s, t, X, Y = v.kor(x + 32, y + 32, 24, z + .8, "lap", "acel", a=.62)
@@ -619,3 +620,14 @@ def spriteok():
     l += [agyu(i, e) for e in (1, 0) for i in (-1, 1)]                      # 60-63: éjjel, nappal
     assert len(l) == 64
     return [szeli(k) if 29 <= i < 48 or i >= 60 else k for i, k in enumerate(l)]
+
+
+HATTEREK = (0, 1, 0, 2, 1, 2)                   # a lyukas részek háttere sorban
+FORRAS = ("vilag.py", "domborzat.py", "csempe.py")
+
+
+def minden():
+    """-> soronként van-e lyuk, nappali kép, éjszakai kép, a cellák felhők-e, kristálytömbök (nincs), védett csempék"""
+    k = palya()
+    kep, ej, cella = felhokkel(k)
+    return (k == 8).reshape(SOR, 8, 24, 8).all((1, 3)).any(1), kep, ej, cella, np.zeros((SOR // 2, 3), np.uint8), VEDETT

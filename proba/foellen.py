@@ -123,25 +123,33 @@ def keszlet():
 
 
 
-def adatok():
-    """-> (32 KB a lassú memóriába: a sprite-ok második lapja, a két csempekészlet; asm)"""
+def lapok(f, t):
+    """f: a pálya sprite-jai, t: a csempék -> 32 KB a lassú memóriába: a sprite-ok második lapja, a két csempekészlet"""
     import csempe
-    import vilag
     from grafika import felirat
-    t, alap, mag, kar, hit = keszlet()
-    f = vilag.spriteok()
     f[12:14] = f[16:18] = [szeli(_gomb(i)) for i in (0, 1)]                 # a gyűrűk helyén a mag lövedékei
     f[60:64] = felirat("WARNING", 3, 8, (15, 12, 4))
     f[10:12] = f[14:16]                                                    # a szilánk itt mindig világos
     lap = b"".join(csempe.negyes(k).ljust(256, b"\0") for k in f)
     ki = lap.ljust(16384, b"\0") + b"".join(csempe.negyes(k).ljust(8192, b"\x88") for k in (t, VILAGOS[t]))
     assert len(ki) == 32768
-    sor = []
-    for nev, a in (("fo_alap", alap), ("fo_mag", np.array(mag)), ("fo_kar", np.array(kar)), ("fo_hit", hit)):
+    return ki
+
+
+def asm(allando, **tablak):
+    sor = ["%s equ %d" % q for q in allando.items()]
+    for nev, a in tablak.items():
         a = np.asarray(a).ravel()
         sor.append(nev + ":")
         sor += ["            db " + ", ".join(map(str, a[i:i + 16])) for i in range(0, len(a), 16)]
-    return ki, "\n".join(sor) + "\n"
+    return "\n".join(sor) + "\n"
+
+
+def adatok():
+    import vilag
+    t, alap, mag, kar, hit = keszlet()
+    return lapok(vilag.spriteok(), t), asm({"FO_HP0": 32, "FO_HP1": 32, "FO_HP2": 96, "FO_AX0": 29, "FO_AX1": 123, "FO_AY": 3, "FO_SZY": 256 - 37,
+                                            "FO_MAGH": 4 * 16 + 6, "FO_MAGS": 4, "FO_KARH": 5 * 16}, fo_alap=alap, fo_mag=mag, fo_kar=kar, fo_hit=hit)
 
 
 def _gomb(f):

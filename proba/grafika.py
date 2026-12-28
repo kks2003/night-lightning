@@ -196,12 +196,15 @@ BETUK = {
     "S": "..#####.:1 .#######:1 ########:1 ###..###:1 ###.....:1 ######..:1 #######.:1 .#######:1 ..######:1 .....###:1 "
          "###..###:1 ########:2 #######.:1 .#####..:1",
     "W": "###....###:7 ###.##.###:3 ##########:3 ####..####:1 ###....###:1",
+    "H": "###..###:6 ########:3 ###..###:6", "T": "########:3 ..###...:12", "Y": "###..###:5 ########:1 .######.:2 ..####..:1 ..###...:6",
+    "1": ".###:1 ####:3 .###:11", "2": "..####..:1 .######.:1 ########:1 ###..###:2 .....###:2 ....###.:2 ...###..:1 ..###...:1 .###....:1 ########:3",
+    "3": "..####..:1 .######.:1 ########:1 ###..###:1 .....###:2 ...####.:3 .....###:2 ###..###:1 ########:1 .######.:1 ..####..:1",
     "V": "###..###:9 .######.:3 ..####..:2 ...##...:1",
 }
 
 
-def felirat(s, res, szo, szin):
-    """4 sprite szélesen, középre; res: a betűk, szo: a szavak köze; szin: (fény, alap, árnyék) -> 4 sprite"""
+def felirat(s, res, szo, szin, szel=96):
+    """szel képpont (4 sprite) szélesen, középre; res: a betűk, szo: a szavak köze; szin: (fény, alap, árnyék) -> 4 sprite"""
     jel = []
     for c in s:
         if c != " ":
@@ -210,9 +213,9 @@ def felirat(s, res, szo, szin):
         else:
             jel.append(None)
     w = sum(szo - res if j is None else j.shape[1] + res for j in jel) - res
-    assert w <= 94, (s, w)
-    k = np.full((21, 96), T, np.uint8)
-    x = (96 - w) // 2
+    assert w <= szel - 2, (s, w)
+    k = np.full((21, szel), T, np.uint8)
+    x = (szel - w) // 2
     for j in jel:
         if j is None:
             x += szo - res
@@ -222,7 +225,7 @@ def felirat(s, res, szo, szin):
         x += j.shape[1] + res
     be = np.pad(k != T, 1)                      # fekete körvonal, a sprite-ok határán át is
     k[(be[:-2, 1:-1] | be[2:, 1:-1] | be[1:-1, :-2] | be[1:-1, 2:]) & (k == T)] = 0
-    return [k[:, i:i + 24] for i in range(0, 96, 24)]
+    return [k[:, i:i + 24] for i in range(0, szel, 24)]
 
 
 def villam(irany, f):

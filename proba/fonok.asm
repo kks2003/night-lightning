@@ -1,10 +1,10 @@
 ; ============================================================================
-; fonok.asm - a főellenség, a WARDEN: 16 x 12 csempés gép, a táj helyén mozog
+; fonok.asm - a főellenség: 16 x 12 csempés gép, a táj helyén mozog. A pályák cserélhető részében van:
+; 1: a WARDEN, két ágyúval; 2: az OREBREAKER, forgó fúróval, ami lecsap, és kristálypáncéllal, ami néha visszaveri a lövést
 ; A pálya végén üres sorok görögnek be, közben a 0-1. lapra jön a második sprite-készlet és a gép két csempekészlete.
 ; A helye a két térképből (cella) és a kártya finom eltolásából (0-7) áll össze.
 ; ============================================================================
 BEM_VEGE    equ 172                 ; (a mondat vége után)
-FO_TAR      equ SZAKASZOK * 0A0h    ; a helye a lassú memóriában, 256 bájtban
 
 ; képkockánként, a táj görgetése helyett (fo >= 2)
 fo_gorget:  ld a, 80h
@@ -54,15 +54,17 @@ fo_gorget:  ld a, 80h
             ld (hl), b
             dec hl
             ld (hl), c
-            push bc
-            inc d
-            jr z, .nincs
-            dec d
-            ld h, 0
-            call fo_ir
-.nincs:     pop de
+            push de
+            ld d, b
+            ld e, c
             ld hl, fo_kep
+            push bc
             call fo_ir
+            pop bc
+            pop de
+            ld a, d
+            inc a
+            call nz, fo_torol
 ; a rejtett térkép lesz a látszó
 .valt:      ld a, (cel_lap)
             rrca
@@ -81,7 +83,64 @@ fo_gorget:  ld a, 80h
             ret nc
             inc h
             ret
-; D = sor + 12, E = oszlop, HL = 16 x 12 bájt (H = 0: törlés) -> a rejtett térképre
+; DE = a régi hely, BC = az új (sor + 12, oszlop): ami a régiből kilóg, azt törli
+fo_torol:   ld (fo_ujhely), bc
+            ld b, 12
+.s:         push bc
+            push de
+            ld a, d
+            sub 12
+            jr c, .n
+            cp 30
+            jr nc, .n
+            ld l, a
+            ld h, 0
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            ld a, (cel_lap)
+            add a, high TERKEP
+            add a, h
+            ld h, a
+            ld a, (fo_ujhely + 1)   ; az új kép soraiban csak a szélét
+            ld c, a
+            ld a, d
+            sub c
+            cp 12
+            ld b, 16
+            ld a, e
+            jr nc, .t
+            ld a, (fo_ujhely)
+            sub e                   ; ennyivel ment jobbra
+            jr z, .n
+            jr c, .bal
+            cp 16
+            jr nc, .egesz
+            ld b, a
+            ld a, e
+            jr .t
+.bal:       neg
+            cp 16
+            jr nc, .egesz
+            ld b, a
+            ld a, (fo_ujhely)
+            add a, 16
+            jr .t
+.egesz:     ld a, e
+.t:         or l
+            ld l, a
+            xor a
+.b:         ld (hl), a
+            inc l
+            djnz .b
+.n:         pop de
+            pop bc
+            inc d
+            djnz .s
+            ret
+; D = sor + 12, E = oszlop, HL = 16 x 12 bájt -> a rejtett térképre
 fo_ir:      ld b, 12
 .s:         ld a, d
             sub 12
@@ -107,25 +166,13 @@ fo_ir:      ld b, 12
             ld d, a
             pop hl
             push hl
-            ld a, h
-            or a
-            jr z, .tor
-            ld bc, 16
-            ldir
-            jr .v
-.tor:       ld h, d
-            ld l, e
-            ld (hl), 0
-            inc de
-            ld bc, 15
-            ldir
-.v:         pop hl
+            DUP 16
+            ldi
+            EDUP
+            pop hl
             pop bc
             pop de
-.n:         ld a, h
-            or a
-            jr z, .nn
-            ld a, 16
+.n:         ld a, 16
             add a, l
             ld l, a
             jr nc, .nn
@@ -139,32 +186,52 @@ fo_ossze:   ld hl, fo_alap
             ld de, fo_kep
             ld bc, 192
             ldir
-            ld a, 1
+; csak a mag cseréje
+.magr:      ld a, 1
             ld (fo_uj), a
             ld a, (fo_m)
             add a, a
             add a, a
+            IF FO_MAGS == 3
+            ld c, a                 ; 4 x 3
+            add a, a
+            add a, c
+            ELSE
             add a, a
             add a, a
+            ENDIF
             ld c, a
             ld b, 0
             ld hl, fo_mag
             add hl, bc
-            ld de, fo_kep + 4 * 16 + 6
-            ld bc, 4 * 256 + 4
-            call .folt
-            ld a, (fo_hp)
-            or a
+            ld de, fo_kep + FO_MAGH
+            ld bc, FO_MAGS * 256 + 4
+            jr .folt
+; A = 0, 1: a kilőtt ágyú helye
+.karr:      ld bc, 7 * 256 + 5
             ld hl, fo_kar
-            ld de, fo_kep + 5 * 16
-            ld bc, 7 * 256 + 5
-            call z, .folt
-            ld a, (fo_hp + 1)
+            ld de, fo_kep + FO_KARH
             or a
-            ret nz
+            jr z, .folt
             ld hl, fo_kar + 35
-            ld de, fo_kep + 5 * 16 + 11
-            ld bc, 7 * 256 + 5
+            ld de, fo_kep + FO_KARH + 11
+            jr .folt
+            IF RESZ == 2
+.furok:     ld a, (fo_furo)         ; * 36
+            add a, a
+            add a, a
+            ld c, a
+            add a, a
+            add a, a
+            add a, a
+            add a, c
+            ld c, a
+            ld b, 0
+            ld hl, fo_furok
+            add hl, bc
+            ld de, fo_kep + 6 * 16 + 5
+            ld bc, 6 * 256 + 6
+            ENDIF
 .folt:      push bc
             push de
             ld b, 0
@@ -328,14 +395,17 @@ fonok:      ld a, (fo)
             ld (foly_par + 1), hl
             ld de, FO_TAR
             add hl, de
-            ld a, h
-            add a, LASSU
+            ld a, (lassu)
+            add a, h
             ld h, a
             ld (foly_par + 4), hl
             jp foly_kuld
 
 ; 3: leereszkedik
-.jon:       ld hl, fo_y
+.jon:       IF RESZ == 2
+            call fo_forog
+            ENDIF
+            ld hl, fo_y
             inc (hl)
             ld a, (hl)
             cp 96 + 12
@@ -350,7 +420,10 @@ fonok:      ld a, (fo)
             jp fo_utkoz
 
 ; 4: a harc
-fo_harc:    call fo_mozog
+fo_harc:    IF RESZ == 2
+            call fo_forog
+            ENDIF
+            call fo_mozog
             call fo_szem
             call fo_celok
             call fo_lovesek
@@ -386,7 +459,12 @@ fo_utkoz:   ld a, (allapot)
             ret
 
 ; a hely képkockánként legfeljebb egy képpontot közelít a pályájához; ágyúk nélkül gyorsabb és mélyebbre jön
-fo_mozog:   call fo_agyuk
+fo_mozog:   IF RESZ == 2
+            ld a, (fo_csap)
+            or a
+            jp nz, fo_zuhan
+            ENDIF
+            call fo_agyuk
             ld hl, fo_faz
             inc (hl)
             jr nz, .f1
@@ -428,13 +506,98 @@ fo_mozog:   call fo_agyuk
             ret
 .le:        dec (hl)
             ret
+            IF RESZ == 2
+; a fúró forog: négy képkockánként új rajz
+fo_forog:   ld a, (ido)
+            and 3
+            ret nz
+            ld hl, fo_furo
+            ld a, (hl)
+            inc a
+            cp 3
+            jr c, .j
+            xor a
+.j:         ld (hl), a
+            ld a, 1                 ; csak a fúró cseréje: a többi marad
+            ld (fo_uj), a
+            jp fo_ossze.furok
+
+; a csapás: 40-től célba áll és remeg, aztán lezúdul, lent szilánkot szór, és visszahúzódik
+fo_zuhan:   cp 3
+            jr c, .ut
+            dec a
+            ld (fo_csap), a
+            cp 2
+            jr z, .indul
+            ld a, (haj_x)           ; a Wisp fölé áll
+            sub 12 + 64
+            jr nc, .b
+            xor a
+.b:         cp 8
+            jr nc, .b1
+            ld a, 8
+.b1:        cp 56
+            jr c, .j
+            ld a, 56
+.j:         ld hl, fo_x
+            call fo_mozog.lep
+            ld a, (ido)
+            and 2
+            add a, 96 + 12
+            ld hl, fo_y
+            jp fo_mozog.lep
+.indul:     ld a, EFF_RAKETA
+            jp hg_effekt
+.ut:        dec a
+            jr z, .fel
+            ld hl, fo_y
+            ld a, (hl)
+            add a, 3
+            ld (hl), a
+            cp 96 + 104
+            ret c
+            ld a, 1
+            ld (fo_csap), a
+            ld a, EFF_ROBBAN
+            call hg_effekt
+            jp fo_szor
+.fel:       ld hl, fo_y
+            dec (hl)
+            dec (hl)
+            ld a, (hl)
+            cp 96 + 24
+            ret nc
+            xor a
+            ld (fo_csap), a
+            ret
+fo_furo:    db 0
+fo_csap:    db 0
+            ENDIF
 fo_agyuk:   ld a, (fo_hp)           ; Z: már egyik sincs
             ld hl, fo_hp + 1
             or (hl)
             ret
 
 ; a mag: zárva, nyílik, nyitva (ilyenkor sebezhető és lő), záródik
-fo_szem:    ld hl, fo_c
+fo_szem:    IF RESZ == 2
+            ld a, (fo_csap)
+            or a
+            ret nz
+            ld a, (fo_st)           ; csukott maggal, félúton: lecsap
+            ld hl, fo_c
+            or a
+            jr nz, .nc
+            ld a, (hl)
+            cp 60
+            jr nz, .nc
+            ld a, (allapot)
+            or a
+            jr nz, .nc
+            dec (hl)
+            ld a, 42
+            ld (fo_csap), a
+            ENDIF
+.nc:        ld hl, fo_c
             dec (hl)
             jr nz, .kep
             ld hl, fo_st
@@ -471,7 +634,7 @@ fo_szem:    ld hl, fo_c
 .m:         ld hl, fo_m
             cp (hl)
             ld (hl), a
-            call nz, fo_ossze
+            call nz, fo_ossze.magr
             ld a, (fo_st)
             cp 2
             jr nz, .raj
@@ -501,7 +664,11 @@ fo_szem:    ld hl, fo_c
 .bal:       ld a, 3                 ; a Wisp felé kanyarodók
             ld c, 24
             jp hull_egy
-.jobb:      ld a, 3
+.jobb:      IF RESZ == 2
+            ld a, 5 | 1 << 3        ; fúrógép
+            ELSE
+            ld a, 3
+            ENDIF
             ld c, 192
             jp hull_egy
 .ido:       db 160, 10, 130, 10, 70
@@ -522,7 +689,7 @@ fo_szor:    ld ix, golyo + N_GOL * G_MERET
             add a, 76
             ld (ix + 2), a
             ld a, (fo_y)
-            sub 37 - 6
+            add a, FO_SZY + 6
             ld (ix + 4), a
             ld a, (hl)
             ld (ix + 5), a
@@ -549,20 +716,20 @@ fo_szor:    ld ix, golyo + N_GOL * G_MERET
 fo_celok:   ld ix, ell
             ld hl, fo_hp
             ld a, (fo_y)
-            add a, 3
+            add a, FO_AY
             ld c, a
             ld a, (fo_x)
-            add a, 29
+            add a, FO_AX0
             ld b, a
             xor a
             call .egy
             ld a, (fo_x)
-            add a, 123
+            add a, FO_AX1
             ld b, a
             ld a, 1
             call .egy
             ld a, (fo_y)
-            sub 37
+            add a, FO_SZY
             ld c, a
             ld a, (fo_x)
             add a, 76
@@ -593,14 +760,11 @@ fo_celok:   ld ix, ell
 fo_cella:   ld a, c
             sub 11
             jr c, .nem
-            cp 158
-            jr nc, .nem
-            add a, 96
-            ld hl, fo_y
+            ld hl, fo_y             ; a kép sora - (fo_y - 96)
             sub (hl)
-            jr c, .nem
-            cp 96
-            jr nc, .nem
+            jr nc, .nem             ; alatta
+            add a, 96
+            jr nc, .nem             ; fölötte
             and 78h
             add a, a
             ld e, a
@@ -662,11 +826,26 @@ fo_lovesek: ld ix, lov
             jr nz, .pancel
             ld a, b
             cp 2
-            jr nz, .talal
+            jr nz, .talal0
             ld a, (fo_st)
             cp 2
             jr nz, .pancel
-.talal:     call fo_serul
+            jr .talal
+.talal0:    IF RESZ == 2
+            call veletlen           ; a kristály minden negyedik lövést visszaver
+            and 3
+            jr nz, .talal
+            push bc
+            ld b, (ix + 1)
+            ld a, (ix + 2)
+            add a, 14
+            ld c, a
+            call tukor
+            pop bc
+            jr .n
+            ENDIF
+.talal:     ld a, b
+            call fo_serul
             jr .n
 .pancel:    ld a, EFF_PANCEL
             call hg_effekt
@@ -732,7 +911,12 @@ fo_serul:   ld e, a
             ld (fo_vill), a
             ld b, 20
             call pontok
-            call fo_ossze
+            pop af
+            push af
+            cp 2
+            call nz, fo_ossze.karr
+            ld a, 1
+            ld (fo_uj), a
             pop af
             ld e, a
             cp 2
@@ -745,9 +929,9 @@ fo_serul:   ld e, a
             ld hl, fo_x
             ld a, e                 ; E: a rész
             or a
-            ld a, 29
+            ld a, FO_AX0
             jr z, .tx
-            ld a, 123
+            ld a, FO_AX1
 .tx:        add a, (hl)
             ld (targy_x), a
             ld a, (fo_y)
@@ -826,8 +1010,8 @@ fo_robban:  call fo_lovesek
             ld e, (hl)
             inc hl
             ld d, (hl)
-            ld h, 0
-            call fo_ir
+            ld bc, 8000h            ; (nincs új helye)
+            call fo_torol
             call fo_gorget.valt
             ld a, F_EJ
             ld (r_font), a

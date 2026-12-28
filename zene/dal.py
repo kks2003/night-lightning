@@ -1,4 +1,4 @@
-"""Night Lightning – az első pálya (Dead Colony) zenéje, saját szerzemény.
+"""Night Lightning – a pályák zenéje, saját szerzemény. Az első a Dead Colony; a második (Crystal Shafts) lejjebb.
 
 Egy lépés tizenhatod = 4 képkocka, egy nyolcad 8: 187,5 negyed/perc. d-moll, ütemenként 16 lépés.
 Felépítés: bevezető (4 ütem) | A (8) A2 (8) B (8) C, félhangos emelkedés (4)."""
@@ -59,6 +59,8 @@ EFFEKTEK = {
     "talal": (1, [("z78", 8, 1), ("A4", 7, 1)]),
     "fegyver": (4, [("D5", 11, 3), ("A5", 12, 3), ("D6", 13, 3), ("F6", 13, 5), ("F6", 7, 4)]),
     "serul": (5, [("z40", 15, 3), ("D4", 14, 3), ("Bb3", 13, 3), ("z34", 11, 4), ("F3", 9, 5)]),
+    "kristaly": (3, [("z88", 12, 1), ("C7", 13, 1), ("z82", 9, 1), ("G6", 11, 1), ("E7", 9, 2), ("B6", 6, 2), ("G6", 3, 3)]),
+    "tukor": (2, [("E6", 12, 1), ("B6", 13, 1), ("E7", 10, 2), ("B6", 6, 3), ("E7", 3, 3)]),
     "pancel": (0, [("z88", 6, 1), ("E6", 4, 1)]),
     "hajo": (6, [("z66", 15, 4), ("z48", 15, 6), ("z38", 14, 8), ("z30", 11, 10), ("z26", 7, 12), ("z24", 4, 12)]),
 }
@@ -222,13 +224,13 @@ FONOK_B = """D5/6 A4/2 D5/2 F5/4 E5/2  E5/6 C5/2 E5/2 G5/4 F5/2  F5/6 D5/2 A5/4 
 FONOK_AK = "Bb C Dm Dm Gm Eb A A"
 
 
-def fonok():
+def fonok(a=FONOK_A, b=FONOK_B, ak=FONOK_AK, gyok="D2"):
     def bas(g, l=(0, 0, 12, 0, 1, 0, 7, 6)):
         return "@2 " + " ".join(nev(g + x) + "/2" for x in l)
-    d = hang.hang("D2") - 1
-    m = {"a": "@0 " + le(FONOK_A), "b": "@0 " + le(FONOK_B), "ba": bas(d), "bb": nyolcadok(basszus(FONOK_AK), 2),
+    d = hang.hang(gyok) - 1
+    m = {"a": "@0 " + le(a), "b": "@0 " + le(b), "ba": bas(d), "bb": nyolcadok(basszus(ak), 2),
          "k": "@4 " + " ".join(nev(d + 12 + x) + "/1" for x in (0, 3, 6, 12, 6, 3) * 2 + (0, 1, 6, 7)),
-         "kb": kiseret(le(FONOK_B), FONOK_AK),
+         "kb": kiseret(le(b), ak),
          "d": "0/2 0/2 1/2 2/2 0/2 0/2 1/2 0/2", "dt": "0/2 0/2 1/2 0/2 1/1 1/1 0/2 1/1 1/1 1/2"}
     return hang.Dal(TEMPO, m, ("a a b", "k " * 8 + "kb", "ba " * 8 + "bb", "d d d dt " * 4))
 
@@ -241,3 +243,43 @@ def riado():
 
 def csend():
     return hang.Dal(TEMPO, {"c": "-/16", "z": "-/16"}, ("c .", "c .", "c .", "z ."))
+
+
+# A második pálya: e-moll, ugyanaz a lüktető basszus, fölötte hidegen csilingelő törtakkordok.
+KRISTALY = {
+    "a1": """B5/6 E5/2 G5/2 B5/4 A5/2      B5/4 G5/2 E5/2 -/2 E5/2 F#5/2 G5/2   C6/6 B5/2 G5/2 E5/4 G5/2   A5/8 F#5/4 D5/4
+             G5/6 F#5/2 E5/4 B4/4          D5/6 G5/2 B5/4 D6/4                  C6/6 B5/2 A5/4 C6/4        B5/8 D#5/4 F#5/4""",
+    "a2": """B5/6 E5/2 G5/2 B5/4 A5/2      B5/4 G5/2 E5/2 -/2 E5/2 F#5/2 G5/2   C6/6 B5/2 G5/2 E5/4 G5/2   A5/8 F#5/4 D5/4
+             E6/6 D6/2 B5/4 G5/4           A5/6 B5/2 C6/4 E6/4                  D#6/6 C6/2 B5/4 F#5/4      E5/12 -/4""",
+    "b": """E5/2 G5/2 B5/2 E6/2 D6/4 B5/4  D6/2 B5/2 G5/2 D5/2 G5/4 A5/4        C6/6 D6/2 E6/4 C6/4        B5/12 G5/4
+            A5/2 C6/2 E6/2 A6/2 G6/4 E6/4  F#6/6 E6/2 D6/4 A5/4                 G6/4 F#6/2 E6/2 D#6/4 B5/4 F#6/8 D#6/8""",
+    "c": "B5/12 -/4  C6/12 -/4  A5/12 -/4  F#5/4 A5/4 B5/4 D#6/4"}
+KRISTALY_AK = {"i": "Em Em C B", "a1": "Em Em C D Em G Am B", "a2": "Em Em C D G Am B Em", "b": "Em G C Em Am D B B", "c": "Em C Am B"}
+
+
+def kristaly():
+    m = {k: "@0 " + le(v) for k, v in KRISTALY.items()}
+    m["csend"] = "-/64"
+    for a in "Em C D G Am B".split():
+        g, f = akkord(a)
+        g += 12 - (12 if g % 12 >= 7 else 0)
+        q = [g + x for x in FOK[f]] + [g + 12, g + 12 + FOK[f][1]]
+        m["t" + a] = "@4 " + " ".join(nev(q[i]) + "/1" for i in (4, 2, 3, 1, 2, 3, 0, 2, 4, 2, 3, 1, 2, 3, 1, 2))
+    m |= {"k" + k: kiseret(m[k][3:], KRISTALY_AK[k]) for k in ("a1", "a2")}
+    m |= {"b" + k: nyolcadok(basszus(v, k != "c"), 2) for k, v in KRISTALY_AK.items()}
+    m |= {"d": "0/2 2/2 1/2 0/2 2/2 0/2 1/2 2/2", "dt": "0/2 2/2 1/2 0/2 0/2 1/2 1/1 1/1 1/1 1/1", "di": "0/4 2/2 0/2 0/4 2/2 2/2",
+          "dc": "0/2 2/1 2/1 2/2 0/2 0/2 2/1 2/1 1/2 2/2"}
+    cs = lambda k: " ".join("t" + a for a in KRISTALY_AK[k].split())  # noqa: E731
+    return hang.Dal(TEMPO, m, ("csend | a1 a2 b c", cs("i") + " | ka1 ka2 " + cs("b") + " " + cs("c"), "bi | ba1 ba2 bb bc",
+                               "di di di dt |" + " d d d dt" * 6 + " dc dc dc dt"))
+
+
+# A második főellenség: e-fríg, szaggatottabb menet.
+FONOK2_A = """E5/2 E5/2 -/2 E5/2 F5/4 E5/2 B4/2       E5/2 E5/2 -/2 E5/2 G5/2 F5/2 D#5/4
+              E5/2 E5/2 -/2 E5/2 A#5/4 A5/2 F5/2      D#5/2 F#5/2 A5/2 C6/2 B5/8"""
+FONOK2_B = """E5/6 G5/2 C6/4 B5/4   A5/6 F#5/2 D5/4 F#5/4  G5/4 B5/2 E6/2 D6/4 B5/4     G5/8 E5/8
+              C6/6 B5/2 A5/4 E5/4   A5/4 C6/4 F5/8         F#5/2 A5/2 B5/2 D#6/2 F#6/8  D#6/4 B5/4 A5/4 F#5/4"""
+
+
+def fonok2():
+    return fonok(FONOK2_A, FONOK2_B, "C D Em Em Am F B B", "E2")

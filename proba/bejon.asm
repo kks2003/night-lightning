@@ -47,7 +47,7 @@ bejon:      call mod4
             dec c
             ld a, r                 ; véletlen sorok: a tömörített kép bájtjai
             ld l, a
-            ld h, high cimkep + 1
+            ld h, high OVL + 3
             ld b, e
             sla b                   ; 2 * E sor, soronként 200 órajel
 .m:         ld a, 0A5h              ; (írás után a kártya a következő regiszterre lép)

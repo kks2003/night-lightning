@@ -33,23 +33,30 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.lvl`](proba/nllevel1.lvl).
+Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a két pálya: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl).
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL** (vagy M), illetve a botkormány második gombja; kilépés: ESC.
-- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); tűzzel indítva minden a régi. Kiadás előtt kivenni.
+- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2** a második pályát indítja, a **3** majd a harmadikat (addig a legutolsót).
+  Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
-- **A pálya** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy
+- **Az első pálya (Dead Colony)** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy
   ősi csatorna következik. Ennek a végén jön a főellenség.
+- **A második pálya (Crystal Shafts)** (`vilag2.py`, `kristaly.asm`): lila sziklafalak közt a mélybe. Kristálygátak zárják az utat: a kék
+  kövek három sebzés után szétrobbannak, az aranyak visszaverik a lövést, és a Wisp mindkettőnek nekiütközik. Az Arc a képen lévő összes kéket
+  szétrázza. Új gép a fúró: megáll, a Wisp fölé áll, aztán lecsap. A lövegek helyén kristálytornyok vannak.
+- **Több pálya:** LEVEL CLEAR után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
+  kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A fájlban benne van a
+  pálya saját kódja és adata is (zene, hullámok, főellenség, kristályok): ez a program végén, az `OVL` címtől cserélődik (`-DRESZ=n`).
 - **Csempék** (`csempe.py`): a pályán kb. 2500-féle van, egyszerre 250 látszhat; a belépő sorokhoz kellőket a program menet közben
   másolja a kártya memóriájában. Ahol egyszerre túl sok kellene, ott a hasonlókat vonja össze a fordító, először a sziklán.
-- **Szakaszok:** a pálya 128 soros darabjai a kártya lassú memóriájában várnak (700000h-tól), kettő van egyszerre a gyors RAM-ban.
+- **Szakaszok:** a pálya 128 soros darabjai a kártya lassú memóriájában várnak, kettő van egyszerre a gyors RAM-ban.
   A következőt játék közben a kártya másolja át, képkockánként 2 KB-ot, ezért a pálya hossza nem függ a gyors RAM-tól.
-- **Hullámok** (`hullam.py`): 278 gép, előre megírt sorrendben, ötféle mozgással (zuhanó, kígyózó, visszaforduló, követő, talajhoz
-  kötött). A lövegek a talapzatukon állnak, és a Wisp felé fordulnak. A tűzgyorsaság és a napszak is ebben a táblában van.
+- **Hullámok** (`hullam.py`): 278 és 249 gép, előre megírt sorrendben, hatféle mozgással (zuhanó, kígyózó, visszaforduló, követő, talajhoz
+  kötött, lecsapó). A lövegek a talapzatukon állnak, és a Wisp felé fordulnak. A tűzgyorsaság és a napszak is ebben a táblában van.
 - **Zene:** külön szám szól a játék végén (a főtéma lassan, ereszkedő basszussal) és a pálya teljesítésekor.
 - **Töltés:** a pályát a kártya saját fájlfüggvényei olvassák, egyenesen a gyors RAM-ba, felirat nélkül. Ha a fájl nem a kártya
   meghajtóján van, a rendszer szokásos kazettahívásai töltik be.
@@ -77,9 +84,11 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   végén üres sorok görögnek be, közben a kártya a lassú memóriából áthozza a második sprite-készletet és a gép két
   csempekészletét (rendes és fehéren villanó). A mozgás a két térkép váltásából és a kártya finom eltolásából áll össze.
   Előbb a két ágyút érdemes kilőni (Core esik belőlük), a szem csak nyitva sebezhető. A páncél elnyeli a lövést.
+- **A második főellenség: THE OREBREAKER** (`foellen2.py`): ősi óriásfúró. A fúrófeje forog, és csukott maggal időnként a Wisp fölé áll és lezúdul.
+  A vállán lévő kristálypáncél minden negyedik lövést visszaveri. A mag itt is csak nyitva sebezhető.
 - **Bemondás** a WARNING felirat alatt (`zene/beszed.py`, `beszed.asm`): "Attention! Attention! You must all clear this area!"
   A TVC saját hangjának 16 fokozatú hangereje játssza, 7812,5 Hz-cel, a hangáramkör megszakításával; a 4 bites minta a
   kártya 14-15. lapjáról folyamatosan töltődik. A vSID közben a sziréna kottáját játssza (`dal.riado`), utána indul a
   főellenség rövid, körbejáró zenéje (`dal.fonok`). A minta (`zene/beszed.bin`) egy kapott felvételből készült; nyilvános
   kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
-- Még nincs benne: a további pályák.
+- Még nincs benne: a 3-5. pálya.

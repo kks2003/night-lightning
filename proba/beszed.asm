@@ -23,8 +23,11 @@ bem_tolt:   ld hl, bem_db
             ld (foly_par + 1), hl
             res 7, l
             ld h, 0
-            ld de, LASSU * 256 + FO_TAR + 80h
+            ld de, FO_TAR + 80h
             add hl, de
+            ld a, (lassu)
+            add a, h
+            ld h, a
             ld (foly_par + 4), hl
             jp foly_kuld
             assert low (BEM_LAP * 64) == 80h
