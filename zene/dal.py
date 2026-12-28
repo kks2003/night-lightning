@@ -394,3 +394,14 @@ FONOK5_B = """G4/4 C5/8 D5/4     Eb5/12 D5/2 C5/2     C5/8 Ab4/4 C5/4      D5/8 
 
 def fonok5():
     return fonok(FONOK5_A, FONOK5_B, "Cm Cm Ab Bb Cm Cm Fm G", "C2")
+
+
+# A ranglista: a főcím hangneme; csak a lüktető basszus, halk dob és egy lassú, mély ének.
+TABLA_AK = "Dm Dm Bb C Dm Dm Gm A"
+
+
+def tabla():
+    b = basszus(TABLA_AK)
+    m = {"a": "@0 D3/12 F3/4 A3/12 G3/2 F3/2 F3/8 D3/8 E3/12 -/4 D3/12 F3/4 A3/8 C4/8 A#3/8 G3/8 A3/8 E3/4 C#3/4",
+         "csend": "-/128", "p": nyolcadok(b, 3), "b": nyolcadok(b, 2), "d": "0/2 2/2 2/2 2/2 0/2 2/2 1/2 2/2"}
+    return hang.Dal(TEMPO, m, ("csend a", "p p", "b b", "d " * 16))

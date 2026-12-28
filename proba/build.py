@@ -14,6 +14,8 @@ sys.path[:0] = [HERE, LIB, os.path.join(HERE, "..", "zene")]
 import dal  # noqa: E402
 import csempe  # noqa: E402
 import beszed  # noqa: E402
+import betu  # noqa: E402
+import tabla  # noqa: E402
 import foellen  # noqa: E402
 import foellen2  # noqa: E402
 import foellen3  # noqa: E402
@@ -141,9 +143,9 @@ for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 1
     with open(os.path.join(B, "neh%d.zx7" % i), "wb") as f:
         f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 nevek, kepek = [], []
-for i, (_, _, _, _, nev) in enumerate(PALYAK):
+for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
     nevek.append("            dw nev_n%d, nev_m%d\n" % (i, i))
-    for q, s, w in (("n", "LEVEL %d" % (i + 1), 96), ("m", nev, 144)):
+    for q, s, w in (("n", "LEVEL %d" % (i + 1) if i < len(PALYAK) else "WELL DONE", 96), ("m", nev, 144)):
         k = np.hstack(g.felirat(s, 2 if q == "n" else 1, 8, (15, 14, 6) if q == "n" else (15, 11, 3), w))
         k[k == 8] = 0
         x = os.path.join(B, "%s%d.zx7" % (q, i))
@@ -172,7 +174,15 @@ def fordit(n):
     return d[k:k + o - a], d[k + o - a:], d
 
 
+ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
+ki("tabla.zx7", zx7.compress(tabla.fejlec()))
+ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
+kozos_t, ranglista, _ = fordit(9)
+with open(os.path.join(B, "tabla.bin"), "wb") as f:
+    f.write(ranglista)
+print("ranglista: %d bájt" % len(ranglista))
 kozos, _, cas = fordit(0)
+assert kozos == kozos_t
 with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
     f.write(cas)
 print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
