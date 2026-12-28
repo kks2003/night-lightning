@@ -385,6 +385,9 @@ gorget:     ld a, (finom)
             and 7
             ld (finom), a
             jr nz, .n
+            ld a, 80h
+            ld (r_scroll), a
+            call hatter             ; (a már futó háttércsere nem állhat meg)
             ld hl, sor              ; kész a másik térkép: váltás
             dec (hl)
             ld a, (cel_lap)
@@ -395,13 +398,13 @@ gorget:     ld a, (finom)
             ld a, (cel_lap)
             xor 4
             ld (cel_lap), a
-            call uj_cel
+            jp uj_cel               ; a régi térkép és csempéi még egy képkockáig látszanak: ekkor nem szabad írni
 .n:         ld a, (finom)
             or 80h
             ld (r_scroll), a
             call cserel
             call hatter
-            ld b, 4                 ; 8 x 4 sor >= 30
+            ld b, 5                 ; 7 x 5 sor >= 30
 ; B sor másolása a készülő térképbe
 sorok:      push bc
             ld a, (cel_db)
@@ -1359,7 +1362,7 @@ sz_nincs:   db "TVC256k++ card needed!", 0Dh, 0Ah
 sz_nincs_v:
 sz_kijelzo: dw 8000h + 15 * 64 + 50
             db 0CFh, "SCORE", 0
-            dw 8000h + 29 * 64 + 50
+            dw 8000h + 30 * 64 + 50
             db 0FFh
 pont:       db "000000", 0
             dw 8000h + 58 * 64 + 50
