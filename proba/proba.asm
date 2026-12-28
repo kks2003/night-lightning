@@ -171,8 +171,6 @@ indul:      call fekete
             ld de, 8000h
             ld bc, 240 * 64
             ldir
-            ld hl, sz_kijelzo
-            call kijelzo
             ld a, 0B0h
             out (2), a
             ld a, L_PALYA
@@ -464,7 +462,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING4"
+fej:        db "NIGHT LIGHTNING5"
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (FV_PAR + 4), hl
             ld (FV_PAR + 7), de
@@ -2995,69 +2993,20 @@ veletlen:   push hl
             ret
 
 ; ---- kijelző a TVC saját képén ------------------------------------------------------------------------
-kijelzo:
-.k:         ld e, (hl)
-            inc hl
-            ld d, (hl)
-            inc hl
-            ld a, d
-            or a
-            ret z
-            ld a, (hl)
-            inc hl
-            ld (betu_szin), a
-            call szoveg
-            jr .k
-; HL = szöveg (0: vége), DE = videocím -> HL a vége után
-szoveg:     ld a, (hl)
-            inc hl
-            or a
-            ret z
-            push hl
+; HL = kép, DE = videocím, B = sorok, C = bájt / sor
+rajz:       push bc
             push de
-            call betu
+            ld b, 0
+            ldir
             pop de
-            pop hl
-            inc de
-            inc de
-            jr szoveg
-; A = betű, DE = cím: 3 x 5 képpont, dupla magasan
-betu:       sub 32
-            ld l, a
-            ld h, 0
-            add hl, hl
-            add hl, hl
-            add hl, hl
-            add hl, hl
-            ld bc, betuk
-            add hl, bc              ; 16 bájt betűnként: 5 x (bal, jobb)
-            ex de, hl
-            ld b, 5
-.s:         push bc
-            ld a, (betu_szin)
-            ld c, a
-            ld a, (de)
-            and c
-            ld b, a
-            inc de
-            ld a, (de)
-            and c
-            ld c, a
-            inc de
-            call .ir
-            call .ir
-            pop bc
-            djnz .s
+            ld a, e
+            add a, 64
+            ld e, a
+            jr nc, .n
+            inc d
+.n:         pop bc
+            djnz rajz
             ret
-.ir:        ld (hl), b
-            inc hl
-            ld (hl), c
-            push de
-            ld de, 63
-            add hl, de
-            pop de
-            ret
-
 ; képkockánként legfeljebb egy dolog: a pontszám, a fegyver, a hajók vagy a töltéscsík
 kijelzo_frissit:
             ld a, (pont_uj)
@@ -3066,12 +3015,69 @@ kijelzo_frissit:
             xor a
             ld (pont_uj), a
             call .video
-            ld a, 0FFh
-            ld (betu_szin), a
+            ld de, 8000h + 28 * 64 + 48 ; öt jegy, 5 képpontonként; a hatodik mindig 0, az a háttérben van
             ld hl, pont
-            ld de, 8000h + 30 * 64 + 50
-            call szoveg
+.jegy:      ld a, (hl)
+            sub '0'
+            inc hl
+            push hl
+            push de
+            ld hl, h_szam_bal
+            ld bc, 13 * 256 + 3
+            call .egy
+            pop de
+            inc de
+            inc de
+            inc de
+            pop hl
+            ld a, l
+            cp low (pont + 5)
+            jr z, .keret
+            ld a, (hl)
+            sub '0'
+            inc hl
+            push hl
+            push de
+            ld hl, h_szam_jobb
+            ld bc, 13 * 256 + 2
+            call .egy
+            pop de
+            inc de
+            inc de
+            pop hl
+            jr .jegy
+.keret:     ld hl, 8000h + 28 * 64 + 48 ; a keret első oszlopa: szürke bal képpont
+            ld de, 64
+            ld b, 13
+.ke:        ld a, (hl)
+            or 2Ah
+            ld (hl), a
+            add hl, de
+            djnz .ke
             jp .vissza
+; A = hányadik kép, HL = az első, BC, DE mint a rajznál
+.egy:       push de
+            push bc
+            ex de, hl
+            ld h, 0                 ; C * B bájt egy kép
+            ld l, h
+.szor:      push af
+            ld a, l
+            add a, c
+            ld l, a
+            pop af
+            djnz .szor
+            ld b, h
+            ld c, l
+            ex de, hl
+            or a
+.lep:       jr z, .kesz
+            add hl, bc
+            dec a
+            jr .lep
+.kesz:      pop bc
+            pop de
+            jr rajz
 .toltes:    ld a, (fegy_uj)
             or a
             jr z, .hajok
@@ -3083,72 +3089,40 @@ kijelzo_frissit:
 .fu:        ld (fegy_uj), a
             ld b, a
             call .video
-            ld a, (fegyver)
-            ld e, a
-            ld d, 0
-            ld hl, fegy_szin
-            add hl, de
-            ld c, (hl)
             ld a, b
             or a
             jr z, .szint
-            ld a, c
-            ld (betu_szin), a
-            ld a, e
-            add a, a
-            add a, a
-            add a, a
-            ld e, a
-            ld hl, fegy_nev
-            add hl, de
-            push hl
-            ld hl, 8000h + 100 * 64 + 49 ; a hosszabb SCATTER két széle
-            ld de, 13
-            ld b, 15
-.sze:       ld (hl), 0
-            add hl, de
-            ld (hl), 0
-            ld de, 64 - 13
-            add hl, de
-            ld e, 13
-            djnz .sze
-            pop hl
-            ld de, 8000h + 100 * 64 + 50
             ld a, (fegyver)
-            dec a
-            jr nz, .nev
-            dec de
-.nev:       call szoveg
+            ld hl, h_nev
+            ld de, 8000h + 98 * 64 + 49
+            ld bc, 11 * 256 + 14
+            call .egy
             jp .vissza
 .szint:     ld a, (szint)
             inc a
             ld b, a                 ; ennyi ég
-            ld d, 4
-            ld hl, 8000h + 115 * 64 + 50
-.sz:        push de
-            push hl
+            ld c, 4
+            ld de, 8000h + 114 * 64 + 49
+.sz:        push bc
+            push de
             ld a, b
             or a
-            ld a, 03h
+            ld a, 3
             jr z, .so
+            ld a, (fegyver)
+.so:        ld hl, h_szint
+            ld bc, 8 * 256 + 2
+            call .egy
+            pop de
+            inc de
+            inc de
+            inc de
+            pop bc
+            ld a, b
+            or a
+            jr z, .sk
             dec b
-            ld a, c
-.so:        ld e, 7
-.sr:        ld (hl), a
-            inc hl
-            ld (hl), a
-            push de
-            ld de, 63
-            add hl, de
-            pop de
-            dec e
-            jr nz, .sr
-            pop hl
-            inc hl
-            inc hl
-            inc hl
-            pop de
-            dec d
+.sk:        dec c
             jr nz, .sz
             jp .vissza
 .hajok:     ld a, (hajo_uj)
@@ -3157,25 +3131,30 @@ kijelzo_frissit:
             xor a
             ld (hajo_uj), a
             call .video
-            ld a, 0FFh
-            ld (betu_szin), a
             ld a, (hajok)
-            ld c, a
-            ld hl, hajo_kep
-            ld b, HAJOK
-.hk:        ld a, c
+            ld b, a
+            ld c, HAJOK
+            ld de, 8000h + 141 * 64 + 49
+.hk:        push bc
+            push de
+            ld a, b
             or a
-            ld a, ' '
             jr z, .hu
-            dec c
-            ld a, '*'
-.hu:        ld (hl), a
-            inc hl
-            inc hl
-            djnz .hk
-            ld hl, hajo_kep
-            ld de, 8000h + 143 * 64 + 51
-            call szoveg
+            ld a, 1
+.hu:        ld hl, h_hajo
+            ld bc, 15 * 256 + 4
+            call .egy
+            pop de
+            ld hl, 5
+            add hl, de
+            ex de, hl
+            pop bc
+            ld a, b
+            or a
+            jr z, .hn
+            dec b
+.hn:        dec c
+            jr nz, .hk
             jp .vissza
 .arc:       ld a, (toltes)
             rrca
@@ -3188,23 +3167,31 @@ kijelzo_frissit:
             ld (hl), a
             ld c, a
             call .video
-            ld hl, 8000h + 74 * 64 + 50
+            ld de, 8000h + 72 * 64 + 49
+            ld hl, h_csik
             ld b, 10
 .s:         push bc
-            push hl
+            push de
             ld b, 12
 .o:         ld a, c
             or a
-            ld a, 03h               ; üres: sötétkék
             jr z, .u
             dec c
-            ld a, 0CFh              ; világos lila
-.u:         ld (hl), a
-            inc hl
+            ld a, (hl)              ; tele
+            jr .ki
+.u:         inc hl
+            ld a, (hl)              ; üres
+            dec hl
+.ki:        ld (de), a
+            inc de
             djnz .o
-            pop hl
+            inc hl
+            inc hl
+            ex (sp), hl
             ld de, 64
             add hl, de
+            ex de, hl
+            pop hl
             pop bc
             djnz .s
 .vissza:    ld a, 0B0h
@@ -3253,24 +3240,7 @@ kicsuszott: dw 0
 ; ---- adatok ----------------------------------------------------------------------------------------------
 sz_nincs:   db "TVC256k++ card needed!", 0Dh, 0Ah
 sz_nincs_v:
-sz_kijelzo: dw 8000h + 15 * 64 + 50
-            db 0CFh, "SCORE", 0
-            dw 8000h + 30 * 64 + 50
-            db 0FFh
 pont:       db "000000", 0
-            dw 8000h + 58 * 64 + 50
-            db 0CFh, "ARC", 0
-            dw 8000h + 198 * 64 + 51
-            db 0F3h, "NIGHT", 0
-            dw 8000h + 209 * 64 + 51
-            db 0F3h, "LIGHT", 0
-            dw 8000h + 220 * 64 + 51
-            db 0F3h, "NING", 0
-            db 0, 0
-fegy_nev:   db "PULSE ", 0, 0, "SCATTER", 0, "SEEKER", 0, 0
-fegy_szin:  db 0F3h, 0FCh, 0F0h
-hajo_kep:   db "* * *", 0
-betu_szin:  db 0
 gfx:        db 0
 mag:        dw 2387
 t_adat:     dw 0
@@ -3298,7 +3268,7 @@ ido:        db 0
 bent:       db 1
 toltes:     db 0
 csik_volt:  db 0FFh
-pont_uj:    db 0
+pont_uj:    db 1
 feny:       db 0
 nappal:     db 0
 nap_t:      db 0
@@ -3354,7 +3324,7 @@ valt_v:
 valt_m:     ds valt_v - valt
 mentve:     ds 4
 basic_sp:   dw 0
-            include "build/betuk.inc"
+            include "build/hud.inc"
             include "build/hullam.inc"
             include "../lib/zx7.inc"
 cimkep:     incbin "build/title.zx7"

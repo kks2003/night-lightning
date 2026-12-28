@@ -63,6 +63,8 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   elsöpri. A lövedékek szakaszonként gyorsulnak.
 - **Címképernyő** (`title.png`): 256 x 240-es, 16 színű kártyakép átlátszó háttérrel, a programban ZX7-tel tömörítve. Már a töltés
   alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.
+- **Műszerfal** (`hud.py`): a TVC saját 16 színű képén van. A logó, a SCORE és az ARC felirat a háttérképek része (a pályafájlban), a számok,
+  a fegyvernevek, a szintjelek és a tartalék hajók kész képek a programban.
 - A Wisp képpontonként rajzolt (`grafika.py`), öt fokozatban dől. A gépek helye és sebessége 1/256 képpontos. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
 - Mérés (`build.py -DMERES`, emulátorban): három, egyenként a teljes pályát lefedő futásban játék közben nem maradt ki képkocka.

@@ -614,8 +614,8 @@ def spriteok():
     l += [loves(n) for n in range(4)] + [sorozat(n) for n in (0, 1)]        # 29-32 Pulse, 33-34 Scatter
     l += [raketa(d) for d in (-1, 0, 1)] + [golyo(f) for f in (0, 1)]       # 35-37 Seeker, 38-39 ellenséges
     l += [mag(f) for f in (0, 1)] + [kapszula(n, f) for n in range(3) for f in (0, 1)]          # 40-41, 42-47
-    l += felirat("GAME OVER", 3, 15, 13, 3) + felirat("PRESS FIRE", 2, 11, 3, 5)  # 48-51, 52-55
-    l += felirat("LEVEL CLEAR", 2, 15, 11, 5)                               # 56-59
+    l += felirat("GAME OVER", 2, 10, (15, 13, 5)) + felirat("PRESS FIRE", 1, 6, (15, 11, 3))  # 48-51, 52-55
+    l += felirat("LEVEL CLEAR", 1, 5, (15, 14, 6))                              # 56-59
     l += [agyu(i, e) for e in (1, 0) for i in (-1, 1)]                      # 60-63: éjjel, nappal
     assert len(l) == 64
     return [szeli(k) if 29 <= i < 48 or i >= 60 else k for i, k in enumerate(l)]
