@@ -33,11 +33,17 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-`python3 proba/build.py` → `proba/nlproba.cas` (kell: sjasmplus, numpy; TVC256k++ kártyával fut). Videó: `proba/nlproba.mp4`.
+Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.cas`](proba/nllevel1.cas).
+TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: M** vagy a botkormány második gombja; kilépés: ESC.
-- A felhőben a Wisp elbújik és töltődik. Az Arc a három legközelebbi gépre ugrik, és bevilágítja a tájat.
-- A rajzokat a `grafika.py` állítja elő. Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
-- Mérés (`build.py -DMERES`, emulátorban): két 41 másodperces futásban nem maradt ki képkocka; a kb. 62 000 órajelből
-  átlagosan kb. 42 000, a legrosszabb képkockában kb. 25 000 marad szabadon.
+- **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
+  nincs lyuk a képernyőn, a program kicseréli (három háttér van).
+- **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
+  Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
+- **Csempék** (`csempe.py`): a pályán közel ezerféle van, egyszerre 256 látszhat; a belépő sorokhoz kellőket a program menet közben
+  másolja a kártya memóriájában.
+- A felhőben a zene lehalkul és elhallgat a dob; a felhőből kiérve visszatér.
+- Mérés (`build.py -DMERES`, emulátorban): több 42 másodperces futásban nem maradt ki képkocka; a kb. 62 000 órajelből átlagosan
+  kb. 39 000, a legrosszabb képkockában kb. 15 000 marad szabadon.
 - Még nincs benne: találat a Wispen, Core-ok, fegyverszintek, pályavég. Valódi gépen még nem futott.
