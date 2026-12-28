@@ -394,6 +394,15 @@ cim:        call fekete             ; (a címkép eltakarja)
             bit 3, a
             jp nz, kilep
             and 20h
+            ld c, a
+            ld a, (0B11h)           ; IDEIGLENES, a teszteléshez: Í-vel (0. sor, 5. bit) indítva sérthetetlen
+            and 0F0h
+            out (3), a
+            in a, (58h)
+            cpl
+            and 20h
+            ld b, a
+            or c
             ld hl, vege_t           ; előbb fel kell engedni
             jr nz, .le
             ld (hl), 1
@@ -401,6 +410,8 @@ cim:        call fekete             ; (a címkép eltakarja)
 .le:        ld a, (hl)
             or a
             jr z, .k
+            ld a, b
+            ld (csalas), a
             jp ujra
 
 ; ---- a pályafájl: 16 bájt fej, aztán 2 KB-os darabok a tolt_lapok szerinti lapokra. -> NZ: hiba ------
@@ -1253,8 +1264,11 @@ bemenet:    ld a, (0B11h)
             jr nz, .e
             set 3, d
 .e:         bit 5, a
-            jr nz, .m
+            jr nz, .c
             set 5, d
+.c:         bit 4, a                ; CTRL vagy M
+            jr nz, .m
+            set 6, d
 .m:         bit 7, a
             jr nz, .t
             set 6, d
@@ -1425,6 +1439,8 @@ zaro_zene:  push hl
 ; találat a Wispen: felrobban, a fejlesztései elszállnak; legfeljebb két Core-t lehet visszaszerezni belőlük
 serules:    ld a, (allapot)
             ld hl, vedett
+            or (hl)
+            ld hl, csalas
             or (hl)
             ret nz
             push de
@@ -2800,6 +2816,8 @@ hajoba:     ld a, (ix)
             ld a, (allapot)
             ld hl, vedett
             or (hl)
+            ld hl, csalas
+            or (hl)
             ret nz
             call talalat
             jp serules
@@ -3497,6 +3515,7 @@ valt_v:
 valt_m:     ds valt_v - valt
 mentve:     ds 4
 basic_sp:   dw 0
+csalas:     db 0                    ; IDEIGLENES: nem 0: sérthetetlen
             include "build/hud.inc"
             include "build/hullam.inc"
             include "../lib/zx7.inc"

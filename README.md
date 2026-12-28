@@ -36,7 +36,8 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.lvl`](proba/nllevel1.lvl).
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
-- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: M** vagy a botkormány második gombja; kilépés: ESC.
+- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL** (vagy M), illetve a botkormány második gombja; kilépés: ESC.
+- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
