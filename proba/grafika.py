@@ -108,6 +108,26 @@ def kapszula(n, f):
     return k
 
 
+def agyu(irany, ej):
+    """talajra telepített löveg, balra vagy jobbra lefelé néző csővel"""
+    k = ures()
+    Y, X = np.mgrid[:21, :24]
+    y, x = Y - 9., X - 11.5
+    t = np.hypot(y, x)
+    k[t < 8.4] = 1 if ej else 3
+    k[(t < 8.4) & (x + y < -2)] = 3 if ej else 7
+    k[t < 5.6] = 3 if ej else 7
+    k[(t < 5.6) & (x + y < -1)] = 7 if ej else 15
+    d = np.array((irany * .5, .87))
+    h, o = x * d[0] + y * d[1], np.abs(x * d[1] - y * d[0])
+    cso = (h > 1) & (h < 11.5) & (o < 2.3)
+    k[cso] = 7 if ej else 15
+    k[cso & (x * d[1] - y * d[0] > .6)] = 1 if ej else 3
+    k[(h > 9) & (h < 11.5) & (o < 2.9)] = 12
+    k[t < 1.9] = 12
+    return k
+
+
 def felirat(s, n, szin, alja, koz):
     """szöveg n-szeres betűkből, 4 sprite szélesen; középre -> 4 sprite"""
     k = np.full((21, 96), T, np.uint8)

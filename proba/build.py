@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""python3 build.py [-DMERES] -> night.cas és nllevel1.cas (kell: sjasmplus, numpy, scipy)"""
+"""python3 build.py [-DMERES] -> night.cas és nllevel1.lvl (kell: sjasmplus, numpy, scipy)"""
+import hashlib
 import os
+import pickle
 import subprocess
 import sys
 
@@ -12,6 +14,7 @@ import dal  # noqa: E402
 import csempe  # noqa: E402
 import grafika as g  # noqa: E402
 import hang  # noqa: E402
+import hullam  # noqa: E402
 import vilag  # noqa: E402
 import numpy as np  # noqa: E402
 from engine import tvc_text  # noqa: E402
@@ -26,54 +29,68 @@ def ki(nev, adat):
         f.write(adat)
 
 
-def lyukas(kep):
-    """a pálya sorai, amelyeken nagyobb átlátszó rész van"""
-    return (np.asarray(kep) == 8).reshape(256, 8, 24, 8).all((1, 3)).any(1)
+HATTEREK = (0, 1, 0, 2, 1, 2)                   # a lyukas részek háttere sorban; az első már indításkor a helyén van
+KOZ = 37                                        # ennyi lyuk nélküli sor kell egy háttércseréhez (30 képkocka)
 
 
 def hatter_valtas(lyuk):
-    """-> {belépő sor: háttér}: a váltás 30 képkocka, addig és utána sem látszhat lyuk"""
-    ki = {}
-    for n, kezdo in enumerate((221, 147, 87)):          # a hasadékok legalsó sora
-        r = (kezdo + 1) % 256                           # ennek belépésekor még nem látszik a lyuk
-        r = (r + 5) % 256
-        lathato = [(r - i) % 256 for i in range(-31, 5)]
-        assert not lyuk[lathato].any(), (n, [x for x in lathato if lyuk[x]])
-        ki[r] = n
-    return ki
+    """lyuk: t szerint, van-e a sorban átlátszó rész -> {belépő sor: háttér}"""
+    t = np.nonzero(lyuk)[0]
+    veg = [a for a, b in zip(t, t[1:]) if b - a > KOZ]
+    assert len(veg) + 1 == len(HATTEREK), [int(x) for x in veg]
+    return {int(a) + csempe.ABLAK + 1: h for a, h in zip(veg, HATTEREK[1:])}
 
 
-palya_kep = vilag.palya()
-lyuk = lyukas(palya_kep)
-kep, ej, cella = vilag.felhokkel(palya_kep)
-csempek, terkep, hely, lista = csempe.keszlet(kep, ej)
-valt = hatter_valtas(lyuk)
-cim, listak = [], b""
-for r in range(256):
-    cim.append(0xC000 + 6144 + 512 + 768 + len(listak))
-    listak += bytes([10 + valt[r] if r in valt else 255, len(lista[r])])
-    listak += b"".join(bytes([h, c & 255, c >> 8]) for h, c in lista[r])
-maszk = np.packbits(cella, axis=1).tobytes()
+def szakasz(b, csempek, hely, lista, maszk, valt):
+    """egy pályaszakasz: 32 KB csempe, 8 KB térkép (3072), listacímek (256), felhőmaszk (384), cserelisták"""
+    fel = b & 1                                 # a 256 soros körben az alsó vagy a felső fél (sor = SOR - 1 - t)
+    fel = 1 - fel if vilag.SOR // csempe.SZAK % 2 == 0 else fel
+    cim, listak = [], b""
+    for i in reversed(range(csempe.SZAK)):
+        t = b * csempe.SZAK + i
+        cim.append(0xC000 + 0x2000 * fel + 0xE80 + len(listak))
+        listak += bytes([10 + valt[t] if t in valt else 255, len(lista[i])])
+        listak += b"".join(bytes([h]) + (c + 512 * fel).to_bytes(2, "little") for h, c in lista[i])
+    d = hely[::-1].tobytes() + b"".join(c.to_bytes(2, "little") for c in cim) + maszk
+    assert len(d) == 0xE80 and len(d + listak) <= 8192, (b, len(listak))
+    return csempe.tar_bajtok(csempek).ljust(32768, b"\0") + (d + listak).ljust(8192, b"\0")
+
+
+# a pálya számolása lassú: csak akkor fut újra, ha a rajza változott
+kulcs = hashlib.sha256(b"".join(open(os.path.join(HERE, f), "rb").read() for f in ("vilag.py", "domborzat.py", "csempe.py"))).hexdigest()
+tarolt = os.path.join(B, "palya.pickle")
+try:
+    with open(tarolt, "rb") as f:
+        regi, szakaszok, cella, valt = pickle.load(f)
+except FileNotFoundError:
+    regi = None
+if regi != kulcs:
+    palya_kep = vilag.palya()
+    lyuk = (palya_kep == 8).reshape(vilag.SOR, 8, 24, 8).all((1, 3)).any(1)[::-1]
+    kep, ej, cella = vilag.felhokkel(palya_kep)
+    valt = hatter_valtas(lyuk)
+    szakaszok = csempe.keszlet(kep, ej, vilag.VEDETT)
+    with open(tarolt, "wb") as f:
+        pickle.dump((kulcs, szakaszok, cella, valt), f)
+S = csempe.SZAK
+tar = b"".join(szakasz(b, *sz, np.packbits(cella[vilag.SOR - (b + 1) * S:vilag.SOR - b * S], axis=1).tobytes(), valt)
+               for b, sz in enumerate(szakaszok))
 muszer = vilag.muszer()
 lapok = [(2, b"".join(csempe.negyes(k).ljust(256, b"\0") for k in vilag.spriteok()))]
-tar = csempe.tar_bajtok(csempek)
-assert len(csempek) <= 1024
-lapok += [(6 + i // 16384, tar[i:i + 16384]) for i in range(0, len(tar), 16384)]
 lapok += [(10 + n, csempe.tvc_bajtok(np.hstack([vilag.hatter(n), muszer]))) for n in range(3)]
-lapok += [(13, hely.tobytes() + b"".join(c.to_bytes(2, "little") for c in cim) + maszk + listak)]
-adat, tabla = b"NIGHT LIGHTNING2", []        # a szám a fájl változata: a programéval egyeznie kell
+lapok += [(128 + i // 16384, tar[i:i + 16384]) for i in range(0, len(tar), 16384)]      # 128-tól: a lassú memória
+adat, tabla = b"NIGHT LIGHTNING3", []        # a szám a fájl változata: a programéval egyeznie kell
 for l, d in lapok:
     n = -(-len(d) // 2048)
     assert n <= 8, (l, len(d))
     adat += d.ljust(n * 2048, b"\0")
     tabla += [l, n]
-blokk = -(-len(adat) // 128)
-cas1 = bytes([0x11, 0]) + blokk.to_bytes(2, "little") + bytes([len(adat) % 128 or 128, 0])
 if not KAPCSOLOK:
-    with open(os.path.join(HERE, "nllevel1.cas"), "wb") as f:
-        f.write(cas1.ljust(128, b"\0") + adat)
-print("nllevel1.cas: %d bájt" % (len(adat) + 128))
-sor = ["KEZDO_SOR equ 224", "tolt_lapok: db " + ", ".join(map(str, tabla + [0])), "betuk:"]
+    with open(os.path.join(HERE, "nllevel1.lvl"), "wb") as f:
+        f.write(adat)
+print("nllevel1.lvl: %d bájt" % len(adat))
+ki("hullam.inc", "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in hullam.hullamok()))
+sor = ["KEZDO_SOR equ %d" % ((vilag.SOR - 32) % 256), "SZAKASZOK equ %d" % len(szakaszok), "tolt_lapok: db " + ", ".join(map(str, tabla + [0])), "betuk:"]
 for c in range(32, 91):                         # bájtonként két képpont: bal AAh, jobb 55h
     j = g.JELEK.get(chr(c), "0" * 15)
     b = []
@@ -82,7 +99,7 @@ for c in range(32, 91):                         # bájtonként két képpont: ba
         b += [p[0] * 0xAA | p[1] * 0x55, p[2] * 0xAA | p[3] * 0x55]
     sor.append("            db " + ", ".join(map(str, b + [0] * 6)))
 ki("betuk.inc", "\n".join(sor) + "\n")
-hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
+hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal(), "vege": dal.vege(), "gyoz": dal.gyozelem()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
         dobok_sid=dal.DOBOK_SID)
 ki("title.bin", tvc_text("Night Lightning")[:32].ljust(32))
 cas = os.path.join(B if KAPCSOLOK else HERE, "night.cas")

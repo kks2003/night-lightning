@@ -130,3 +130,37 @@ def dal():
     negy = " d d d dt"
     return hang.Dal(TEMPO, m, ("csend | a1 a2 b c", "ki | ka1 ka2 kb kc", "bi | ba1 ba2 bb bc",
                                "di di di dt |" + negy * 6 + " dc dc dc dv"))
+
+
+# A játék vége: a fő téma fele tempóban, egyre ereszkedő basszussal; alatta szívverés, a végén megáll. Egyszer szól.
+VEGE = ("D5/6 A4/2 D5/2 F5/4 E5/2", "D5/4 C5/2 A4/6 F4/2 A4/2", "Bb4/6 C5/2 D5/4 G4/4", "A4/6 Bb4/2 A4/4 C#5/4",
+        "D5/4 C5/2 Bb4/2 A4/8", "G4/4 F4/2 E4/2 D4/8", "D4/16", "-/16")
+VEGE_AK = "Dm F Gm A Bb Gm Dm Dm"
+
+
+def vege():
+    ives, bas = [], []
+    for i, a in enumerate(VEGE_AK.split()):
+        g, f = akkord(a)
+        q = [g + x for x in FOK[f]] + [g + 12]
+        ives.append("@1 " + " ".join(nev(x) + "/2" for x in (q[0], q[1], q[2], q[3], q[2], q[1], q[2], q[1])) if i < 6 else
+                    "@1 %s/4 %s/4 %s/8" % (nev(q[2]), nev(q[1]), nev(q[0])) if i == 6 else "-/16")
+        b = g - 12 - (12 if (g - 12) % 12 >= 7 else 0)
+        bas.append("@2 %s/6 %s/2 %s/4 %s/4" % (nev(b), nev(b), nev(b + 12), nev(b)) if i < 6 else
+                   "@2 %s/16" % nev(b) if i == 6 else "-/16")
+    m = {"d": "@0 " + " ".join(VEGE), "k": " ".join(ives), "b": " ".join(bas),
+         "sz": "0/2 0/6 0/2 0/6", "u": "0/2 0/14", "cs": "-/16"}
+    return hang.Dal(38, m, ("d .", "k .", "b .", "sz sz sz sz sz sz u cs ."))
+
+
+# A pálya teljesítve: ugyanaz a téma dúrban, felfelé kinyílva. Egyszer szól.
+GYOZ = "D5/6 A4/2 D5/2 F#5/4 G5/2  A5/6 F#5/2 D5/4 A5/4  B5/6 A5/2 G5/4 B5/4  C#6/6 B5/2 A5/4 C#6/4  D6/16 -/16"
+
+
+def gyozelem():
+    ak = "D D G A D"
+    bas = basszus(ak, False)
+    m = {"d": "@0 " + le(GYOZ), "b": nyolcadok(bas, 2) + " -/16",
+         "k": " ".join("@1 " + " ".join(nev(akkord(a)[0] + x) + "/1" for x in (0, 4, 7, 12) * 4) for a in ak.split()) + " -/16",
+         "r": "0/2 2/2 1/2 0/2 2/2 0/2 1/2 2/2", "v": "0/4 1/4 0/2 1/2 1/1 1/1 1/1 1/1", "z": "0/16 -/16"}
+    return hang.Dal(TEMPO, m, ("d .", "k .", "b .", "r r r v z ."))

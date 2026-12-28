@@ -33,7 +33,7 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.cas`](proba/nllevel1.cas).
+Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.lvl`](proba/nllevel1.lvl).
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: M** vagy a botkormány második gombja; kilépés: ESC.
@@ -41,21 +41,26 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
-- **Csempék** (`csempe.py`): a pályán közel ezerféle van, egyszerre 256 látszhat; a belépő sorokhoz kellőket a program menet közben
-  másolja a kártya memóriájában.
+- **A pálya** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy
+  ősi csatorna következik. Ez az utolsó rész körbejár, ide jön majd a főellenség.
+- **Csempék** (`csempe.py`): a pályán kb. 2500-féle van, egyszerre 250 látszhat; a belépő sorokhoz kellőket a program menet közben
+  másolja a kártya memóriájában. Ahol egyszerre túl sok kellene, ott a hasonlókat vonja össze a fordító, először a sziklán.
+- **Szakaszok:** a pálya 128 soros darabjai a kártya lassú memóriájában várnak (700000h-tól), kettő van egyszerre a gyors RAM-ban.
+  A következőt játék közben a kártya másolja át, képkockánként 2 KB-ot, ezért a pálya hossza nem függ a gyors RAM-tól.
+- **Hullámok** (`hullam.py`): 278 gép, előre megírt sorrendben, ötféle mozgással (zuhanó, kígyózó, visszaforduló, követő, talajhoz
+  kötött). A lövegek a talapzatukon állnak, és a Wisp felé fordulnak. A tűzgyorsaság és a napszak is ebben a táblában van.
+- **Zene:** külön szám szól a játék végén (a főtéma lassan, ereszkedő basszussal) és a pálya teljesítésekor.
 - **Töltés:** a pályát a kártya saját fájlfüggvényei olvassák, egyenesen a gyors RAM-ba, felirat nélkül. Ha a fájl nem a kártya
   meghajtóján van, a rendszer szokásos kazettahívásai töltik be.
 - A program maga állítja a képmegszakítást a kép utolsó sorára, mert a kártya regisztereit csak a képen kívül szabad átírni.
 - A felhőben a zene lehalkul és elhallgat a dob; a felhőből kiérve visszatér.
 - **Fegyverek**, négy-négy szint: Pulse (egyenes sugár), Scatter (2-5 lövés legyezőben), Seeker (1-3 célkövető rakéta). A Core azonnal
-  egy szintet ad, a negyediken az Arcot tölti fel; a színes kapszula fegyvert vált, a szint marad. Minden ötödik kilőtt gép hagy
+  egy szintet ad, a negyediken az Arcot tölti fel; a színes kapszula fegyvert vált, a szint marad. Minden hetedik kilőtt gép hagy
   valamit, felváltva Core-t és kapszulát.
 - **Találat:** egy fegyverszint, az első szinten a hajó; három hajó van. Találat után 2 másodperc sérthetetlenség (villog). A gyűrűk
-  lőnek, de a felhőben rejtőző hajóra nem; az Arc a lövedékeket is elsöpri. A játék végén tűzre indul az új.
-- A Wisp öt fokozatban dől. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben 64-ből 56 foglalt.
+  és a lövegek lőnek, de a felhőben rejtőző hajóra nem; az Arc a lövedékeket is elsöpri. A játék végén tűzre indul az új.
+- A Wisp öt fokozatban dől. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
-- Mérés (`build.py -DMERES`, emulátorban): több 44 másodperces futásban játék közben nem maradt ki képkocka; a kb. 62 000
-  órajelből átlagosan kb. 37 000, a legrosszabb képkockában kb. 13 000 marad szabadon.
-- **Éjszaka és nappal:** a pálya felénél (kb. 20 másodperc) egy nagy villámcsapás nappalra vált, a pálya újrakezdődésekor vissza
-  éjszakára. Az Arc mindig az ellenkezőjére vált: éjjel világít, nappal sötétít.
-- Még nincs benne: pályavég, főellenség, a további pályák.
+- Mérés (`build.py -DMERES`, emulátorban): három, egyenként a teljes pályát lefedő futásban játék közben nem maradt ki képkocka.
+- **Éjszaka és nappal:** a pálya harmadánál egy nagy villámcsapás nappalra vált, a vége előtt visszasötétedik. Az Arc mindig az ellenkezőjére vált: éjjel világít, nappal sötétít.
+- Még nincs benne: főellenség, a további pályák.
