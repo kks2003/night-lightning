@@ -3,6 +3,7 @@
 ; A pálya végén üres sorok görögnek be, közben a 0-1. lapra jön a második sprite-készlet és a gép két csempekészlete.
 ; A helye a két térképből (cella) és a kártya finom eltolásából (0-7) áll össze.
 ; ============================================================================
+BEM_VEGE    equ 172                 ; (a mondat vége után)
 FO_TAR      equ SZAKASZOK * 0A0h    ; a helye a lassú memóriában, 256 bájtban
 
 ; képkockánként, a táj görgetése helyett (fo >= 2)
@@ -201,8 +202,10 @@ fonok:      ld a, (fo)
 .figy:      ld a, (allapot)
             cp 2
             jp nc, .sor
+            call bem_potol
+            call .menet
             ld a, (bem_db)          ; elsőnek a bemondás mintája
-            cp BEM_KB2 + 1
+            cp 16
             jr nc, .kesz
             call bem_tolt
             jr .sor
@@ -218,22 +221,8 @@ fonok:      ld a, (fo)
             call regs
             ei
             ld a, 8
-.szir:      inc a                   ; 8-tól körbe, 64 képkockánként sziréna
+.szir:      inc a                   ; 8-tól körbe
             ld (fo_t), a
-            cp 16
-            jr z, .szi
-            cp 100
-            jr nz, .nsz
-.szi:       ld a, EFF_SZIREN
-            call hg_effekt
-            ld a, HALK - 2          ; a bemondás alatt halkabb a zene
-            ld (cel_hang), a
-.nsz:
-            ld a, (fo_t)            ; ATTENTION! ATTENTION!
-            cp 50
-            call z, bem_kerj
-            cp 134
-            call z, bem_kerj
             cp 0C8h
             jr c, .fr
             sub 40h
@@ -275,6 +264,13 @@ fonok:      ld a, (fo)
 .sor:       ld a, (ures)
             cp 32
             ret c
+            ld a, (allapot)         ; (lelőtt hajóval nem áll meg az idő, csak a GAME OVER alatt)
+            cp 2
+            jr nc, .mehet
+            ld a, (fo_ut)
+            cp BEM_VEGE
+            ret c
+.mehet:
             xor a                   ; mindkét térkép üres
             ld hl, s_be
             ld b, 4
@@ -287,6 +283,33 @@ fonok:      ld a, (fo)
             ld (fo), a
             ret
 .lap0:      db 9Eh, 0, 0FFh
+
+; a riadó menete, a sziréna ütemére
+.menet:     ld a, (ido)
+            rrca
+            ret c
+            ld hl, fo_ut
+            inc (hl)
+            ld a, (hl)
+            cp 20
+            jr z, .halk
+            cp BEM_VEGE
+            jr z, .vege
+            ld c, 0
+            cp 26                   ; ATTENTION!
+            jr z, .mond
+            cp 75                   ; ATTENTION!
+            jr z, .mond
+            ld c, 2
+            cp 120                  ; YOU MUST ALL CLEAR THIS AREA!
+            ret nz
+.mond:      ld a, c
+            call bem_kerj
+.halk:      ld a, HALK
+            ld (cel_hang), a
+            ret
+.vege:      ld hl, hz_fonok         ; innen a végéig a főellenség zenéje
+            jp hg_zene
 
 ; 2: a két csempekészlet az 1. lapra
 .tolt:      call .darab

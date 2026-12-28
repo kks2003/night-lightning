@@ -18,6 +18,7 @@ HANGSZEREK = [
     (BASSZUS, (0x21, 0x08, 0xA3, 0, 0), OPL[2]),                    # 2 basszus: fűrész
     (BASSZUS, (0x41, 0x08, 0xA3, 6, 0), OPL[2]),                    # 3 a basszus párja: négyszög, a dob nem vágja el
     ([9, 9, 8, 7, 6, 5, 4, 3], (0x41, 0x07, 0x54, 4, 0), OPL[1]),   # 4 a címzene törtakkordja: pengő, keskeny négyszög
+    ([12, 12, 12, 11, 11, 11, 10, 10, 9], (0x41, 0x18, 0xB8, 5, 0), OPL[0]),   # 5 a riadó szirénája
 ]
 DOBOK = [
     [("G3", 15, 1), ("C3", 13, 1), ("F2", 10, 1)],                  # 0 lábdob
@@ -42,7 +43,6 @@ EFFEKTEK = {
     "talal": (1, [("z78", 8, 1), ("A4", 7, 1)]),
     "fegyver": (4, [("D5", 11, 3), ("A5", 12, 3), ("D6", 13, 3), ("F6", 13, 5), ("F6", 7, 4)]),
     "serul": (5, [("z40", 15, 3), ("D4", 14, 3), ("Bb3", 13, 3), ("z34", 11, 4), ("F3", 9, 5)]),
-    "sziren": (6, [("A4", 12, 4), ("C5", 13, 4), ("Eb5", 14, 5), ("F#5", 15, 10), ("Eb5", 13, 4), ("C5", 11, 4)]),
     "pancel": (0, [("z88", 6, 1), ("E6", 4, 1)]),
     "hajo": (6, [("z66", 15, 4), ("z48", 15, 6), ("z38", 14, 8), ("z30", 11, 10), ("z26", 7, 12), ("z24", 4, 12)]),
 }
@@ -210,14 +210,18 @@ def fonok():
     def bas(g, l=(0, 0, 12, 0, 1, 0, 7, 6)):
         return "@2 " + " ".join(nev(g + x) + "/2" for x in l)
     d = hang.hang("D2") - 1
-    m = {"a": "@0 " + le(FONOK_A), "b": "@0 " + le(FONOK_B), "csend": "-/64",
-         "ba": bas(d), "bi": "@2 " + " ".join("%s/2 -/2 %s/2 -/10" % (nev(d), nev(d + x)) for x in (0, 1, 0, 6)),
-         "bb": nyolcadok(basszus(FONOK_AK), 2),
+    m = {"a": "@0 " + le(FONOK_A), "b": "@0 " + le(FONOK_B), "ba": bas(d), "bb": nyolcadok(basszus(FONOK_AK), 2),
          "k": "@4 " + " ".join(nev(d + 12 + x) + "/1" for x in (0, 3, 6, 12, 6, 3) * 2 + (0, 1, 6, 7)),
          "kb": kiseret(le(FONOK_B), FONOK_AK),
-         "di": "0/2 0/14", "df": "0/2 1/2 0/2 1/2 1/1 1/1 1/1 1/1 1/1 1/1 1/1 1/1",
          "d": "0/2 0/2 1/2 2/2 0/2 0/2 1/2 0/2", "dt": "0/2 0/2 1/2 0/2 1/1 1/1 0/2 1/1 1/1 1/2"}
-    return hang.Dal(TEMPO, m, ("csend | a a b", "csend | " + "k " * 8 + "kb", "bi | " + "ba " * 8 + "bb", "di di di df | " + "d d d dt " * 4))
+    return hang.Dal(TEMPO, m, ("a a b", "k " * 8 + "kb", "ba " * 8 + "bb", "d d d dt " * 4))
+
+
+def riado():
+    """A riadó szirénája kottából: 2 másodperces kör, lépésenként 2 képkocka. Felugrik, egy álló D fölött az A és az A#
+    súrlódva kitart, aztán visszaesik."""
+    m = {"a": "@5 G4/2 E5/2 A5/16 F5/2 A4/6 -/22", "b": "@5 D5/32 -/18", "c": "@5 A4/2 F5/2 A#5/16 E5/2 G4/6 -/22", "z": "-/50"}
+    return hang.Dal(128, m, ("a", "b", "c", "z"))
 
 
 def csend():

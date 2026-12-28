@@ -1,66 +1,97 @@
 ; ============================================================================
-; beszed.asm - ATTENTION! bemondása a TVC saját hangjának 16 fokozatú hangerejével; a vSID közben zenél tovább
-; A hangáramkör 800 órajelenként kér megszakítást (3906 Hz). Egy bitet foglal a képmegszakítással, ezért számolni kell:
-; az időzítőt minden képnél újraindítjuk, így mindig 78 minta után jön a kép, két mintától messze.
-; A minta (4 bites, a felső fél az első) a verem fölötti szabad helyre töltődik, mielőtt a főellenség oda rakná a képét.
+; beszed.asm - a bemondás a TVC saját hangjának 16 fokozatú hangerejével; a vSID közben zenél tovább
+; A hangáramkör 400 órajelenként kér megszakítást (7812,5 Hz), képkockánként pontosan 157 minta fér el. A hang és a kép
+; megszakítása egy bit, ezért a mintákban a 40h jelzi, hogy a soros kérés a képé. Az időzítő minden képnél újraindul,
+; 200-400 órajellel a kérés után: így a kép kérése mindig két minta közé esik, és nem veszhet el.
+; A minták (32 KB) a kártya 14-15. lapján vannak, innen 128 bájtonként kerülnek egy 512 bájtos gyűrűbe.
 ; ============================================================================
-BEM_ADAT    equ puffer + 512
-BEM_KB2     equ (BEM_HOSSZ + 511) / 512 ; ennyi darabban másolja
-BEM_N       equ 4096 - 50
-            assert low irq != low bem_irq
+BEM_LAP     equ 14
+BEM_GYURU   equ 7C00h               ; (a res 1, h miatt itt)
+BEM_N       equ 4096 - 25
+            assert fo_kep + 192 <= BEM_GYURU
 
-; a táj kifutása alatt: előbb a kártyára, aztán 512 bájtonként ide
+; a táj kifutása alatt 16 képkockán át: 2 KB a 14-15. lapra
 bem_tolt:   ld hl, bem_db
             ld a, (hl)
             inc (hl)
-            or a
-            jr nz, .ide
-            ld h, a
+            add a, a
+            add a, a
+            add a, a
             ld l, a
+            ld h, high (BEM_LAP * 64)
+            set 7, l
             ld (foly_par + 1), hl
-            ld hl, LASSU * 256 + FO_TAR + 80h
+            res 7, l
+            ld h, 0
+            ld de, LASSU * 256 + FO_TAR + 80h
+            add hl, de
             ld (foly_par + 4), hl
             jp foly_kuld
-.ide:       dec a
-            add a, a
-            push af
-            xor a
-            call lap
-            pop af
-            ld e, 0
-            ld l, e
-            ld b, a
-            add a, 80h
-            ld h, a
-            ld a, b
-            add a, high BEM_ADAT
-            ld d, a
-            ld bc, 512
-            ldir
-            ld a, 3
-            jp lap
+            assert low (BEM_LAP * 64) == 80h
 
-bem_kerj:   push af
-            ld a, 1
-            ld (bem_ker), a
-            pop af
+; A = 0, 2: a mondandó
+bem_kerj:   ld l, a
+            ld h, 0
+            ld de, bem_reszek
+            add hl, de
+            ld a, (hl)
+            ld (bem_d), a
+            inc hl
+            ld a, (hl)
+            ld (bem_k), a
+            ld hl, BEM_GYURU
+            ld (bem_p), hl
+            ld (bem_w), hl
+            call bem_potol.ujra
+            ld hl, bem_ker
+            inc (hl)
             ret
+
+; képkockánként: a gyűrű feltöltése (egy képnyi fogy, legalább kettő marad benne)
+bem_potol:  ld a, (0039h)
+            cp low irq
+            ret z                   ; most nem szól
+.ujra:      ld hl, (bem_w)
+            ld de, (bem_p)
+            or a
+            sbc hl, de
+            ld a, h
+            and 1
+            jr z, .kell             ; 384 alatt van benne
+            bit 7, l
+            ret nz
+.kell:      ld a, (bem_d)
+            rlca
+            and 1
+            add a, BEM_LAP
+            call lap
+            ld hl, bem_d
+            ld a, (hl)
+            inc (hl)
+            add a, a
+            srl a
+            rra
+            ld h, a
+            ld a, 0
+            rra
+            ld l, a
+            set 7, h
+            ld de, (bem_w)
+            ld bc, 128
+            ldir
+            res 1, d
+            ld (bem_w), de
+            ld a, 3
+            call lap
+            jr .ujra
 
 ; a képmegszakítás elején: innentől a hangáramkör is kér
 bem_indit:  xor a
             ld (bem_ker), a
-            ld a, 55h
-            ld (bem_fel), a
-            ld a, 79
-            ld (bem_n), a
-            ld hl, BEM_ADAT
-            ld (bem_p), hl
+            ld hl, bem_p            ; a 0. minta helyén ez a kép áll
+            inc (hl)
             ld hl, bem_irq
             ld (0039h), hl
-            ld a, (0B13h)
-            and 0C0h
-            or 2                    ; a játék 16 színű képe
-            ld (bem_mod), a
             ld a, low BEM_N
             out (4), a
             ld a, 20h + high BEM_N
@@ -73,46 +104,32 @@ bem_indit:  xor a
 bem_irq:    push af
             push hl
             out (7), a
-            ld hl, bem_fel
-            rrc (hl)
             ld hl, (bem_p)
             ld a, (hl)
-            jr c, .elso
+            out (6), a
             inc hl
+            res 1, h
             ld (bem_p), hl
             add a, a
-            add a, a
-            jr .ki
-.elso:      rrca
-            rrca
-.ki:        and 3Ch
-            ld hl, bem_mod
-            or (hl)
-            out (6), a
-            inc hl                  ; bem_n
-            dec (hl)
-            jr z, .kep
+            jp m, .kep
             pop hl
             pop af
             ei
             ret
-.kep:       ld (hl), 79
-            in a, (5Bh)
-            out (7), a              ; ha épp az újraindítás előtt kért még egyet, az nem számít
-            pop hl
+.kep:       pop hl
             push bc
             push de
             push hl
-            ld hl, (bem_p)
-            ld de, BEM_ADAT + BEM_HOSSZ
-            or a
-            sbc hl, de
-            jr nc, .vege
+            ld hl, bem_k
+            dec (hl)
+            jr z, .vege
+            ex (sp), hl
+            ex (sp), hl
+            in a, (5Bh)
+            out (7), a              ; ha az újraindítás előtt kért még egyet, az nem számít
             ei                      ; a kép dolga közben is szól
             jp irq_kep
 .vege:      call bem_allj
-            ld a, HANGERO
-            ld (cel_hang), a
             jp irq_kep
 
 ; (letiltott megszakítással)
@@ -123,14 +140,17 @@ bem_allj:   xor a
             ret z                   ; most nem szól
             xor a
             out (5), a
-            ld a, (bem_mod)
+            ld a, 2                 ; a játék 16 színű képe
             out (6), a
             out (7), a
+            ld a, HANGERO
+            ld (cel_hang), a
             ld hl, irq
             ld (0039h), hl
             ret
-bem_p:      dw BEM_ADAT
-bem_fel:    db 55h
-bem_mod:    db 0                    ; (ebben a sorrendben)
-bem_n:      db 79
+            assert low irq != low bem_irq
+bem_p:      dw 0
+bem_w:      dw 0
+bem_d:      db 0
+bem_k:      db 0
 bem_ker:    db 0

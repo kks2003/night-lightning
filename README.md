@@ -75,7 +75,9 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   végén üres sorok görögnek be, közben a kártya a lassú memóriából áthozza a második sprite-készletet és a gép két
   csempekészletét (rendes és fehéren villanó). A mozgás a két térkép váltásából és a kártya finom eltolásából áll össze.
   Előbb a két ágyút érdemes kilőni (Core esik belőlük), a szem csak nyitva sebezhető. A páncél elnyeli a lövést.
-- **ATTENTION! bemondása** a WARNING felirat alatt (`zene/beszed.py`, `beszed.asm`): a TVC saját hangjának 16 fokozatú hangereje játssza le a 4 bites
-  mintát, 3906 Hz-cel, a hangáramkör megszakításával; a vSID közben zenél tovább.
-  A hang (`zene/attention.bin`) egy kapott felvételből készült; nyilvános kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
+- **Bemondás** a WARNING felirat alatt (`zene/beszed.py`, `beszed.asm`): "Attention! Attention! You must all clear this area!"
+  A TVC saját hangjának 16 fokozatú hangereje játssza, 7812,5 Hz-cel, a hangáramkör megszakításával; a 4 bites minta a
+  kártya 14-15. lapjáról folyamatosan töltődik. A vSID közben a sziréna kottáját játssza (`dal.riado`), utána indul a
+  főellenség rövid, körbejáró zenéje (`dal.fonok`). A minta (`zene/beszed.bin`) egy kapott felvételből készült; nyilvános
+  kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
 - Még nincs benne: a további pályák.

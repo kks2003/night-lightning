@@ -503,7 +503,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING6"
+fej:        db "NIGHT LIGHTNING7"
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (FV_PAR + 4), hl
             ld (FV_PAR + 7), de
@@ -1679,7 +1679,7 @@ vege:       ld a, (allapot)
             ret nz
             inc a
             ld (fo), a
-            ld hl, hz_fonok
+            ld hl, hz_riado
             jp hg_zene
 .kesz:      ld a, 3
             ld (allapot), a
@@ -3482,6 +3482,7 @@ fo_m:       db 0                    ; a mag képe
 fo_st:      db 0                    ; zárva, nyílik, nyitva, záródik
 fo_c:       db 150                  ; ennyi képkocka a váltásig
 bem_db:     db 0                    ; a bemondásból ennyi darab van a helyén
+fo_ut:      db 0                    ; a riadó ideje, két képkockánként
 fo_hp:      db FO_AGYU, FO_AGYU, FO_MAG
 fo_vill:    db 0
 fo_uj:      db 1
@@ -3504,6 +3505,6 @@ prog_end:
 puffer      equ (prog_end + 255) & 0FF00h
 PUFFER_KB   equ 2
 verem       equ puffer + 512
-            assert puffer + PUFFER_KB * 1024 < 8000h
+            assert puffer + PUFFER_KB * 1024 <= 8000h
             assert verem < 8000h
 fo_kep      equ puffer + 512        ; a főellenség összerakott térképe, 16 x 12
