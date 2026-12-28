@@ -111,6 +111,11 @@ def leszallo(v, x, y, z=10):
         v.lampa(x + i, y + j, 2, 2, 12)
 
 
+def vedett_hely(lista):
+    """a vászon (fölül 64 képpont ráhagyás) koordinátáiból a kész képéi: fölötte a főellenség előtti út"""
+    return [(x, y - 64 + (SOR - VIDEK) * 8, n) for x, y, n in lista]
+
+
 def torony(v, x, y, w=24, h=24, z=22):
     v.doboz(x, y, w, h, z, "burok", 2.5, a=.86, sarok=5)
     v.doboz(x + 4, y + 4, w - 8, h - 8, z + 5, "acel", 1.5, a=.85)
@@ -630,4 +635,4 @@ def minden():
     """-> soronként van-e lyuk, nappali kép, éjszakai kép, a cellák felhők-e, kristálytömbök (nincs), védett csempék"""
     k = palya()
     kep, ej, cella = felhokkel(k)
-    return (k == 8).reshape(SOR, 8, 24, 8).all((1, 3)).any(1), kep, ej, cella, np.zeros((SOR // 2, 3), np.uint8), VEDETT
+    return (k == 8).reshape(SOR, 8, 24, 8).all((1, 3)).any(1), kep, ej, cella, np.zeros((SOR // 2, 3), np.uint8), vedett_hely(VEDETT)

@@ -339,7 +339,7 @@ def minden():
         kep[y * 8:y * 8 + 16, x * 8:x * 8 + 16] = k
         ej[y * 8:y * 8 + 16, x * 8:x * 8 + 16] = np.array([0, 1, 2, 3, 4, 1, 6, 3, 8, 9, 10, 11, 12, 13, 14, 15])[k]
         cella[y:y + 2, x:x + 2] = False
-    vedett = [(x * 8, y * 8, 2) for y, x in tombok] + vilag.VEDETT[elso:]
+    vedett = [(x * 8, y * 8, 2) for y, x in tombok] + vilag.vedett_hely(vilag.VEDETT[elso:])
     return lyuk, kep, ej, cella, maszk, vedett
 
 

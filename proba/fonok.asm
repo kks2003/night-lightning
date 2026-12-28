@@ -250,6 +250,11 @@ fo_ossze:   ld hl, fo_alap
 fonok:      ld a, (fo)
             or a
             ret z
+            IF RESZ >= 3
+            cp 3
+            call nc, szikra
+            ld a, (fo)
+            ENDIF
             dec a
             jr z, .figy
             dec a
@@ -378,7 +383,15 @@ fonok:      ld a, (fo)
 ; 2: a két csempekészlet az 1. lapra
 .tolt:      call .darab
             ld a, (fo_t)
+            IF RESZ == 3            ; a víz alatti kép a 2. lapra, a pálya sprite-jainak helyére
             cp 16
+            jr nz, .n16
+            ld hl, FO_TAR + 0E0h - 80h
+            ld (.dj + 1), hl
+.n16:       cp 20
+            ELSE
+            cp 16
+            ENDIF
             ret nz
             ld a, 3
             ld (fo), a
@@ -393,7 +406,7 @@ fonok:      ld a, (fo)
             ld l, a
             ld h, 0
             ld (foly_par + 1), hl
-            ld de, FO_TAR
+.dj:        ld de, FO_TAR
             add hl, de
             ld a, (lassu)
             add a, h
@@ -461,7 +474,12 @@ fo_utkoz:   ld a, (allapot)
             ret
 
 ; a hely képkockánként legfeljebb egy képpontot közelít a pályájához; ágyúk nélkül gyorsabb és mélyebbre jön
-fo_mozog:   IF RESZ == 2
+fo_mozog:   IF RESZ == 3
+            ld a, (fo_mer)
+            or a
+            jp nz, fo_alatt
+            ENDIF
+            IF RESZ == 2
             ld a, (fo_csap)
             or a
             jp nz, fo_zuhan
@@ -575,13 +593,68 @@ fo_zuhan:   cp 3
 fo_furo:    db 0
 fo_csap:    db 0
             ENDIF
+            IF RESZ == 3
+; a víz alatt: a Wisp fölé úszik, közben két búvárgépet küld; aztán fölbukkan és szór
+MER_IDO     equ 170
+F_ALATT     equ 16
+fo_alatt:   dec a
+            ld (fo_mer), a
+            jr z, .fel
+            cp 120
+            jr z, .kuld
+            cp 60
+            jr z, .kuld
+            and 1
+            call z, .lep
+.lep:       ld a, (haj_x)
+            sub 12 + 64
+            jr nc, .b
+            xor a
+.b:         cp 56
+            jr c, .j
+            ld a, 56
+.j:         ld hl, fo_x
+            call fo_mozog.lep
+            ld a, 96 + 40
+            ld hl, fo_y
+            jp fo_mozog.lep
+.kuld:      ld a, (fo_x)
+            add a, 76
+            ld c, a
+            ld a, 6 | 1 << 3
+            jp hull_egy
+.fel:       ld a, EFF_CSOBB
+            call hg_effekt
+            jp fo_szor
+fo_mer:     db 0
+            ENDIF
 fo_agyuk:   ld a, (fo_hp)           ; Z: már egyik sincs
             ld hl, fo_hp + 1
             or (hl)
             ret
 
 ; a mag: zárva, nyílik, nyitva (ilyenkor sebezhető és lő), záródik
-fo_szem:    IF RESZ == 2
+fo_szem:    IF RESZ == 3
+            ld a, (fo_mer)
+            or a
+            ret nz
+            ld a, (fo_st)           ; csukott maggal, félúton: alámerül
+            ld hl, fo_c
+            or a
+            jr nz, .nc
+            ld a, (hl)
+            cp 60
+            jr nz, .nc
+            ld a, (allapot)
+            or a
+            jr nz, .nc
+            dec (hl)
+            ld a, MER_IDO
+            ld (fo_mer), a
+            ld a, EFF_CSOBB
+            jp hg_effekt
+            ENDIF
+            IF RESZ == 2
             ld a, (fo_csap)
             or a
             ret nz
@@ -726,6 +799,21 @@ fo_szor:    ld ix, golyo + N_GOL * G_MERET
 
 ; a célpontok az ellenségek első három helyén: a rakéta, az Arc és az ágyúk tüze innen dolgozik
 fo_celok:   ld ix, ell
+            IF RESZ == 3
+            ld a, (fo_mer)          ; a víz alatt nem célpont
+            or a
+            jr z, .fent
+            ld b, 3
+            ld de, E_MERET
+.al:        ld a, (ix)
+            dec a
+            jr nz, .al1
+            ld (ix), a
+.al1:       add ix, de
+            djnz .al
+            ret
+.fent:
+            ENDIF
             ld hl, fo_hp
             ld a, (fo_y)
             add a, FO_AY
@@ -769,7 +857,12 @@ fo_celok:   ld ix, ell
             ret
 
 ; B = X, C = Y (sprite-koordináta) -> A, Z: 0 üres, 1 páncél, 2-3 ágyú, 4 mag; D, E, HL elromlik
-fo_cella:   ld a, c
+fo_cella:   IF RESZ == 3
+            ld a, (fo_mer)
+            or a
+            jr nz, .nem
+            ENDIF
+            ld a, c
             sub 11
             jr c, .nem
             ld hl, fo_y             ; a kép sora - (fo_y - 96)
@@ -877,6 +970,14 @@ fo_lovesek: ld ix, lov
             jr c, .f
             ld b, F_FENY
 .f:         ld a, b
+            IF RESZ == 3
+            ld hl, fo_mer
+            inc (hl)
+            dec (hl)
+            jr z, .fent
+            ld a, F_ALATT
+.fent:
+            ENDIF
             ld (r_font), a
             ret
 

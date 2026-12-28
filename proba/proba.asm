@@ -35,8 +35,9 @@ LASSU       equ 78h                 ; az első pálya helye a lassú memóriába
 FO_TAR      equ SZAKASZOK * 0A0h
 H_OVL       equ FO_TAR + 100h
 H_SPRITE    equ H_OVL + 20h
-DARAB       equ 31                  ; 16 KB-os darab egy fájlban
-            assert H_SPRITE + 4 * 40h == DARAB * 40h
+DARAB       equ 32                  ; 16 KB-os darab egy fájlban
+H_MOZGO     equ H_SPRITE + 4 * 40h      ; a mozgó csempék (a 3. pályától), az 5. lapra
+            assert H_MOZGO + 40h == DARAB * 40h
 ; az OVL eleje: a pálya belépési pontjai
 ovl_zene    equ OVL                 ; a pálya zenéje
 ovl_hull    equ OVL + 2             ; a hullámok
@@ -45,8 +46,10 @@ ovl_gorget  equ OVL + 7
 ovl_fonok   equ OVL + 10
 ovl_arc     equ OVL + 13
 ovl_kris    equ OVL + 16            ; képkockánként, a lövések után
-CIM_ITT     equ 8000h + 2800h       ; a 4. lapon: a címképernyő adatai
-CIM_HOSSZ   equ 1700h
+ovl_mozg    equ OVL + 19            ; a 6-7. mozgásfajta, mint a mozgas
+ovl_kezd    equ OVL + 22            ; a pálya elején egyszer
+CIM_ITT     equ 8000h + 2400h       ; a 4. lapon: a címképernyő adatai
+CIM_HOSSZ   equ 1C00h
 OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
 L_PALYA     equ 13
 L_CSEMPE    equ 6
@@ -173,6 +176,10 @@ indul:      call fekete
             ld de, OVL
             ld bc, 2000h
             ldir
+            ld de, H_MOZGO
+            ld hl, 5 * 40h
+            call masol16
+            call ovl_kezd
             ld hl, (ovl_hull)
             ld (hull_p), hl
             call neh_be             ; a nehézségi fokozat
@@ -254,7 +261,7 @@ indul:      call fekete
             out (2), a
             ld a, L_PALYA
             call lap3
-            call hg_init
+            call zene_init
             ld hl, (ovl_zene)
             call hg_zene
             ld hl, kezdo
@@ -626,7 +633,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             inc a
             djnz .f
             call neh_ir
-            call hg_init
+            call zene_init
             ld hl, (cim_zene)
             call hg_zene
             call it_be
@@ -1565,12 +1572,22 @@ bemenet:    ld a, (0B11h)
 .e:         bit 5, a
             jr nz, .c
             set 5, d
-.c:         bit 4, a                ; CTRL vagy M
+.c:         bit 4, a                ; CTRL
             jr nz, .m
             set 6, d
-.m:         bit 7, a
-            jr nz, .t
-            set 6, d
+.m:         cpl                     ; M: a zene ki vagy be, a hangeffektek maradnak
+            and 80h
+            ld hl, m_volt
+            cp (hl)
+            ld (hl), a
+            jr z, .t
+            or a
+            jr z, .t
+            ld hl, zene_szol
+            ld a, (hl)
+            xor 0Fh
+            ld (hl), a
+            ld (hg_reteg), a
 .t:         ld a, d
             ld (gombok), a
             ret
@@ -1595,6 +1612,13 @@ bemenet:    ld a, (0B11h)
             ret nz
             set 5, d
             ret
+
+zene_init:  call hg_init
+            ld a, (zene_szol)
+            ld (hg_reteg), a
+            ret
+zene_szol:  db 0Fh                  ; a lejátszó rétegei: 0Fh vagy 0; új játéknál és pályánál is marad
+m_volt:     db 0
 
 ; ---- a Wisp --------------------------------------------------------------------------------
 hajo:       ld a, (allapot)
@@ -2716,9 +2740,12 @@ ellenseg:   ld hl, uj_sor
 .elt:       ld (ix), 0
             jp .rejt
 .y:
+            ld a, (ix + 9)          ; a víz alatt nem érhet semmihez
+            or a
+            jr nz, .alatt
             call utkozes
             call hajoba
-            ld a, (ido)
+.alatt:     ld a, (ido)
             rrca
             rrca
             rrca
@@ -2780,6 +2807,8 @@ ellenseg:   ld hl, uj_sor
             pop hl
             ld a, 0
             jr z, .elo
+            bit 0, (ix + 9)
+            jr nz, .elo
             inc a
 .elo:       ld (hl), a
             jr .kov
@@ -2806,6 +2835,7 @@ mozgas:     ld a, (ix + 8)
             ret
 .rep:       cp 5
             jp z, .szur
+            jp nc, ovl_mozg
 .repk:      ld l, (ix + 11)         ; Y += dY (8.8)
             ld h, (ix + 3)
             ld e, (ix + 14)
@@ -2923,6 +2953,7 @@ mozgas:     ld a, (ix + 8)
             ret
 ; mozgásonként dX, dY (8.8)
 mozg_t:     dw 0, 0280h, 0, 0140h, 0180h, 0380h, 0, 0240h, 0, 0100h, 0, 0180h
+            dw 0, 0100h, 0, 0100h
 
 ; egy bejegyzés a hullámok táblájából: A = kód, C = X vagy érték
 hull_egy:   cp 0FCh
@@ -2964,6 +2995,7 @@ hull_egy:   cp 0FCh
 .uj:        ld (ix + 2), c
             ld (ix + 4), c
             ld (ix + 7), a
+            ld (ix + 9), a
             ld a, l
             and 7
             ld (ix + 8), a
@@ -3345,6 +3377,12 @@ ell_tuz:    ld (hl), 5              ; ha most nem lehet, hamar újra próbálja
             cp 9
             jr c, .nem
 .fajta:     push hl
+            ld de, 8                ; a víz alól nem lő
+            add hl, de
+            bit 0, (hl)
+            pop hl
+            jr nz, .nem
+            push hl
             inc hl
             inc hl
             ld a, (haj_y)           ; közelről nem lő
@@ -3923,12 +3961,24 @@ neh_2:      incbin "build/neh2.zx7"
             jp fonok
             jp fo_arc
             jp kristalyok
+            jp sajat_mozg
+            jp kezdet
             include "build/palya.inc"
             include "fonok.asm"
             IF RESZ == 2
             include "kristaly.asm"
+            ENDIF
+            IF RESZ >= 3
+            include "elo.asm"
+            include "szikra.asm"
+kristalyok  equ elo
+kezdet      equ elo_kezd
             ELSE
-kristalyok: ret
+sajat_mozg: scf
+            IF RESZ == 1
+kristalyok:
+            ENDIF
+kezdet:     ret
             ENDIF
 cim_kep     equ OVL
 cim_load    equ OVL + 2

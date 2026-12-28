@@ -61,6 +61,7 @@ EFFEKTEK = {
     "serul": (5, [("z40", 15, 3), ("D4", 14, 3), ("Bb3", 13, 3), ("z34", 11, 4), ("F3", 9, 5)]),
     "kristaly": (3, [("z88", 12, 1), ("C7", 13, 1), ("z82", 9, 1), ("G6", 11, 1), ("E7", 9, 2), ("B6", 6, 2), ("G6", 3, 3)]),
     "tukor": (2, [("E6", 12, 1), ("B6", 13, 1), ("E7", 10, 2), ("B6", 6, 3), ("E7", 3, 3)]),
+    "csobb": (2, [("z84", 10, 1), ("z70", 12, 2), ("z62", 10, 3), ("z66", 8, 3), ("z56", 7, 4), ("z60", 4, 5), ("z52", 3, 5)]),
     "pancel": (0, [("z88", 6, 1), ("E6", 4, 1)]),
     "hajo": (6, [("z66", 15, 4), ("z48", 15, 6), ("z38", 14, 8), ("z30", 11, 10), ("z26", 7, 12), ("z24", 4, 12)]),
 }
@@ -275,3 +276,119 @@ FONOK2_B = """E5/6 G5/2 C6/4 B5/4   A5/6 F#5/2 D5/4 F#5/4  G5/4 B5/2 E6/2 D6/4 B
 
 def fonok2():
     return fonok(FONOK2_A, FONOK2_B, "C D Em Em Am F B B", "E2")
+
+
+def menet(tempo, bev, forma, dallam, ak, bas, dob, kiseret_=None):
+    """elöl a bevezető (basszus és dob), aztán a forma szakaszai ismétlődnek. bas: akkord -> egy ütem basszus "/hossz"-szal,
+    a 2. szólam a párja, kivéve ahol a kiseret_ mást ad; dob: (minták, sorrend)"""
+    m = {"csend": "-/%d" % (16 * len(ak[bev].split()))}
+    hossz = lambda s: sum(int(x.split("/")[1]) for x in s.split() if "/" in x)  # noqa: E731
+    for k, a in ak.items():
+        n = 16 * len(a.split())
+        s = " ".join(bas(x) for x in a.split())
+        m["p" + k], m["b" + k] = (kiseret_ or {}).get(k, "@3 " + s), "@2 " + s
+        if k in dallam:
+            m[k] = "@0 " + dallam[k]
+            assert hossz(m[k]) == n, (k, "dallam", hossz(m[k]), n)
+        assert hossz(s) == n and hossz(m["p" + k]) == n, k
+    m |= dob[0]
+    f = lambda e: e + bev + " | " + " ".join(e + k for k in forma.split())  # noqa: E731
+    return hang.Dal(tempo, m, ("csend | " + forma, f("p"), f("b"), dob[1]))
+
+
+def _alap(a):
+    """az akkord alaphangja a mély oktávban (A1..G#2), a kvintje és a terce"""
+    g, f = akkord(a)
+    g -= 12 + (12 if g % 12 >= 9 else 0)
+    return g, FOK[f]
+
+
+# A harmadik pálya: a-moll, hömpölygő, vágtázó basszus; fölötte hosszan kitartott, mély hívás, mint egy ködkürt.
+TENGER_AK = {"i": "Am Am F G", "a": "Am Am F F Dm Dm E E", "b": "F G Am Am F G E E", "u": "Am Am Am Am"}
+TENGER = {
+    "a": """A3/12 C4/4   E4/12 D4/2 C4/2   C4/8 A3/8       F3/16
+            D4/12 F4/4   E4/6 D4/2 A3/8    B3/8 E4/8       G#3/12 -/4""",
+    "b": """A4/6 G4/2 F4/4 C4/4   B3/8 D4/4 G4/4    E4/12 C4/4   A3/12 -/4
+            F4/6 G4/2 A4/4 F4/4   D4/8 B3/4 D4/4    E4/8 F4/4 E4/4   D4/4 B3/4 G#3/8""",
+    "u": "-/8 A3/2 -/2 A3/2 -/2  G3/2 A3/6 -/8    -/8 A3/2 -/2 C4/2 -/2   D4/2 C4/2 A3/4 -/8"}
+
+
+def tenger():
+    def bas(a):
+        g, f = _alap(a)
+        o, k = nev(g + 12), nev(g + f[2])
+        return "{0}/2 {0}/1 {0}/1 {1}/2 {0}/2 {2}/2 {0}/1 {0}/1 {1}/2 {2}/2".format(nev(g), o, k)
+    d = {"d": "0/2 2/1 2/1 1/2 2/2 0/2 0/1 2/1 1/2 2/2", "dt": "0/2 2/1 2/1 1/2 2/2 0/2 0/1 1/1 1/1 1/1 1/1 1/1",
+         "di": "0/2 2/2 2/2 2/2 0/2 0/2 2/2 2/2"}
+    return menet(TEMPO, "i", "a a b u", TENGER, TENGER_AK, bas, (d, "di di di dt | " + "d d d dt " * 7))
+
+
+FONOK3_A = """A4/2 -/2 A4/2 Bb4/2 A4/4 E4/4            A4/2 -/2 A4/2 C5/2 Bb4/4 A4/4
+              A4/2 -/2 A4/2 Bb4/2 D#5/4 D5/4           C5/2 Bb4/2 A4/2 G#4/2 A4/8"""
+FONOK3_B = """F5/6 E5/2 D5/4 A4/4   G5/6 F5/2 E5/4 B4/4   A5/8 E5/8   C5/4 D5/4 E5/8
+              F5/4 A5/4 G5/4 F5/4   E5/4 G5/4 D5/8        E5/2 F5/2 E5/2 D5/2 B4/8   G#4/4 B4/4 E5/8"""
+
+
+def fonok3():
+    return fonok(FONOK3_A, FONOK3_B, "Dm Em Am Am F G E E", "A1")
+
+
+# A negyedik pálya: d-fríg, kalapáló kohó. Négynegyedes lábdob, üllőként csattanó pergő, kétütemes, nehéz riff.
+KOHO_AK = {"i": "Dm Dm Dm Dm", "a": "Dm Dm Eb Dm Dm Dm Bb A", "b": "Gm Gm Dm Dm Eb Eb A A"}
+KOHO = {
+    "a": """D3/2 -/2 D3/2 -/2 F3/2 D3/2 G#3/4     G3/2 F3/2 D3/4 -/8
+            D#3/2 -/2 D#3/2 -/2 G3/2 D#3/2 A#3/4  A3/2 G3/2 D3/4 -/8
+            D3/2 -/2 D3/2 -/2 F3/2 D3/2 G#3/4     A3/2 C4/2 D4/4 -/8
+            D4/4 C4/2 A#3/2 F3/4 G3/4             A3/4 G3/2 E3/2 C#3/8""",
+    "b": """A#3/8 G3/4 A#3/4     D4/12 C4/2 A#3/2     A3/16               -/4 D3/2 F3/2 A3/4 D4/4
+            D#4/8 A#3/4 G3/4     D#4/4 F4/4 G4/8      E4/12 C#4/4         A3/4 E3/4 C#3/4 -/4"""}
+
+
+def koho():
+    def bas(a):
+        g, f = _alap(a)
+        n, o, e = nev(g), nev(g + 12), nev(g + 1)
+        return "{0}/1 -/1 {0}/1 {0}/1 {1}/1 -/1 {0}/2 {0}/1 -/1 {0}/1 {0}/1 {2}/2 {1}/2".format(n, o, e if a == "Dm" else nev(g + f[2]))
+    d = {"d": "0/2 2/2 1/1 2/1 0/2 0/2 2/2 1/2 2/2", "dt": "0/2 2/2 1/1 2/1 0/2 0/2 1/1 1/1 1/2 1/1 1/1",
+         "di": "0/4 0/4 0/4 1/4"}
+    return menet(TEMPO, "i", "a a b", KOHO, KOHO_AK, bas, (d, "di di di dt | " + "d d d dt " * 6))
+
+
+FONOK4_A = """D5/2 D5/2 Eb5/2 D5/2 -/2 D5/2 Ab5/4     G5/2 F5/2 Eb5/2 D5/2 -/4 D5/4
+              D5/2 D5/2 Eb5/2 D5/2 -/2 D5/2 Bb5/4     A5/2 Ab5/2 F5/2 Eb5/2 D5/8"""
+FONOK4_B = """G5/6 Bb5/2 A5/4 G5/4  D5/8 G5/8    F5/6 A5/2 G5/4 F5/4   D5/12 F5/4
+              Eb5/6 G5/2 Bb5/8      A5/4 G5/4 Eb5/8    E5/2 C#5/2 A4/4 E5/8    G5/4 E5/4 C#5/8"""
+
+
+def fonok4():
+    return fonok(FONOK4_A, FONOK4_B, "Gm Gm Dm Dm Eb Eb A A", "D2")
+
+
+# Az utolsó pálya: c-moll, szívverésként dobogó basszus, a főcím motívuma sötéten, széles hangokkal.
+MAG_AK = {"i": "Cm Cm Ab G", "a": "Cm Cm Ab Bb Cm Cm Fm G", "b": "Ab Bb Cm Cm Ab Bb G G", "c": "Fm Fm Cm Cm Ab Ab G G"}
+MAG = {
+    "a": """G3/4 C4/8 D4/4       D#4/12 D4/2 C4/2     C4/8 G#3/4 C4/4      D4/8 A#3/8
+            G3/4 C4/8 D4/4       D#4/8 G4/8           F4/6 D#4/2 C4/4 G#3/4  B3/8 D4/8""",
+    "b": """C5/8 G#4/4 D#4/4     D5/8 A#4/4 F4/4      D#4/4 G4/4 C5/8      A#4/4 G4/4 D#4/8
+            C5/8 G#4/4 C5/4      D5/6 C5/2 A#4/4 F4/4  G4/12 F4/4          D4/8 B3/8""",
+    "c": """G#3/2 -/2 G#3/2 C4/2 F4/8    D#4/4 C4/4 G#3/8     G3/2 -/2 G3/2 C4/2 D#4/8    D4/4 C4/4 G3/8
+            G#3/2 -/2 C4/2 D#4/2 G#4/8   G4/4 F4/4 D#4/8      D4/12 D#4/4                 D4/4 B3/4 G3/8"""}
+
+
+def mag_zene():
+    def bas(a):
+        g, f = _alap(a)
+        n, o, k = nev(g), nev(g + 12), nev(g + f[2])
+        return "{0}/1 {0}/1 {1}/1 {0}/1 {0}/1 {0}/1 {1}/2 {0}/1 {0}/1 {2}/1 {0}/1 {0}/2 {1}/2".format(n, o, k)
+    d = {"d": "0/2 0/2 1/2 2/2 0/2 2/2 1/2 0/1 2/1", "dt": "0/2 0/2 1/2 2/2 0/2 1/2 1/1 1/1 1/1 1/1", "di": "0/2 0/6 0/2 0/6"}
+    return menet(TEMPO, "i", "a a b c b", MAG, MAG_AK, bas, (d, "di di di dt | " + "d d d dt " * 10))
+
+
+FONOK5_A = """C5/2 -/2 C5/2 Db5/2 C5/2 G4/2 Gb5/4      F5/2 Eb5/2 Db5/2 C5/2 G4/4 Bb4/4
+              C5/2 -/2 C5/2 Db5/2 Eb5/2 F5/2 Gb5/4     Ab5/4 G5/4 Eb5/4 Db5/4"""
+FONOK5_B = """G4/4 C5/8 D5/4     Eb5/12 D5/2 C5/2     C5/8 Ab4/4 C5/4      D5/8 Bb4/8
+              G4/4 C5/8 D5/4     Eb5/8 G5/8           Ab5/6 G5/2 F5/4 C5/4   B4/4 D5/4 G5/8"""
+
+
+def fonok5():
+    return fonok(FONOK5_A, FONOK5_B, "Cm Cm Ab Bb Cm Cm Fm G", "C2")

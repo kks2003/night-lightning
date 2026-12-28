@@ -33,10 +33,10 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a két pálya: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl).
+Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl).
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
-- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL** (vagy M), illetve a botkormány második gombja; kilépés: ESC.
+- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is); kilépés: ESC.
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja (ami még nincs, helyette a legutolsót).
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
@@ -51,6 +51,9 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - **A második pálya (Crystal Shafts)** (`vilag2.py`, `kristaly.asm`): lila sziklafalak közt a mélybe. Kristálygátak zárják az utat: a kék
   kövek három sebzés után szétrobbannak, az aranyak visszaverik a lövést, és a Wisp mindkettőnek nekiütközik. Az Arc a képen lévő összes kéket
   szétrázza. Új gép a fúró: megáll, a Wisp fölé áll, aztán lecsap. A lövegek helyén kristálytornyok vannak.
+- **A harmadik pálya (Methane Sea)** (`vilag3.py`, `elo.asm`): sötétkék metántenger hullámzó csempékkel (8 fázis, képkockánként 128 bájt a
+  gyors RAM 5. lapjáról), tankhajókkal, jégtáblákkal, kikötőkkel. A búvárgépek a víz alatt jönnek: ott csak az Arc éri őket, aztán
+  fölbukkannak és lőnek. A főellenség **THE LEVIATHAN** (`foellen3.py`): csukott maggal alámerül, a Wisp fölé úszik, és szórva bukkan föl.
 - **Több pálya:** LEVEL CLEAR után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
   kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A fájlban benne van a
   pálya saját kódja és adata is (zene, hullámok, főellenség, kristályok): ez a program végén, az `OVL` címtől cserélődik (`-DRESZ=n`).

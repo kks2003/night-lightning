@@ -5,6 +5,7 @@ import os
 import pickle
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -15,12 +16,14 @@ import csempe  # noqa: E402
 import beszed  # noqa: E402
 import foellen  # noqa: E402
 import foellen2  # noqa: E402
+import foellen3  # noqa: E402
 import grafika as g  # noqa: E402
 import hang  # noqa: E402
 import hud
 import hullam  # noqa: E402
 import vilag  # noqa: E402
 import vilag2  # noqa: E402
+import vilag3  # noqa: E402
 import zx7  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -28,7 +31,8 @@ from engine import tvc_text  # noqa: E402
 
 # világ, főellenség, hullámok, zenék, név
 PALYAK = [(vilag, foellen, hullam.palya1, {"zene": dal.dal(), "fonok": dal.fonok()}, "DEAD COLONY"),
-          (vilag2, foellen2, hullam.palya2, {"zene": dal.furo(), "fonok": dal.fonok2()}, "CRYSTAL SHAFTS")]
+          (vilag2, foellen2, hullam.palya2, {"zene": dal.furo(), "fonok": dal.fonok2()}, "CRYSTAL SHAFTS"),
+          (vilag3, foellen3, hullam.palya3, {"zene": dal.tenger(), "fonok": dal.fonok3()}, "METHANE SEA")]
 KAPCSOLOK = [a for a in sys.argv[1:] if a.startswith("-D")]
 B = os.path.join(HERE, "build")
 os.makedirs(os.path.join(B, "build"), exist_ok=True)
@@ -70,8 +74,9 @@ S = csempe.SZAK
 muszer = hud.panelra(vilag.muszer())
 
 
-def palyafajl(n, v, f):
-    """v: a pálya világa, f: a főellensége -> kész fájl, még a cserélhető programrész nélkül"""
+def szamol(n):
+    """az n. pálya rajza csempékre bontva; a szakaszok, a maszkok és a háttércserék"""
+    v = PALYAK[n - 1][0]
     # a pálya számolása lassú: csak akkor fut újra, ha a rajza változott
     kulcs = hashlib.sha256(b"".join(open(os.path.join(HERE, x), "rb").read() for x in v.FORRAS)).hexdigest()
     tarolt = os.path.join(B, "palya%d.pickle" % n)
@@ -81,21 +86,31 @@ def palyafajl(n, v, f):
     except FileNotFoundError:
         regi = None
     if regi != kulcs:
-        lyuk, kep, ej, felhok, tomb, vedett = v.minden()
+        lyuk, kep, ej, felhok, tomb, vedett, *mozgo = v.minden()
         valt = hatter_valtas(lyuk[::-1], v.HATTEREK)
-        szakaszok = csempe.keszlet(kep, ej, vedett, v.SZIKLA, v.SZIKLA_SULY)
+        szakaszok = csempe.keszlet(kep, ej, vedett, v.SZIKLA, v.SZIKLA_SULY, mozgo[0] if mozgo else None, getattr(v, "MOZGO", 0))
         maszk = np.packbits(felhok, axis=1), tomb
         with open(tarolt, "wb") as q:
             pickle.dump((kulcs, szakaszok, maszk, valt), q)
+    return szakaszok, maszk, valt
+
+
+def palyafajl(szamolt, v, f):
+    """v: a pálya világa, f: a főellensége -> kész fájl, még a cserélhető programrész nélkül"""
+    szakaszok, maszk, valt = szamolt
     ki = []
     for b, sz in enumerate(szakaszok):
         s = slice(vilag.SOR - (b + 1) * S, vilag.SOR - b * S)
         ki.append(szakasz(b, *sz, maszk[0][s].tobytes() + maszk[1][s.start // 2:s.stop // 2].tobytes(), valt))
     ki.append(f.adatok()[0])                    # a főellenség: sprite-lap és két csempekészlet
-    ki.append(beszed.adatok()[0])               # és a bemondás
+    b = beszed.adatok()[0]                      # és a bemondás; a végén 8 KB hely a főellenség harmadik csempekészletének
+    if len(f.adatok()) > 2:
+        assert not any(b[0x6000:])
+        b = b[:0x6000] + f.adatok()[2]
+    ki.append(b)
     assert sum(map(len, ki)) == vilag.SOR // S * 40960 + 65536
     return b"".join(ki), b"".join(csempe.negyes(k).ljust(256, b"\0") for k in v.spriteok()) + b"".join(
-        csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])).ljust(16384, b"\0") for i in range(3))
+        csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])).ljust(16384, b"\0") for i in range(3)) + (v.mozgo_csempek() if hasattr(v, "mozgo_csempek") else bytes(16384))
 
 
 # a címkép: title.png (palettás, a színek IRGB számok, 8 = átlátszó)
@@ -153,13 +168,15 @@ kozos, _, cas = fordit(0)
 with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
     f.write(cas)
 print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
+with ProcessPoolExecutor(4) as tobb:
+    rajzok = list(tobb.map(szamol, range(1, len(PALYAK) + 1)))
 for n, (v, f, h, z, _) in enumerate(PALYAK, 1):
     ki("palya.inc", f.adatok()[1] + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in h()) + "\n".join(d.asm(k) for k, d in z.items()) + "\n")
-    tar, veg = palyafajl(n, v, f)
+    tar, veg = palyafajl(rajzok[n - 1], v, f)
     k, o, _ = fordit(n)
     assert k == kozos, "a közös rész eltér"
     adat = b"NIGHT LIGHTNING8" + tar + o.ljust(8192, b"\0") + veg      # a szám a fájl változata: a programéval egyeznie kell
-    assert len(adat) == 16 + 31 * 16384, len(adat)
+    assert len(adat) == 16 + 32 * 16384, len(adat)
     nev = "nllevel%d.lvl" % n
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(adat)

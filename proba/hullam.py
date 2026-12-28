@@ -1,8 +1,9 @@
 """A pályák hullámai: melyik gép melyik sornál, hol és hogyan jön. A sorok (m) a megtett út 8 képpontos egységben."""
 import vilag
 import vilag2
+import vilag3
 
-ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR = range(6) # mozgás
+ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR, SAJAT = range(7) # mozgás; a SAJAT pályánként más: a 3.-on a búvár
 SZILANK, GYURU, AGYU = 0, 1, 2                  # fajta
 TUZ, NAP, SEB, VEGE = 0xFE, 0xFD, 0xFC, 0xFF    # parancsok: tűzgyorsaság, nappal / éjszaka, lövedéksebesség (negyed képpont), vége
 
@@ -216,3 +217,102 @@ def palya1():
 
 def palya2():
     return hullamok(masodik, vilag2.AGYUK)
+
+
+def harmadik(raj, parancs):
+    """Metántenger: ráják a levegőben, búvárgépek a víz alól"""
+    RAJA, BUKAR, BUVAR = SZILANK, GYURU, SAJAT
+    # 1. a kikötő, nappal
+    parancs(1, NAP, 1)
+    parancs(1, TUZ, 46)
+    parancs(1, SEB, 8)
+    raj(4, RAJA, IVEL, (30, 30, 30, 30), 1)
+    raj(14, RAJA, IVEL, (186, 186, 186, 186), 1)
+    raj(28, BUKAR, LENG, (60, 130), 2)
+    raj(40, BUKAR, BUVAR, (108,))
+    raj(52, RAJA, LENG, (50, 90, 130, 170), 1)
+    raj(64, BUKAR, BUVAR, (60, 150), 4)
+    raj(78, RAJA, KOVET, (40, 170, 100, 40), 2)
+    # 2. nyílt tenger
+    raj(92, BUKAR, BUVAR, (40, 100, 160), 3)
+    raj(106, RAJA, ZUHAN, (170, 140, 110, 80, 50), 1)
+    raj(118, RAJA, IVEL, (30, 186, 30, 186), 1)
+    raj(130, BUKAR, BUVAR, (130, 60, 170), 3)
+    raj(144, BUKAR, LENG, (60, 110, 160), 2)
+    raj(158, RAJA, KOVET, (170, 40, 170, 40), 2)
+    parancs(170, TUZ, 40)
+    raj(172, BUKAR, BUVAR, (80, 140), 2)
+    raj(182, RAJA, LENG, (60, 100, 140, 100), 1)
+    raj(196, RAJA, IVEL, (30, 30, 30, 30, 30), 1)
+    raj(206, BUKAR, BUVAR, (50, 110, 170), 3)
+    # 3. a jégmező: itt nincs víz, csak a levegőben jönnek
+    parancs(222, SEB, 9)
+    raj(224, RAJA, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(236, BUKAR, LENG, (50, 90, 130, 170), 1)
+    raj(250, RAJA, KOVET, (40, 170, 100, 170), 2)
+    raj(262, RAJA, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(274, BUKAR, LENG, (80, 140), 2)
+    # 4. leszakad az ég: vihar
+    parancs(286, NAP, 0)
+    parancs(288, TUZ, 36)
+    raj(292, BUKAR, BUVAR, (60, 100, 140), 2)
+    raj(304, RAJA, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(316, BUKAR, BUVAR, (170, 40, 110), 2)
+    raj(328, RAJA, KOVET, (40, 170, 40, 170, 100), 1)
+    raj(340, BUKAR, LENG, (60, 110, 160), 1)
+    raj(352, BUKAR, BUVAR, (50, 130, 90, 170), 2)
+    raj(366, RAJA, LENG, (50, 90, 130, 170), 1)
+    raj(376, RAJA, ZUHAN, (170, 40, 150, 60, 130, 80), 1)
+    raj(388, BUKAR, BUVAR, (100, 60, 150), 2)
+    raj(402, RAJA, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(412, BUKAR, BUVAR, (40, 90, 140), 1)
+    raj(424, RAJA, KOVET, (170, 30, 100, 170, 30), 1)
+    # 5. a finomító: kivilágosodik
+    parancs(440, NAP, 1)
+    parancs(442, TUZ, 32)
+    parancs(442, SEB, 10)
+    raj(444, BUKAR, BUVAR, (60, 160), 2)
+    raj(454, RAJA, IVEL, (30, 30, 30, 186, 186, 186), 1)
+    raj(466, BUKAR, LENG, (50, 90, 130, 170), 1)
+    raj(480, RAJA, KOVET, (40, 170, 100, 40, 170), 1)
+    raj(492, RAJA, ZUHAN, (40, 60, 80, 160, 140, 120), 1)
+    # 6. sziklaszigetek
+    raj(506, BUKAR, BUVAR, (80, 120, 40, 160), 2)
+    raj(520, RAJA, LENG, (60, 100, 140, 80), 1)
+    raj(532, BUKAR, BUVAR, (110, 60, 160), 1)
+    raj(544, RAJA, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(558, BUKAR, LENG, (60, 110, 160), 1)
+    raj(570, BUKAR, BUVAR, (50, 100, 150, 100), 2)
+    raj(584, RAJA, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(596, BUKAR, BUVAR, (70, 140), 1)
+    raj(606, RAJA, ZUHAN, (170, 150, 130, 110, 90, 70), 1)
+    raj(618, BUKAR, LENG, (50, 150, 100), 1)
+    # 7. az utolsó flotta, megint sötét
+    parancs(636, NAP, 0)
+    parancs(638, TUZ, 27)
+    parancs(638, SEB, 11)
+    raj(642, BUKAR, BUVAR, (100, 50, 150, 100), 2)
+    raj(656, RAJA, IVEL, (30, 30, 30, 30, 30), 1)
+    raj(666, BUKAR, BUVAR, (120, 60, 170), 1)
+    raj(678, RAJA, KOVET, (40, 170, 100, 170, 40), 1)
+    raj(690, BUKAR, LENG, (60, 110, 160, 110), 1)
+    raj(704, BUKAR, BUVAR, (90, 130, 50, 170), 2)
+    raj(718, RAJA, LENG, (50, 90, 130, 170), 1)
+    raj(728, RAJA, IVEL, (186, 30, 186, 30, 186, 30), 1)
+    # 8. jégtorlasz, aztán a kapu
+    parancs(742, NAP, 1)
+    parancs(744, TUZ, 23)
+    raj(746, BUKAR, LENG, (60, 100, 140), 1)
+    raj(758, RAJA, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(770, RAJA, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(782, BUKAR, BUVAR, (100, 80), 2)
+    raj(794, RAJA, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(806, BUKAR, BUVAR, (60, 150, 110), 1)
+    raj(820, RAJA, LENG, (60, 100, 140, 100), 1)
+    raj(832, BUKAR, BUVAR, (50, 100, 150), 1)
+    raj(844, RAJA, KOVET, (40, 170, 40, 170), 1)
+    parancs(880, VEGE, 0)
+
+
+def palya3():
+    return hullamok(harmadik, vilag3.AGYUK)

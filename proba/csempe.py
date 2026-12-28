@@ -87,7 +87,7 @@ def osszevon(kep, ej, keret, szak_keret, vedett, sziklas, sziklasuly):
     return egyedi[m], terkep.reshape(sor, osz)
 
 
-def kioszt(terkep):
+def kioszt(terkep, foglal=0):
     """-> helyek térképe, soronként a feltöltések [(hely, csempe)]"""
     sor = len(terkep)
     veg = sor - 2 * SZAK
@@ -110,7 +110,7 @@ def kioszt(terkep):
             v = be[t].pop()
             v[0] = t - 1
             be[t - 1].append(v)
-    szabad, foglalt = list(range(255, 0, -1)), []           # a 0. hely mindig átlátszó: a kijelző előtt áll
+    szabad, foglalt = list(range(255 - foglal, 0, -1)), []           # a 0. hely mindig átlátszó: a kijelző előtt áll
     hely, lista = np.zeros_like(terkep), [[] for _ in range(sor)]
     for t in range(sor):
         szabad = [h for v, h in foglalt if v < t] + szabad
@@ -127,17 +127,24 @@ def kioszt(terkep):
     return hely.astype(np.uint8), lista
 
 
-def keszlet(kep, ej, vedett, sziklas, sziklasuly):
-    """-> a szakaszok [(csempék, helyek, cserelisták (hely, a szakaszon belüli csempe))], t szerint"""
-    for keret in range(250, 200, -6):
+def keszlet(kep, ej, vedett, sziklas, sziklasuly, mozgo=None, foglal=0):
+    """mozgo: cellánként a mozgó csempe száma vagy -1; ezek az utolsó "foglal" helyen állnak, nem cserélődnek
+    -> a szakaszok [(csempék, helyek, cserelisták (hely, a szakaszon belüli csempe))], t szerint"""
+    if mozgo is not None:
+        m = np.repeat(np.repeat(mozgo >= 0, 8, 0), 8, 1)
+        kep, ej = np.where(m, T, kep).astype(np.uint8), np.where(m, T, ej).astype(np.uint8)
+    for keret in range(250 - foglal, 200 - foglal, -6):
         csempek, terkep = osszevon(kep, ej, keret, 500, vedett, sziklas, sziklasuly)
-        ki = kioszt(terkep)
+        ki = kioszt(terkep, foglal)
         if ki:
             break
     else:
         raise SystemExit("nem férnek el a csempék")
     hely, lista = ki
     ellenoriz(terkep, hely, lista)
+    if mozgo is not None:
+        m = mozgo[::-1]
+        hely = np.where(m >= 0, 256 - foglal + m, hely).astype(np.uint8)
     szakaszok = []
     for b in range(0, len(terkep), SZAK):
         kell = sorted({c for r in lista[b:b + SZAK] for _, c in r})
