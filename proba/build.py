@@ -110,6 +110,13 @@ with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a
     k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
     k[k == 8] = 0
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
+for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 14))):
+    k = hud.szo(s, (15, a, {10: 2, 11: 3, 14: 6}[a]))
+    k = np.repeat(k, 2, 1)
+    x = (96 - k.shape[1]) // 2
+    k = np.pad(np.where(k == 0, 8, k), ((0, 0), (x, 96 - x - k.shape[1])), constant_values=8)
+    with open(os.path.join(B, "neh%d.zx7" % i), "wb") as f:
+        f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 nevek, kepek = [], []
 for i, (_, _, _, _, nev) in enumerate(PALYAK):
     nevek.append("            dw nev_n%d, nev_m%d\n" % (i, i))

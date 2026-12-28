@@ -37,8 +37,11 @@ Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a k�
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL** (vagy M), illetve a botkormány második gombja; kilépés: ESC.
-- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2** a második pályát indítja, a **3** majd a harmadikat (addig a legutolsót).
+- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja (ami még nincs, helyette a legutolsót).
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
+- **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
+  főellenség; HARD: kevés bónusz, gyors és sűrű tűz, erősen követő gépek, a szétrepült Core-ból egy marad és hamar eltűnik, dupla pont. Minden szám egy
+  táblában van (`neh_t`).
 - **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.

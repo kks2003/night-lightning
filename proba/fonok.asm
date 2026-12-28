@@ -412,10 +412,12 @@ fonok:      ld a, (fo)
             jr c, .be
             ld a, 4
             ld (fo), a
-            ld a, 34
-            ld (tuz_alap), a
-            ld a, 9
-            ld (gol_seb), a
+            ld a, 0FEh
+            ld c, 34
+            call hull_egy
+            ld a, 0FCh
+            ld c, 9
+            call hull_egy
 .be:        call fo_lovesek
             jp fo_utkoz
 
@@ -617,7 +619,17 @@ fo_szem:    IF RESZ == 2
             ld l, a
             jr nc, .i1
             inc h
-.i1:        ld a, (hl)
+.i1:        ld c, (hl)
+            ld a, (fo_st)           ; a csukott és a nyitott idő a fokozattól függ
+            or a
+            ld a, (n_zar)
+            jr z, .sk
+            ld a, (fo_st)
+            cp 2
+            ld a, 16
+            jr nz, .sk
+            ld a, (n_nyit)
+.sk:        call skala
             ld (fo_c), a
 .kep:       ld a, (fo_st)
             or a

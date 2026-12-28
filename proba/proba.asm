@@ -175,10 +175,23 @@ indul:      call fekete
             ldir
             ld hl, (ovl_hull)
             ld (hull_p), hl
+            call neh_be             ; a nehézségi fokozat
             ld hl, ovl_hp
             ld de, fo_hp
-            ld bc, 3
-            ldir
+            ld b, 3
+.hp:        push bc
+            push de
+            ld c, (hl)
+            inc hl
+            push hl
+            ld a, (n_ero)
+            call skala
+            pop hl
+            pop de
+            ld (de), a
+            inc de
+            pop bc
+            djnz .hp
             ld a, L_PALYA
             call lap3
             ld a, 3
@@ -250,6 +263,61 @@ indul:      call fekete
             call crtc
             call it_be
             jp kor
+
+; a választott fokozat számai
+neh_be:     ld a, (nehezseg)
+            ld l, a
+            ld h, 0
+            ld d, h
+            ld e, l
+            add hl, hl              ; * 12
+            add hl, de
+            add hl, hl
+            add hl, hl
+            ld de, neh_t
+            add hl, de
+            ld de, n_targy
+            ld bc, 12
+            ldir
+            ret
+; A = C * A / 16, legfeljebb 255; B, DE, HL elromlik
+skala:      ld e, c
+            ld d, 0
+            ld hl, 0
+            ld b, 8
+.k:         add hl, hl
+            rla
+            jr nc, .n
+            add hl, de
+.n:         djnz .k
+            ld b, 4
+.o:         srl h
+            rr l
+            djnz .o
+            ld a, h
+            or a
+            ld a, l
+            ret z
+            ld a, 255
+            ret
+; bónusz ennyi gépenként, tűz ideje, lövedék sebessége, követés, a fúró remegése innen, a Core-ok száma, ideje,
+; a főellenség ereje, csukva, nyitva, pont szorzója (fél), új hajó (száz pont, a szorzó előtt)
+neh_t:      db 5, 24, 13, 9, 70, 2, 250, 12, 21, 21, 0, 100
+            db 8, 16, 16, 14, 84, 2, 200, 16, 16, 16, 1, 200
+            db 12, 10, 21, 22, 93, 1, 110, 22, 11, 12, 2, 250
+n_targy:    db 0                    ; a mostani fokozaté
+n_tuz:      db 0
+n_seb:      db 0
+n_kov:      db 0
+n_rem:      db 0
+n_ron:      db 0
+n_ronido:   db 0
+n_ero:      db 0
+n_zar:      db 0
+n_nyit:     db 0
+n_pont:     db 0
+n_hajo:     db 0
+nehezseg:   db 1                    ; 0 EASY, 1 NORMAL, 2 HARD; a címképen állítható
 
 ; a képkockánkénti megszakítás bekapcsolása
 it_be:
@@ -404,19 +472,43 @@ cim_ki:     di
             ei
             ret
 ; LOADING... a belapozott képre, a későbbi PRESS FIRE helyére
+; a fokozat neve a címképre, a PRESS FIRE alá: 96 x 11 képpont
+neh_ir:     ld a, 6
+            call lap
+            ld a, 7
+            call lap3
+            ld a, (nehezseg)
+            add a, a
+            ld e, a
+            ld d, 0
+            ld hl, (cim_neh)
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            ld de, 8000h + 224 * 128 + 40
+            ld bc, 11 * 256 + 48
+            call kiir.b
+            ld a, L_PALYA
+            call lap3
+            ld a, 3
+            jp lap
+neh_volt:   db 3
 tolt_felirat:
             ld hl, (cim_load)
-            ld de, 8000h + 213 * 128 + 40
+            ld de, 8000h + 201 * 128 + 40
             ld c, 48
 ; HL = tömörített, 21 soros felirat, DE = hová, C = bájt / sor; a képernyő alatti 2 KB-on bomlik ki. IX marad
-kiir:       push bc
+kiir:       ld b, 21
+.b:         push bc
             push de
             ld de, 0F800h
             call dzx7_standard
             pop de
             pop bc
             ld hl, 0F800h
-            ld a, 21
+            ld a, b
 .s:         push bc
             push de
             ld b, 0
@@ -522,7 +614,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             djnz .x
             ld hl, s_y + 2 * S_SZOV
             ld b, 4
-.y:         ld (hl), 234
+.y:         ld (hl), 222
             inc hl
             inc hl
             djnz .y
@@ -533,6 +625,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             inc hl
             inc a
             djnz .f
+            call neh_ir
             call hg_init
             ld hl, (cim_zene)
             call hg_zene
@@ -564,14 +657,39 @@ cim:        call fekete             ; (a címkép eltakarja)
             call bemenet
             bit 3, a
             jp nz, kilep
+            ld c, a
+            and 3
+            ld hl, neh_volt
+            cp (hl)
+            ld (hl), a
+            jr z, .nn
+            or a
+            jr z, .nn
+            ld hl, nehezseg
+            rrca                    ; balra könnyebb, jobbra nehezebb
+            ld a, (hl)
+            jr c, .jobb
+            sub 1
+            jr c, .nn
+            jr .nj
+.jobb:      inc a
+            cp 3
+            jr nc, .nn
+.nj:        ld (hl), a
+            push bc
+            call neh_ir
+            ld a, EFF_FEGYVER
+            call hg_effekt
+            pop bc
+.nn:        ld a, c
             and 20h
             ld c, a
-            ld a, (0B11h)           ; IDEIGLENES, a teszteléshez: a 0. sorban Í (5. bit): sérthetetlen, 2 (2. bit), 3 (1. bit): pálya
+            ld a, (0B11h)           ; IDEIGLENES, a teszteléshez: a 0. sorban Í (5. bit): sérthetetlen, 2, 3, 4, 5 (2., 1., 7., 0. bit): pálya
             and 0F0h
             out (3), a
             in a, (58h)
             cpl
-            and 26h
+            and 0A7h
             ld b, a
             ld hl, vege_t           ; előbb fel kell engedni; az első gomb után még 12 képkockáig gyűjti a többit
             ld a, (hl)
@@ -584,7 +702,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             jr .k
 .le:        ld a, (hl)
             or a
-            jr z, .k
+            jp z, .k
             xor a
             ld (cim_gomb), a
 .gy:        inc (hl)
@@ -606,8 +724,14 @@ cim:        call fekete             ; (a címkép eltakarja)
             jr z, .p3
             inc a
 .p3:        bit 1, b
-            jr z, .p
+            jr z, .p4
             ld a, 2
+.p4:        bit 7, b
+            jr z, .p5
+            ld a, 3
+.p5:        bit 0, b
+            jr z, .p
+            ld a, 4
 .p:         cp PALYAK
             jr c, .pj
             ld a, PALYAK - 1
@@ -1639,12 +1763,14 @@ serules:    ld a, (allapot)
             jr z, .hang
             ld hl, ron
             ld de, ron_v
-            ld b, N_RON
+            ld a, (n_ron)
+            ld b, a
 .r:         ld a, c
             or a
             jr z, .hang
             dec c
-            ld (hl), 200            ; 400 képkocka
+            ld a, (n_ronido)        ; két képkockánként fogy
+            ld (hl), a
             inc hl
             ld (hl), 0
             inc hl
@@ -2732,11 +2858,16 @@ mozgas:     ld a, (ix + 8)
 .kovet:     ld a, (haj_y)           ; amíg fölötte van, a Wisp felé gyorsul
             cp c
             jr c, .oldal
-            ld de, 14
+            ld a, (n_kov)
+            ld e, a
+            ld d, 0
             ld a, (haj_x)
             cp (ix + 2)
             jr nc, .j
-            ld de, -14
+            xor a
+            sub e
+            ld e, a
+            dec d
 .j:         ld l, (ix + 12)
             ld h, (ix + 13)
             add hl, de
@@ -2766,7 +2897,8 @@ mozgas:     ld a, (ix + 8)
             ld (ix + 14), 60h       ; 4,4 képpont
             ld (ix + 15), 4
 .cel:       ld c, (ix + 2)
-            cp 84                   ; az utolsó pillanatokban már csak remeg
+            ld hl, n_rem
+            cp (hl)                 ; az utolsó pillanatokban már csak remeg
             jr nc, .rem
             ld a, (haj_x)
             cp c
@@ -2800,13 +2932,15 @@ hull_egy:   cp 0FCh
             jr z, .nap
             inc a
             jr z, .veg
-            ld a, c
+            ld a, (n_tuz)
+            call skala
             ld (tuz_alap), a
             ret
 .nap:       ld a, c
             ld (cel_nap), a
             ret
-.seb:       ld a, c
+.seb:       ld a, (n_seb)
+            call skala
             ld (gol_seb), a
             ret
 .veg:       ld a, 1
@@ -2956,7 +3090,8 @@ talalat:    bit 3, (ix + 1)
             ld a, (targy_f)
             or a
             jr nz, .v
-            ld (hl), 8
+            ld a, (n_targy)
+            ld (hl), a
             ld hl, targy_n          ; sorrend: Core, kapszula, Core, kapszula, ...
             inc (hl)
             bit 0, (hl)
@@ -2981,23 +3116,18 @@ talalat:    bit 3, (ix + 1)
             pop de
             pop hl
             ret
-; B * 100 pont
-pontok:     ld hl, pont + 3
-.p:         inc (hl)
-            ld a, (hl)
-            cp '9' + 1
-            jr c, .k
-            ld (hl), '0'
-            dec hl
-            jr .p
-.k:         ld a, l                 ; minden 20 000. pontnál egy hajó, legfeljebb háromig
-            cp low (pont + 1)
-            jr nz, .n
-            bit 0, (hl)
-            jr nz, .n
+; B * 100 pont, a fokozat szorzójával (1, 1,5, 2); HL, B, AF elromlik
+pontok:     ld a, (ujhajo_db)       ; ennyi (szorzó előtti) pontonként egy hajó, legfeljebb háromig
+            sub b
+            ld (ujhajo_db), a
+            jr z, .uj
+            jr nc, .sz
+.uj:        ld hl, n_hajo
+            add a, (hl)
+            ld (ujhajo_db), a
             ld a, (hajok)
             cp HAJOK
-            jr nc, .n
+            jr nc, .sz
             inc a
             ld (hajok), a
             ld a, 1
@@ -3008,7 +3138,30 @@ pontok:     ld hl, pont + 3
             call hg_effekt
             pop de
             pop bc
-.n:         djnz pontok
+.sz:        ld a, (n_pont)
+            or a
+            jr z, .p0
+            dec a
+            ld a, b
+            jr nz, .ketto
+            srl a                   ; másfélszeres: a maradék fél a következőhöz számít
+            jr nc, .ketto
+            ld hl, pont_fel
+            inc (hl)
+            bit 0, (hl)
+            jr nz, .ketto
+            inc a
+.ketto:     add a, b
+            ld b, a
+.p0:        ld hl, pont + 3
+.p:         inc (hl)
+            ld a, (hl)
+            cp '9' + 1
+            jr c, .n
+            ld (hl), '0'
+            dec hl
+            jr .p
+.n:         djnz .p0
             ld a, 1
             ld (pont_uj), a
             ret
@@ -3707,6 +3860,8 @@ targy_x:    db 0
 targy_y:    db 0
 targy_n:    db 0
 targy_db:   db 4
+pont_fel:   db 0
+ujhajo_db:  db 200
 vege_ido:   dw 0
 r_sx:       db 0
 ; a főellenség; fo: 0 nincs, 1 kifut a táj, 2 töltés, 3 belép, 4 harc, 5 robban, 6 vége
@@ -3752,9 +3907,14 @@ OVL:
 cim_kep:    dw cim_k
 cim_load:   dw cim_l
 cim_zene:   dw hz_intro
+cim_neh:    dw neh_k
 nevek:      include "build/nevek.inc"
 cim_k:      incbin "build/title.zx7"
 cim_l:      incbin "build/loading.zx7"
+neh_k:      dw neh_0, neh_1, neh_2
+neh_0:      incbin "build/neh0.zx7"
+neh_1:      incbin "build/neh1.zx7"
+neh_2:      incbin "build/neh2.zx7"
             include "build/intro.inc"
             ELSE
             dw hz_zene, hullam + 1
@@ -3773,7 +3933,8 @@ kristalyok: ret
 cim_kep     equ OVL
 cim_load    equ OVL + 2
 cim_zene    equ OVL + 4
-nevek       equ OVL + 6
+cim_neh     equ OVL + 6
+nevek       equ OVL + 8
             ENDIF
 prog_end:
 OVL_MAX     equ 7800h
