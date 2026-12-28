@@ -3,8 +3,9 @@ import vilag
 import vilag2
 import vilag3
 import vilag4
+import vilag5
 
-ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR, SAJAT = range(7) # mozgás; a SAJAT pályánként más: a 3.-on a búvár, a 4.-en a futószalag
+ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR, SAJAT = range(7) # mozgás; a SAJAT pályánként más: a 3.-on a búvár, a 4.-en a futószalag, az 5.-en a teleportáló őrszem
 SZILANK, GYURU, AGYU = 0, 1, 2                  # fajta
 TUZ, NAP, SEB, VEGE = 0xFE, 0xFD, 0xFC, 0xFF    # parancsok: tűzgyorsaság, nappal / éjszaka, lövedéksebesség (negyed képpont), vége
 
@@ -404,3 +405,88 @@ def negyedik(raj, parancs):
 
 def palya4():
     return hullamok(negyedik, vilag4.AGYUK)
+
+
+def otodik(raj, parancs):
+    """A Hold szíve: arany tüskék rajban, teleportáló őrszemek"""
+    TUSKE, ORSZEM = SZILANK, GYURU
+    # 1. a lejárat, sötétben
+    parancs(1, TUZ, 40)
+    parancs(1, SEB, 9)
+    raj(4, TUSKE, IVEL, (30, 30, 30, 30, 30), 1)
+    raj(16, TUSKE, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(28, ORSZEM, LENG, (60, 140), 2)
+    raj(44, ORSZEM, SAJAT, (108,))
+    raj(56, TUSKE, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(76, TUSKE, KOVET, (40, 170, 100, 40), 1)
+    # 2. az első terem
+    raj(90, ORSZEM, SAJAT, (60, 150), 4)
+    raj(104, TUSKE, LENG, (50, 90, 130, 170), 1)
+    raj(124, ORSZEM, SZUR, (60, 110, 160), 1)
+    raj(138, TUSKE, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(150, ORSZEM, SAJAT, (100, 40), 3)
+    raj(172, TUSKE, KOVET, (170, 40, 170, 40), 1)
+    raj(186, TUSKE, ZUHAN, (170, 150, 130, 110, 90, 70), 1)
+    # 3. a plazmatenger: fölizzik
+    parancs(196, NAP, 1)
+    parancs(198, TUZ, 34)
+    parancs(198, SEB, 10)
+    raj(200, ORSZEM, LENG, (50, 90, 130, 170), 1)
+    raj(214, TUSKE, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(226, ORSZEM, SAJAT, (60, 110, 160), 3)
+    raj(242, TUSKE, KOVET, (40, 170, 100, 170, 40), 1)
+    raj(258, TUSKE, LENG, (60, 100, 140, 100), 1)
+    raj(272, ORSZEM, SZUR, (50, 90, 130, 170), 1)
+    raj(286, TUSKE, IVEL, (30, 30, 30, 186, 186, 186), 1)
+    raj(304, ORSZEM, SAJAT, (140, 60), 3)
+    raj(318, TUSKE, ZUHAN, (40, 60, 80, 160, 140, 120), 1)
+    # 4. a nagy tér
+    parancs(334, NAP, 0)
+    parancs(336, TUZ, 30)
+    raj(338, TUSKE, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(352, ORSZEM, LENG, (60, 110, 160), 1)
+    raj(366, TUSKE, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(376, ORSZEM, SAJAT, (100, 50, 150), 2)
+    raj(396, TUSKE, LENG, (50, 90, 130, 170), 1)
+    raj(408, ORSZEM, SZUR, (60, 110, 160), 1)
+    raj(422, TUSKE, KOVET, (40, 170, 40, 170, 100), 1)
+    # 5. kettős kapuk
+    raj(442, ORSZEM, SAJAT, (60, 160), 2)
+    raj(454, TUSKE, IVEL, (186, 186, 186, 186, 186, 186), 1)
+    raj(470, ORSZEM, LENG, (50, 90, 130, 170), 1)
+    raj(490, TUSKE, ZUHAN, (170, 40, 150, 60, 130, 80), 1)
+    raj(504, ORSZEM, SZUR, (50, 170, 110), 1)
+    raj(518, TUSKE, KOVET, (170, 30, 100, 170, 30), 1)
+    raj(536, ORSZEM, SAJAT, (110, 60, 150), 2)
+    raj(552, TUSKE, LENG, (60, 100, 140, 80), 1)
+    # 6. a plazmafolyam
+    parancs(568, NAP, 1)
+    parancs(570, TUZ, 26)
+    parancs(570, SEB, 11)
+    raj(574, TUSKE, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(590, ORSZEM, LENG, (50, 90, 130, 170), 1)
+    raj(604, TUSKE, KOVET, (40, 170, 100, 40, 170), 1)
+    raj(618, ORSZEM, SAJAT, (50, 110, 170), 2)
+    raj(634, TUSKE, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(646, ORSZEM, SZUR, (60, 100, 140, 180), 1)
+    raj(664, TUSKE, IVEL, (30, 30, 30, 30, 30, 30), 1)
+    raj(680, ORSZEM, SAJAT, (150, 60), 2)
+    # 7. az utolsó roham, sötétben
+    parancs(696, NAP, 0)
+    parancs(698, TUZ, 22)
+    raj(700, TUSKE, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(714, ORSZEM, LENG, (60, 110, 160, 110), 1)
+    raj(730, TUSKE, IVEL, (186, 30, 186, 30, 186, 30), 1)
+    raj(742, ORSZEM, SAJAT, (100, 50, 150), 2)
+    raj(764, TUSKE, ZUHAN, (170, 150, 130, 110, 90, 70), 1)
+    raj(776, ORSZEM, SZUR, (50, 90, 130, 170), 1)
+    raj(792, TUSKE, KOVET, (40, 170, 40, 170, 100), 1)
+    raj(808, ORSZEM, SAJAT, (60, 160, 110), 2)
+    raj(822, TUSKE, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(836, ORSZEM, LENG, (50, 90, 130, 170), 1)
+    raj(848, TUSKE, KOVET, (170, 40, 170, 40), 1)
+    parancs(880, VEGE, 0)
+
+
+def palya5():
+    return hullamok(otodik, vilag5.AGYUK)

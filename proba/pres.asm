@@ -1,13 +1,38 @@
 ; ============================================================================
-; pres.asm - a 4. pálya: prések, amik közt át kell suhanni, és a futószalagon utazó löveg
+; pres.asm - a 4. pálya: prések, amik közt át kell suhanni, és a futószalagon utazó löveg; az 5.: villámkapuk
 ; A két présfajta felváltva csukódik; a képük mozgó csempe (elo.asm), a helyük a cella.asm térképén: 1, 2.
 ; ============================================================================
 PR_CSATT    equ 1                   ; a 17. (és a másiknak az 1.) ütem
+            IF RESZ == 4
+PR_ZART     equ 7                   ; ettől zárt
+            ELSE
+PR_ZART     equ 5
+            ENDIF
 ; a mozgó csempék után, képkockánként
 presek:     call elo
             ld a, (fo)
             or a
             ret nz
+            IF RESZ == 5            ; az Arc rövidre zárja a kapukat
+            ld a, (feny)
+            cp 40
+            jr nz, .na
+            ld a, 200
+            ld (pr_rovid), a
+            xor a
+            ld (pr_a), a
+            ld (pr_b), a
+            ld (pr_zart), a
+            ld a, 25
+            ld (pr_ut), a
+.na:        ld hl, pr_rovid
+            ld a, (hl)
+            or a
+            jr z, .nr
+            dec (hl)
+            ret
+.nr:
+            ENDIF
             ld a, (el_db)           ; nyolc képkockánként egy ütem
             or a
             jr nz, .n
@@ -29,16 +54,20 @@ presek:     call elo
             call .hely
             ld (pr_b), a
             ld b, a
-            ld a, c                 ; csak akkor öl, ha előtte is, most is zárva van
-            and d
-            cp 7
-            ld l, 0
-            jr nz, .a0
+            ld l, 0                 ; csak akkor öl, ha előtte is, most is zárva van
+            ld a, c
+            cp PR_ZART
+            jr c, .a0
+            ld a, d
+            cp PR_ZART
+            jr c, .a0
             inc l
 .a0:        ld a, b
-            and e
-            cp 7
-            jr nz, .b0
+            cp PR_ZART
+            jr c, .b0
+            ld a, e
+            cp PR_ZART
+            jr c, .b0
             set 1, l
 .b0:        ld a, l
             ld (pr_zart), a
@@ -52,6 +81,7 @@ presek:     call elo
             ld a, (finom)
             or a
             ret z
+            IF RESZ == 4
             ld ix, lov              ; a zárt prés megfogja a lövést
             ld iy, s_be + S_LOV
             ld b, N_LOV
@@ -75,6 +105,7 @@ presek:     call elo
             inc iy
             pop bc
             djnz .l
+            ENDIF
             ld a, (allapot)
             or a
             ret nz
@@ -115,7 +146,11 @@ presek:     call elo
             inc h
 .h:         ld a, (hl)
             ret
+            IF RESZ == 5            ; a villámkapu: szikrázik, aztán ível
+.t:         db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 3, 2, 4, 5, 6, 7, 5, 7, 6, 5, 7, 2, 1, 0, 0, 0, 0, 0, 0
+            ELSE
 .t:         db 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 1, 2, 4, 7, 7, 7, 7, 7, 7, 5, 3, 1, 0, 0, 0, 0, 0, 0
+            ENDIF
 .hang:      ld a, (pr_ut)           ; melyik csukódik: 17 -> 1. fajta
             and 16
             ld c, 55h
@@ -130,7 +165,11 @@ presek:     call elo
             ld b, 14 * 3
 .k1:        ld a, (hl)
             and c
+            IF RESZ == 5
+            ld a, EFF_KAPU
+            ELSE
             ld a, EFF_PRES
+            ENDIF
             jp nz, hg_effekt
             inc hl
             djnz .k1
@@ -150,7 +189,9 @@ kr_m:       dw kr_ures
 kr_s:       db 0
 kr_o:       db 0
 kr_ures:    ds 3
+pr_rovid:   db 0
 
+            IF RESZ == 4
 ; 6: löveg a futószalagon: a talajjal együtt gördül, és fél képponttal jobbra viszi a szalag
 sajat_mozg: ld a, (ix + 5)
             or a
@@ -171,3 +212,4 @@ sajat_mozg: ld a, (ix + 5)
             inc a
             or a
             ret
+            ENDIF

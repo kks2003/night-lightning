@@ -17,7 +17,7 @@ for nev, a in {
         domborzat.NEVEK.append(nev)
 
 SZIKLA, SZIKLA_SULY = (0, 4, 5, 7, 6), .5
-HATTEREK = (0, 2, 1, 0, 2, 0, 1, 2, 1)          # fogaskerekek, dugattyúk, olvadt tó a mélyben
+HATTEREK = (0, 2, 1, 0, 2, 0, 1, 2, 0)          # fogaskerekek, dugattyúk, olvadt tó a mélyben
 FORRAS = ("vilag4.py", "vilag.py", "domborzat.py", "csempe.py")
 EJ = np.array([0, 0, 2, 1, 4, 1, 4, 3, 8, 1, 2, 3, 12, 5, 14, 7], np.uint8)
 MOZGO = 32                                      # 0-15 fém, 16-19 szalag, 20-23 és 24-27 a két présfajta, 28-31 a lámpájuk

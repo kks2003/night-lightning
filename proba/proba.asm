@@ -3972,10 +3972,14 @@ neh_2:      incbin "build/neh2.zx7"
             IF RESZ >= 3
             include "elo.asm"
             include "szikra.asm"
-            IF RESZ == 4
+            IF RESZ >= 4
             include "cella.asm"
             include "pres.asm"
+            IF RESZ == 4
             include "kalapacs.asm"
+            ELSE
+            include "sziv.asm"
+            ENDIF
 kristalyok  equ presek
 kezdet      equ pr_kezd
             ELSE

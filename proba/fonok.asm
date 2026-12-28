@@ -486,7 +486,24 @@ fo_utkoz:   ld a, (allapot)
 
             IF RESZ != 4
 ; a hely képkockánként legfeljebb egy képpontot közelít a pályájához; ágyúk nélkül gyorsabb és mélyebbre jön
-fo_mozog:   IF RESZ == 3
+fo_mozog:   IF RESZ == 5
+            ld a, (sz_ido)
+            or a
+            jr z, .sz
+            cp SZ_ELO + 1
+            ret c
+            ld a, (haj_x)           ; a Wisp fölé áll
+            sub 12 + 64
+            jr nc, .sb
+            xor a
+.sb:        cp 56
+            jr c, .sj
+            ld a, 56
+.sj:        ld hl, fo_x
+            jp .lep
+.sz:
+            ENDIF
+            IF RESZ == 3
             ld a, (fo_mer)
             or a
             jp nz, fo_alatt
@@ -646,7 +663,11 @@ fo_agyuk:   ld a, (fo_hp)           ; Z: már egyik sincs
             ret
 
 ; a mag: zárva, nyílik, nyitva (ilyenkor sebezhető és lő), záródik
-fo_szem:    IF RESZ == 3
+fo_szem:    IF RESZ == 5
+            call sz_szem
+            ret nz
+            ENDIF
+            IF RESZ == 3
             ld a, (fo_mer)
             or a
             ret nz
