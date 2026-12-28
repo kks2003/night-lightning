@@ -602,6 +602,7 @@ fv:         ld b, a
 tolt_os:
             IFDEF CASTESZT
             ld a, 08h               ; piros keret: a rendszer (lassú) hívásai töltenek
+            ld (0B4Fh), a           ; (a rendszer megszakítása innen írja vissza)
             out (0), a
             ENDIF
             ld de, fajlnev
