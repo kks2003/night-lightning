@@ -599,7 +599,12 @@ fv:         ld b, a
             in a, (c)
             or a
             ret
-tolt_os:    ld de, fajlnev
+tolt_os:
+            IFDEF CASTESZT
+            ld a, 08h               ; piros keret: a rendszer (lassú) hívásai töltenek
+            out (0), a
+            ENDIF
+            ld de, fajlnev
             rst 30h
             db 0D3h                 ; megnyitás olvasásra
             or a
@@ -704,8 +709,16 @@ tolt_hiba:  di
             ld bc, sz_hiba_v - sz_hiba
             jp start.ir
 t_lap:      db 0
+            IFDEF CASTESZT          ; betöltési próba: .CAS végű pályafájl
+fajlnev:    db 12, "NLLEVEL1.CAS"
+            ELSE
 fajlnev:    db 12, "NLLEVEL1.LVL"
+            ENDIF
+            IFDEF CASTESZT
+sz_hiba:    db "Cannot load NLLEVEL1.CAS", 0Dh, 0Ah
+            ELSE
 sz_hiba:    db "Cannot load NLLEVEL1.LVL", 0Dh, 0Ah
+            ENDIF
 sz_hiba_v:
 
 ; ---- főciklus: 50 képkocka/s ------------------------------------------------------------
