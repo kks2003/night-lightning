@@ -98,6 +98,9 @@ class Dal:
 def kockak(lista):
     out = []
     for h, v, n in lista:
+        if h == "*":                          # innen a hangeffekt fontossága 2
+            out.append(254)
+            continue
         kod = 0x80 | int(h[1:]) if h[0] == "z" else hang(h)
         while n > 0:
             out += [kod, (min(n, 16) - 1) << 4 | v]

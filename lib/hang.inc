@@ -490,7 +490,7 @@ hg_step:    dec (ix + HT_WAIT)
             ret
 
 ; HL = effektlejátszó: egy képkocka; Z: nem szól
-; adat: db hang (b7: zaj), (képkockák - 1) * 16 + hangerő; 0FFh: vége
+; adat: db hang (b7: zaj), (képkockák - 1) * 16 + hangerő; 0FEh: a fontosság innen 2; 0FFh: vége
 he_frame:   ld e, (hl)
             inc hl
             ld d, (hl)
@@ -507,7 +507,13 @@ he_frame:   ld e, (hl)
 .new:       ld a, (de)
             cp 0FFh
             jr z, .end
-            ld b, a
+            cp 0FEh                 ; innen a 3-as fontosságú effekt is elvághatja
+            jr nz, .hang
+            ld a, 2
+            ld (hg_fxpri), a
+            inc de
+            ld a, (de)
+.hang:      ld b, a
             inc de
             ld a, (de)
             inc de
