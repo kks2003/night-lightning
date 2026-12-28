@@ -405,3 +405,35 @@ def tabla():
     m = {"a": "@0 D3/12 F3/4 A3/12 G3/2 F3/2 F3/8 D3/8 E3/12 -/4 D3/12 F3/4 A3/8 C4/8 A#3/8 G3/8 A3/8 E3/4 C#3/4",
          "csend": "-/128", "p": nyolcadok(b, 3), "b": nyolcadok(b, 2), "d": "0/2 2/2 2/2 2/2 0/2 2/2 1/2 2/2"}
     return hang.Dal(TEMPO, m, ("csend a", "p p", "b b", "d " * 16))
+
+
+# A befejezés. Menekülés: emelkedő, kapkodó menet. Aztán a főcímdal témája lassan: előbb dob nélkül, végül visszajön a lüktető basszus.
+SZOKES_AK = "Dm Eb F Gb Gm Ab A A"
+
+
+def szokes():
+    m = {"a": "@0 D4/2 D4/2 A4/4 D5/4 F5/4  Eb4/2 Eb4/2 Bb4/4 Eb5/4 G5/4  F4/2 F4/2 C5/4 F5/4 A5/4  F#4/2 F#4/2 C#5/4 F#5/4 A#5/4 "
+              "G4/2 G4/2 D5/4 G5/4 Bb5/4  Ab4/2 Ab4/2 Eb5/4 Ab5/4 C6/4  A4/2 A4/2 E5/4 A5/4 C#6/4  A5/2 G5/2 E5/2 C#5/2 A4/2 G4/2 E4/2 C#4/2"}
+    b = []
+    for a in SZOKES_AK.split():
+        g, f = _alap(a)
+        b += [g, g + 12, g, g + 12, g, g + 12, g + f[2], g + 12]
+    m |= {"p": nyolcadok(b, 3), "b": nyolcadok(b, 2), "d": "0/2 2/2 1/2 0/1 0/1 0/2 2/2 1/2 1/1 1/1"}
+    return hang.Dal(TEMPO + 6, m, ("a", "p", "b", "d " * 8))
+
+
+def befejezes():
+    a1, a2, b = map(le, (A1, A2, B))
+    def tart(k, hsz, m, hossz):                                         # hosszan kitartott akkordhangok
+        ki = []
+        for a in AK[k].split():
+            g, f = _alap(a)
+            ki += ["%s/%d" % (nev(g + x), hossz) for x in m(f)]
+        return "@%d " % hsz + " ".join(ki)
+    m = {"a1": "@0 " + a1, "a2": "@0 " + a2, "b": "@0 " + b, "elo": "-/32",
+         "p0": "@1 D3/16 A3/16", "b0": "@2 D2/32",
+         "p1": tart("a1", 1, lambda f: (f[2] + 12, f[1] + 24), 8), "b1": tart("a1", 2, lambda f: (0,), 16),
+         "p2": tart("a2", 1, lambda f: (12, f[2] + 12, f[1] + 24, f[2] + 12), 4), "b2": tart("a2", 2, lambda f: (0, 0, 12, 0), 4),
+         "kb": kiseret(b, AK["b"]), "bb": nyolcadok(basszus(AK["b"]), 2), "ka": kiseret(a2, AK["a2"]), "ba": nyolcadok(basszus(AK["a2"]), 2),
+         "cs": "-/160", "e": "0/4 2/4 2/4 2/4", "d": "0/4 1/4 0/2 0/2 1/2 2/2"}
+    return hang.Dal(28, m, ("elo a1 a2 | b a2", "p0 p1 p2 | kb ka", "b0 b1 b2 | bb ba", "cs " + "e " * 8 + "| " + "d " * 16))

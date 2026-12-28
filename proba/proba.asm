@@ -3700,12 +3700,22 @@ kijelzo_frissit:
             ld a, (pont_uj)
             or a
             jr z, .toltes
+            inc a                   ; két képkocka alatt, három-három jegy (1 -> 2 -> 0)
+            and 3
+            cp 3
+            jr nz, .pu
             xor a
-            ld (pont_uj), a
+.pu:        ld (pont_uj), a
+            or a
+            push af
             call .video
+            pop af
             ld de, 8000h + 28 * 64 + 49 ; hat jegy, 4 képpontonként; a hetedik mindig 0, az a háttérben van
             ld hl, pont
-            ld b, 6
+            ld b, 3
+            jr nz, .jegy
+            ld e, low (8000h + 28 * 64 + 49 + 6)
+            ld hl, pont + 3
 .jegy:      push bc
             ld a, (hl)
             sub '0'

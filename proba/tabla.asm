@@ -162,7 +162,7 @@ sor_ki:     ld (melyik), a
             cp '6'
             jr nz, .p
             ld a, 'N'
-            ld bc, 'ED'
+            ld bc, 'DE'
 .p:         ld (hl), a
             dec hl
             ld (hl), c

@@ -16,6 +16,7 @@ import csempe  # noqa: E402
 import beszed  # noqa: E402
 import betu  # noqa: E402
 import tabla  # noqa: E402
+import vegso  # noqa: E402
 import foellen  # noqa: E402
 import foellen2  # noqa: E402
 import foellen3  # noqa: E402
@@ -199,3 +200,13 @@ for n, (v, f, h, z, _) in enumerate(PALYAK, 1):
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(adat)
     print("%s: %d bájt, a saját programja %d" % (nev, len(adat), len(o)))
+ki("vegso.inc", vegso.szoveg_asm())
+ki("vegso_zene.inc", dal.szokes().asm("szokes") + "\n" + dal.befejezes().asm("vege_z") + "\n")
+k, o, _ = fordit(len(PALYAK) + 1)
+assert k == kozos
+assert len(o) <= 8192, len(o)
+adat = b"NIGHT LIGHTNING8" + vegso.fajl(o)
+assert len(adat) == 16 + 32 * 16384, len(adat)
+with open(os.path.join(B if KAPCSOLOK else HERE, "nlending.lvl"), "wb") as q:
+    q.write(adat)
+print("nlending.lvl: %d bájt, a saját programja %d" % (len(adat), len(o)))
