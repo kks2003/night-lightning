@@ -61,7 +61,7 @@ assert len(csempek) <= 1024
 lapok += [(6 + i // 16384, tar[i:i + 16384]) for i in range(0, len(tar), 16384)]
 lapok += [(10 + n, csempe.tvc_bajtok(np.hstack([vilag.hatter(n), muszer]))) for n in range(3)]
 lapok += [(13, hely.tobytes() + b"".join(c.to_bytes(2, "little") for c in cim) + maszk + listak)]
-adat, tabla = b"NIGHT LIGHTNING1", []
+adat, tabla = b"NIGHT LIGHTNING2", []        # a szám a fájl változata: a programéval egyeznie kell
 for l, d in lapok:
     n = -(-len(d) // 2048)
     assert n <= 8, (l, len(d))

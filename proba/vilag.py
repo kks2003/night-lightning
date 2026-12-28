@@ -382,23 +382,36 @@ def poli(v, pontok, z, anyag, a=1., el=1.6, tukor=True):
 
 
 def wisp(dol, lang):
+    """dol: -1 (balra dől) .. 1 (jobbra): a lefelé forduló oldal rövidebb és sötétebb, a felemelt nagyobb és világosabb"""
     def r(v):
-        x = lambda q: q + dol * .8  # noqa: E731
-        poli(v, ((11, 6), (12, 6), (12, 16), (3, 17), (1.5, 14.5)), 2, "hajo", .72)      # szárny
-        poli(v, ((8, 9), (10, 9), (8, 14), (5, 15)), 2.8, "hajo", .8, 1)
-        for sx, w in ((3.2, 1.9 + dol * .45), (20.8, 1.9 - dol * .45)):                        # négy hajtómű
-            for y0, h in ((3.5, 6), (12, 6.5)):
-                v.cso(sx - w, y0, h, w, 3, True, "hajo", 0, .8)
-                v.kor(sx, y0 + .6, w * .8, 5.5, "lap", "uveg", a=1.1, el=.5)
-        v.cso(4, 6.2, 16, .9, 2, anyag="hajo", karima=0)
+        def oldal(q):                               # q: -1 bal, 1 jobb -> (szélesség, világosság, magasság)
+            le = q * dol
+            return (1 - .36 * le, 1 - .42 * le, -1.6 * le) if le > 0 else (1 + .05 * le, 1 - .22 * le, -1.4 * le)
+        kx = 12 + dol * 1.1                         # a törzs a lefelé forduló oldal felé látszik
+        for q in (-1, 1):
+            w, a, m = oldal(q)
+            X = lambda x: kx + q * (12 - x) * w  # noqa: E731
+            for pont, z, sz, el in ((((11, 6), (12, 6), (12, 16), (3, 17), (1.5, 14.5)), 2, .72, 1.6),
+                                    (((8, 9), (10, 9), (8, 14), (5, 15)), 2.8, .8, 1)):
+                p = [(X(x), y) for x, y in pont]
+                poli(v, p if q < 0 else p[::-1], z + m, "hajo", sz * a, el, False)
+            sx = np.clip(X(3.2), 1.9, 22.1)
+            for y0, h in ((3.5, 6), (12, 6.5)):     # hajtóművek
+                hw = 1.9 * (1 - .32 * max(0, q * dol) + .12 * max(0, -q * dol))
+                v.cso(sx - hw, y0, h, hw, 3 + m, True, "hajo", 0, .8 * a)
+                v.kor(sx, y0 + .6, hw * .8, 5.5 + m, "lap", "uveg", a=1.1 * a, el=.5)
+            b, e = sorted((sx, kx))
+            v.cso(b, 6.2, e - b, .9, 2 + m, anyag="hajo", karima=0, a=a)
         s, X, Y = v.resz(0, 0, 24, 21)
-        t = np.hypot((X - x(12)) / 2.7, (Y - 10) / 9.5)                                   # törzs
-        v._tesz(s, t < 1, 3 + 4 * np.sqrt(np.clip(1 - t * t, 0, None)), "hajo", .84)
-        t = np.hypot((X - x(12)) / 1.9, (Y - 6.8) / 3.2)
-        v._tesz(s, t < 1, 7 + 2 * np.sqrt(np.clip(1 - t * t, 0, None)), "uveg", .95)
-        v._tesz(s, (np.abs(X - x(12)) < .9) & (np.abs(Y - 14) < 1.9), 8, "osi", 1.2)
+        t = np.hypot((X - kx) / 2.7, (Y - 10) / 9.5)                                      # törzs
+        v._tesz(s, t < 1, 4 + 4 * np.sqrt(np.clip(1 - t * t, 0, None)) - dol * (X - kx) * .9, "hajo", .84)
+        cx = kx + dol * 1.2
+        t = np.hypot((X - cx) / 1.9, (Y - 6.8) / 3.2)
+        v._tesz(s, t < 1, 9 + 2 * np.sqrt(np.clip(1 - t * t, 0, None)), "uveg", .95)
+        v._tesz(s, (np.abs(X - cx) < .9) & (np.abs(Y - 14) < 1.9), 10, "osi", 1.2)
     k = gep(r)
-    for cx in (3, 20):
+    for q in (-1, 1):
+        cx = int(np.clip(12 + dol * 1.1 + q * 8.8 * (1 - .36 * max(0, q * dol) + .05 * min(0, q * dol)), 1.9, 22.1) - .5)
         for d, c in ((0, 15), (1, 13 if lang else 5)) + (((2, 5),) if lang else ()):
             if 18 + d < 21:
                 k[18 + d, cx:cx + 2 - (d == 2)] = c
@@ -445,28 +458,28 @@ def muszer():
     """a kijelző háttere, 32 x 240 széles képpont"""
     v = Vaszon(64, 240, 0, "sotet")
     v.doboz(0, 0, 64, 240, 4, "acel", 2, a=.62)
-    for y, h in ((10, 36), (52, 36), (94, 92), (192, 40)):
-        v.doboz(2, y, 60, h, 6, "acel", 1.5, a=.8, sarok=3)
-        v.verem(4, y + 3, 56, h - 6, 5, "fekete", 0)
-    for y in (5, 48, 90, 188, 235):
+    for y, h in ((10, 36), (52, 36), (94, 36), (136, 24), (192, 40)):   # pont, Arc, fegyver, hajók, cím
+        v.doboz(0, y, 64, h, 6, "acel", 1.5, a=.8, sarok=3)
+        v.verem(2, y + 3, 60, h - 6, 5, "fekete", 0)
+    for y in (5, 49, 91, 133, 188, 235):
         for x in (6, 57):
             v.kor(x, y, 1.6, 5.5, "lap", "burok", el=.8)
-    s, t, X, Y = v.kor(32, 140, 26, 1, "gyuru", "acel", 3, a=.7)
-    k = v.kep(szeles=2, ero=.6)
-    Y, X = np.mgrid[:240, :32] + 0.
-    ny = np.abs(np.interp(Y, (118, 138, 142, 162), (21, 13, 19, 11)) - X) * 2
-    ny = np.where((Y >= 118) & (Y < 162), ny, 99)
-    ny[138:143] = np.where((X[138:143] > 11) & (X[138:143] < 21), 1, 99)
-    k = np.where(ny < 2.2, 15, np.where(ny < 5, 13, k))                       # villámjel
-    return k.astype(np.uint8)
+    for y in range(166, 184, 4):                                        # szellőző
+        v.verem(10, y, 44, 2, 4, "fekete", .5)
+    return v.kep(szeles=2, ero=.6).astype(np.uint8)
 
 
 def spriteok():
-    from grafika import loves, villam
+    from grafika import felirat, golyo, kapszula, loves, mag, raketa, sorozat, villam
     ej = lambda k: np.where(k == 13, 5, EJ[k]).astype(np.uint8)  # noqa: E731
     e = [szilank(0), szilank(1), gyuru(0), gyuru(1)]
-    l = [wisp(d, f) for d in (-1, 0, 1) for f in (0, 1)]                    # 0-5
-    l += [ej(k) for k in e] + e                                             # 6-13
-    l += [robban(f) for f in range(3)] + [loves()]                          # 14-17
-    l += [villam(i, f) for i in range(4) for f in (0, 1)]                   # 18-25
-    return l
+    l = [wisp(d / 2, f) for d in range(-2, 3) for f in (0, 1)]              # 0-9
+    l += [ej(k) for k in e] + e                                             # 10-17
+    l += [robban(f) for f in range(3)]                                      # 18-20
+    l += [villam(i, f) for i in range(4) for f in (0, 1)]                   # 21-28
+    l += [loves(n) for n in range(4)] + [sorozat(n) for n in (0, 1)]        # 29-32 Pulse, 33-34 Scatter
+    l += [raketa(d) for d in (-1, 0, 1)] + [golyo(f) for f in (0, 1)]       # 35-37 Seeker, 38-39 ellenséges
+    l += [mag(f) for f in (0, 1)] + [kapszula(n, f) for n in range(3) for f in (0, 1)]          # 40-41, 42-47
+    l += felirat("GAME OVER", 3, 15, 13, 3) + felirat("PRESS FIRE", 2, 11, 3, 5)  # 48-51, 52-55
+    assert len(l) == 56
+    return [szeli(k) if 29 <= i < 48 else k for i, k in enumerate(l)]

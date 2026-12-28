@@ -24,13 +24,27 @@ L_CSEMPE    equ 6
 L_HATTER    equ 10
 HANGERO     equ 15
 HALK        equ 6                   ; a zene a felhőben
-; sprite-ok: 0-7 ellenség, 8-13 lövés vagy villám, 15 a Wisp
-N_ELL       equ 8
-N_LOV       equ 6
-K_ELL       equ 6                   ; fázisok
-K_ROB       equ 14
-K_LOV       equ 17
-K_VIL       equ 18
+; sprite-ok: 0-5 ellenség, 6-8 lövedék, 9-13 lövés (8-13 a láncvillám is), 14 felvehető, 15 a Wisp
+N_ELL       equ 6
+N_GOL       equ 3
+S_GOL       equ 6
+N_LOV       equ 5
+S_LOV       equ 9
+S_VIL       equ 8
+S_TARGY     equ 14
+S_SZOV      equ 6                   ; a játék végén: 8 sprite felirat
+K_ELL       equ 10                  ; fázisok (vilag.py: spriteok); 0-9 a Wisp, dőlésenként két láng
+K_ROB       equ 18
+K_VIL       equ 21
+K_PULSE     equ 29
+K_SCAT      equ 33
+K_SEEK      equ 35
+K_GOL       equ 38
+K_CORE      equ 40
+K_KAPSZ     equ 42
+K_SZOV      equ 48
+HAJOK       equ 3
+VEDETT      equ 100                 ; találat után ennyi képkockáig sérthetetlen
 TOLTES_MAX  equ 96
 TOLTES_KELL equ 28
 
@@ -67,22 +81,23 @@ start:      push ix
             ldir
             ld a, (P_SAVE)
             ld (de), a
-            ld a, (0B13h)
+            ld hl, valt
+            ld de, valt_m
+            ld bc, valt_v - valt
+            ldir
+indul:      ld a, (0B13h)
             and 0FCh
             or 2                    ; 16 színű mód
             out (6), a
             xor a
             out (0), a
-            ld a, 90h               ; videomemória és U3
+            ld a, 90h
             out (2), a
-            ld a, L_HATTER          ; az első háttér, benne a műszerfal képe is
-            call lap3
-            ld hl, 0C000h
-            ld de, 8000h
-            ld bc, 240 * 64
+            ld hl, 8000h            ; fekete, amíg a kép összeáll
+            ld de, 8001h
+            ld bc, 3FFFh
+            ld (hl), l
             ldir
-            ld hl, sz_kijelzo
-            call kijelzo
             ld a, 0B0h
             out (2), a
             ld a, L_PALYA
@@ -131,6 +146,20 @@ start:      push ix
             ld b, 4                 ; a váltásig csak 7 képkocka van hátra
             call sorok
             call cserel
+            ld a, 90h               ; videomemória és U3
+            out (2), a
+            ld a, L_HATTER          ; az első háttér, benne a műszerfal képe is
+            call lap3
+            ld hl, 0C000h
+            ld de, 8000h
+            ld bc, 240 * 64
+            ldir
+            ld hl, sz_kijelzo
+            call kijelzo
+            ld a, 0B0h
+            out (2), a
+            ld a, L_PALYA
+            call lap3
             call hg_init
             ld hl, hz_zene
             call hg_zene
@@ -238,7 +267,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING1"
+fej:        db "NIGHT LIGHTNING2"
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (FV_PAR + 4), hl
             ld (FV_PAR + 7), de
@@ -297,6 +326,15 @@ tolt_os:    ld de, fajlnev
             db 0D2h
             or a
             jr nz, .hiba
+            ld hl, fej
+            ld de, puffer
+            ld b, 16
+.f:         ld a, (de)
+            cp (hl)
+            jr nz, .hiba
+            inc hl
+            inc de
+            djnz .f
             ld hl, tolt_lapok
 .l:         ld a, (hl)
             or a
@@ -366,17 +404,44 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call gorget
             call bemenet
             bit 3, a
-            jr nz, kilep
-            call hajo
+            jp nz, kilep
+            ld (nyers), a
+            ld a, (allapot)
+            or a
+            jr z, .j
+            xor a                   ; nincs hajó: nincs irányítás
+            ld (gombok), a
+.j:         call hajo
             call felhoben
             call arc
             call lovesek
             call ellenseg
+            call golyok
+            call targy
             call villam
+            call vege
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
             jr kor
+
+; új játék a pálya elejéről: a változók a kezdőértékükre
+ujra:       di
+            ld sp, verem
+            ld hl, zaro
+            call regs
+            ld a, 0Fh               ; (felhőben is érhette a vége)
+            ld (hg_reteg), a
+            ld hl, valt_m
+            ld de, valt
+            ld bc, valt_v - valt
+            ldir
+            ld hl, pont
+            ld b, 6
+.p:         ld (hl), '0'
+            inc hl
+            djnz .p
+            jp indul
 
 kilep:      di
             call hg_csend
@@ -764,9 +829,12 @@ bemenet:    ld a, (0B11h)
             ret
 
 ; ---- a Wisp --------------------------------------------------------------------------------
-hajo:       ld a, (gombok)
+hajo:       ld a, (allapot)
+            or a
+            jp nz, hajo_vege
+            ld a, (gombok)
             ld c, a
-            ld e, 2                 ; dőlés: 0 balra, 2 egyenes, 4 jobbra
+            ld e, 4                 ; cél-dőlés * 2: 0 balra, 4 egyenes, 8 jobbra
             ld a, (haj_x)
             bit 1, c
             jr z, .j
@@ -777,7 +845,7 @@ hajo:       ld a, (gombok)
             ld a, 24
 .j:         bit 0, c
             jr z, .x
-            ld e, 4
+            ld e, 8
             add a, 2
             cp 193
             jr c, .x
@@ -802,13 +870,163 @@ hajo:       ld a, (gombok)
             ld a, (ido)
             inc a
             ld (ido), a
+            ld b, a
+            and 3                   ; négy képkockánként egy fokot dől
+            ld hl, dol
+            ld a, (hl)
+            jr nz, .d
+            cp e
+            jr z, .d
+            jr c, .dn
+            sub 4
+.dn:        add a, 2
+            ld (hl), a
+.d:         ld c, a
+            ld a, b
             rrca
             and 1
-            add a, e
+            add a, c
+            ld (s_faz + 15), a
+            ld hl, vedett
+            ld a, (hl)
+            or a
+            jr z, .lat
+            dec (hl)
+            and 4                   ; sérthetetlen: villog
+            jr z, .lat
+            xor a
+            jr .be
+.lat:       ld a, 1
+.be:        ld (s_be + 15), a
+            ret
+
+; a hajó felrobban, aztán új hajó vagy a játék vége
+hajo_vege:  ld hl, ido
+            inc (hl)
+            cp 1
+            ret nz                  ; vége: a felirat a vege-ben
+            ld hl, rob_t
+            inc (hl)
+            ld a, (hl)
+            cp 75
+            jr z, .uj
+            ld c, 0
+            cp 27
+            jr nc, .rejt
+            ld b, K_ROB - 1
+.r:         inc b
+            sub 9
+            jr nc, .r
+            ld a, b
             ld (s_faz + 15), a
             ld a, 1
+            ld (s_elo + 15), a
+            ld c, 1
+.rejt:      ld a, c
             ld (s_be + 15), a
             ret
+.uj:        ld a, (hajok)
+            or a
+            ld a, 2
+            jr z, .a
+            ld a, 108
+            ld (haj_x), a
+            ld a, 200
+            ld (haj_y), a
+            ld a, VEDETT + 20
+            ld (vedett), a
+            ld a, 4
+            ld (dol), a
+            xor a
+.a:         ld (allapot), a
+            or a
+            ret z
+            ld a, HALK              ; a játék vége: a zene lehalkul
+            ld (cel_hang), a
+            ret
+
+; találat a Wispen: egy fegyverszint, az első szinten a hajó
+serules:    ld a, (allapot)
+            ld hl, vedett
+            or (hl)
+            ret nz
+            ld a, 1
+            ld (fegy_uj), a
+            ld hl, szint
+            ld a, (hl)
+            or a
+            jr z, .hajo
+            dec (hl)
+            ld a, VEDETT
+            ld (vedett), a
+            ld a, EFF_SERUL
+            jr .hang
+.hajo:      ld a, 1
+            ld (allapot), a
+            ld (hajo_uj), a
+            xor a
+            ld (rob_t), a
+            ld hl, hajok
+            dec (hl)
+            ld a, EFF_HAJO
+.hang:      push de
+            call hg_effekt
+            pop de
+            ret
+
+; a játék vége: felirat, aztán tűzre új játék
+vege:       ld a, (allapot)
+            cp 2
+            ret nz
+            ld hl, s_x + 2 * S_SZOV
+            ld de, s_be + S_SZOV
+            ld bc, 8 * 256 + 72
+.k:         ld (hl), c              ; X
+            push hl
+            push bc
+            ld bc, 32
+            add hl, bc
+            pop bc
+            ld a, b                 ; az első négy a felső sor
+            cp 5
+            ld a, 104
+            jr nc, .y
+            ld a, 136
+.y:         ld (hl), a
+            ld hl, -32
+            add hl, de
+            ld a, K_SZOV + 8
+            sub b
+            ld (hl), a
+            ld a, 1
+            ld (de), a
+            pop hl
+            inc hl
+            inc hl
+            inc de
+            ld a, c
+            add a, 24
+            cp 72 + 96
+            jr c, .c
+            ld a, 72
+.c:         ld c, a
+            djnz .k
+            ld hl, vege_t
+            ld a, (hl)
+            cp 60
+            jr nc, .var
+            inc (hl)
+            ld a, (ido)             ; (a tűz még a játékból maradt lenyomva)
+            ret
+.var:       ld a, (nyers)
+            and 20h
+            jr nz, .le
+            ld (hl), 61             ; felengedte
+            ret
+.le:        ld a, (hl)
+            cp 61
+            ret nz
+            jp ujra
 
 ; B = X, C = Y (sprite-koordináta) -> Z: a sprite közepe felhőben van; A, B, DE, HL elromlik
 felho_e:    ld a, (finom)
@@ -854,8 +1072,11 @@ felho_e:    ld a, (finom)
 .nem:       or 1
             ret
 
-; a felhőben a Wisp a felhő mögé kerül, töltődik, és csak a basszus meg a dob szól
-felhoben:   ld a, (haj_x)
+; a felhőben a Wisp a felhő mögé kerül, töltődik, és a zene lehalkul
+felhoben:   ld a, (allapot)
+            or a
+            ret nz
+            ld a, (haj_x)
             ld b, a
             ld a, (haj_y)
             ld c, a
@@ -969,6 +1190,9 @@ arc:        ld hl, feny
             inc iy
             inc iy
             call talalat
+            push de
+            call golyo_torol        ; az Arc a lövedékeket is elsöpri
+            pop de
             ld hl, lanc_n
             inc (hl)
             ld a, (hl)
@@ -993,8 +1217,8 @@ villam:     ld hl, villam_t
             ld a, (haj_y)
             ld e, a                 ; D, E: a szakasz eleje
             ld hl, lanc
-            ld ix, s_be + N_ELL     ; +0: be, -16: előtér, -32: fázis
-            ld iy, s_x + 2 * N_ELL  ; +0: X, +32: Y
+            ld ix, s_be + S_VIL     ; +0: be, -16: előtér, -32: fázis
+            ld iy, s_x + 2 * S_VIL  ; +0: X, +32: Y
 .sz:        push bc
             ld b, (hl)
             inc hl
@@ -1099,8 +1323,13 @@ felezo:     push bc
             inc iy
             ret
 
-; ---- lövések: élő, X, Y ------------------------------------------------------------------------
-lovesek:    ld hl, lov_ido
+; ---- lövések ------------------------------------------------------------------------------------
+; +0: fázis (0 nincs), +1 X, +2 Y, +3 sebzés, +4 fajta (0 Pulse, 1 Scatter, 2 Seeker), +5 dX vagy a célpont
+L_MERET     equ 6
+lovesek:    ld a, (allapot)
+            cp 2
+            ret z
+            ld hl, lov_ido
             ld a, (hl)
             or a
             jr z, .kesz
@@ -1108,65 +1337,243 @@ lovesek:    ld hl, lov_ido
             jr .mozog
 .kesz:      ld a, (gombok)
             and 20h
-            jr z, .mozog
-            ld hl, lov
+            call nz, tuz
+.mozog:     ld ix, lov
+            ld iy, s_x + 2 * S_LOV
+            ld hl, s_be + S_LOV
             ld b, N_LOV
-.ker:       ld a, (hl)
+.m:         push bc
+            push hl
+            ld a, (ix)
             or a
-            jr z, .indul
-            inc hl
-            inc hl
-            inc hl
-            djnz .ker
-            jr .mozog
-.indul:     ld (hl), 1
-            inc hl
-            ld a, (haj_x)
-            ld (hl), a
-            inc hl
-            ld a, (haj_y)
-            sub 10
-            ld (hl), a
-            ld a, 7
-            ld (lov_ido), a
-            ld a, EFF_LOVES
-            call hg_effekt
-.mozog:     ld hl, lov
-            ld ix, s_be + N_ELL
-            ld iy, s_x + 2 * N_ELL
-            ld b, N_LOV
-.m:         ld a, (hl)
-            ld (ix), a
-            inc hl
-            ld c, (hl)
-            ld (iy), c
-            inc hl
+            jr z, .rejt
+            ld a, (ix + 4)
             or a
-            jr z, .kov
-            ld a, (hl)
-            sub 7
-            ld (hl), a
+            ld c, 7
+            jr z, .fel
+            dec a
+            jr z, .sz
+            call kovet
+            ld c, 5
+            jr .fel
+.sz:        ld a, (ix + 1)
+            add a, (ix + 5)
+            ld (ix + 1), a
+            ld c, 10
+.fel:       ld a, (ix + 1)          ; kiment oldalt?
+            cp 14
+            jr c, .el
+            cp 204
+            jr nc, .el
+            ld (iy), a
+            ld a, (ix + 2)
+            sub c
+            ld (ix + 2), a
             ld (iy + 32), a
-            ld (ix - 32), K_LOV
-            ld (ix - 16), 1
             cp 20
-            jr nc, .kov
-            dec hl
-            dec hl
+            jr c, .el
+            pop hl
+            push hl
+            ld (hl), 1
+            ld de, -32
+            add hl, de
+            ld a, (ix)
+            ld (hl), a
+            jr .kov
+.el:        ld (ix), 0
+.rejt:      pop hl
+            push hl
             ld (hl), 0
-            ld (ix), 0
-            inc hl
-            inc hl
-.kov:       inc hl
-            inc ix
+.kov:       ld de, L_MERET
+            add ix, de
             inc iy
             inc iy
+            pop hl
+            inc hl
+            pop bc
             djnz .m
             ret
 
+; IX = rakéta: a célja felé fordul; ha a célja elveszett, a következő élő gépet keresi
+kovet:      ld a, (ix + 5)
+            call ell_cim
+            ld a, (hl)
+            cp 1
+            jr nz, .mas
+            inc hl
+            inc hl
+            ld a, (hl)              ; X
+            inc hl
+            ld e, (hl)              ; Y
+            ld d, a
+            ld a, (ix + 2)
+            cp e
+            jr c, .mas              ; már elment mellette
+            ld a, d
+            sub (ix + 1)
+            ld c, 3
+            jr nc, .jobb
+            neg
+            cp c
+            jr c, .egy
+            ld a, (ix + 1)
+            sub c
+            ld (ix + 1), a
+            ld (ix), K_SEEK
+            ret
+.jobb:      cp c
+            jr c, .egy
+            ld a, (ix + 1)
+            add a, c
+            ld (ix + 1), a
+            ld (ix), K_SEEK + 2
+            ret
+.mas:       ld a, (ix + 5)
+            inc a
+            cp N_ELL
+            jr c, .c
+            xor a
+.c:         ld (ix + 5), a
+.egy:       ld (ix), K_SEEK + 1
+            ret
+; A = sorszám -> HL = az ellenség címe; A, DE elromlik
+ell_cim:    add a, a
+            add a, a
+            add a, a
+            ld e, a
+            ld d, 0
+            ld hl, ell
+            add hl, de
+            ret
+
+; tüzelés: a fegyver és a szint táblája szerint, ha van elég szabad lövés
+tuz:        ld a, (fegyver)
+            add a, a
+            add a, a
+            ld hl, szint
+            add a, (hl)
+            add a, a
+            ld e, a
+            ld d, 0
+            ld hl, fegyverek
+            add hl, de
+            ld e, (hl)
+            inc hl
+            ld d, (hl)
+            ex de, hl
+            ld ix, lov
+            ld de, L_MERET
+            ld bc, N_LOV * 256
+.sz:        ld a, (ix)
+            or a
+            jr nz, .f
+            inc c
+.f:         add ix, de
+            djnz .sz
+            ld a, c
+            cp (hl)
+            ret c
+            ld b, (hl)              ; ennyi lövés
+            inc hl
+            ld a, (hl)
+            ld (lov_ido), a
+            inc hl
+            ld a, (hl)
+            ld (t_hang), a
+            inc hl
+            ld (t_adat), hl         ; sebzés, fázis, fajta
+            inc hl
+            inc hl
+            ld a, (hl)
+            inc hl
+            cp 2
+            call z, celpont
+            ld ix, lov
+            ld de, L_MERET
+.l:         ld a, (ix)
+            or a
+            jr z, .szabad
+            add ix, de
+            jr .l
+.szabad:    ld a, (haj_x)
+            add a, (hl)
+            inc hl
+            ld (ix + 1), a
+            ld a, (haj_y)
+            sub 10
+            ld (ix + 2), a
+            push hl
+            ld hl, (t_adat)
+            ld a, (hl)
+            ld (ix + 3), a
+            inc hl
+            ld a, (hl)
+            ld (ix), a
+            inc hl
+            ld a, (hl)
+            ld (ix + 4), a
+            pop hl
+            cp 2
+            ld a, (hl)
+            jr nz, .dx
+            ld a, (cel_k)           ; rakéták: más-más célpont
+            ld (ix + 5), a
+            inc a
+            cp N_ELL
+            jr c, .ck
+            xor a
+.ck:        ld (cel_k), a
+            jr .kesz
+.dx:        ld (ix + 5), a
+.kesz:      inc hl
+            djnz .l
+            ld a, (t_hang)
+            jp hg_effekt
+; a vízszintesen legközelebbi élő gép sorszáma -> cel_k; HL, B marad
+celpont:    push hl
+            push bc
+            ld ix, ell
+            ld bc, N_ELL * 256
+            ld de, 255              ; E = a legkisebb távolság
+.l:         ld a, (ix)
+            cp 1
+            jr nz, .k
+            ld a, (haj_x)
+            sub (ix + 2)
+            jr nc, .p
+            neg
+.p:         cp e
+            jr nc, .k
+            ld e, a
+            ld a, c
+            ld (cel_k), a
+.k:         push de
+            ld de, E_MERET
+            add ix, de
+            pop de
+            inc c
+            djnz .l
+            pop bc
+            pop hl
+            ret
+; lövésszám, szünet, hang, sebzés, fázis, fajta; lövésenként: X eltolás, dX
+fegyverek:  dw fp1, fp2, fp3, fp4, fs1, fs2, fs3, fs4, fk1, fk2, fk3, fk4
+fp1:        db 1, 9, EFF_LOVES, 1, K_PULSE, 0, 0, 0
+fp2:        db 1, 6, EFF_LOVES, 1, K_PULSE + 1, 0, 0, 0
+fp3:        db 1, 6, EFF_LOVES, 2, K_PULSE + 2, 0, 0, 0
+fp4:        db 1, 6, EFF_LOVES, 3, K_PULSE + 3, 0, 0, 0
+fs1:        db 2, 11, EFF_SCATTER, 1, K_SCAT, 1, -5, -1, 5, 1
+fs2:        db 3, 13, EFF_SCATTER, 1, K_SCAT, 1, -5, -2, 0, 0, 5, 2
+fs3:        db 3, 11, EFF_SCATTER, 2, K_SCAT + 1, 1, -5, -2, 0, 0, 5, 2
+fs4:        db 5, 13, EFF_SCATTER, 2, K_SCAT + 1, 1, -8, -4, -5, -2, 0, 0, 5, 2, 8, 4
+fk1:        db 1, 18, EFF_RAKETA, 2, K_SEEK + 1, 2, 0, 0
+fk2:        db 2, 20, EFF_RAKETA, 2, K_SEEK + 1, 2, -9, 0, 9, 0
+fk3:        db 2, 15, EFF_RAKETA, 3, K_SEEK + 1, 2, -9, 0, 9, 0
+fk4:        db 3, 16, EFF_RAKETA, 3, K_SEEK + 1, 2, -9, 0, 0, 0, 9, 0
+
 ; ---- ellenségek ------------------------------------------------------------------------------------
-; +0: 0 nincs, 1 él, 2.. robban; +1 fajta (0 szilánk, 2 gyűrű); +2 X, +3 Y; +4 X közepe; +5 szög
-E_MERET     equ 6
+; +0: 0 nincs, 1 él, 2.. robban; +1 fajta (0 szilánk, 2 gyűrű); +2 X, +3 Y; +4 X közepe; +5 szög; +6 élet; +7 felvillan
+E_MERET     equ 8                   ; (ell_cim)
 ellenseg:   ld hl, ell_ido
             dec (hl)
             jr nz, .mozog
@@ -1184,6 +1591,9 @@ ellenseg:   ld hl, ell_ido
             ld (ix + 5), a
             and 2
             ld (ix + 1), a
+            inc a                   ; élet: szilánk 1, gyűrű 3
+            ld (ix + 6), a
+            ld (ix + 7), 0
             call veletlen
             and 7Fh
             add a, 44               ; 44..171: a kilengéssel is a játéktéren marad
@@ -1211,7 +1621,7 @@ ellenseg:   ld hl, ell_ido
             cp 252
             jr c, .y
             ld (ix), 0
-            jr .rejt
+            jp .rejt
 .y:         ld (ix + 3), a
             ld a, (ix + 5)
             add a, 3
@@ -1228,6 +1638,7 @@ ellenseg:   ld hl, ell_ido
             add a, (ix + 4)
             ld (ix + 2), a
             call utkozes
+            call hajoba
             ld a, (ido)
             rrca
             rrca
@@ -1236,10 +1647,14 @@ ellenseg:   ld hl, ell_ido
             add a, (ix + 1)
             add a, K_ELL
             ld c, a
-            ld a, (feny)
+            ld a, (ix + 7)
             or a
+            jr z, .fe
+            dec (ix + 7)
+.fe:        ld hl, feny
+            or (hl)
             jr z, .f
-            ld a, 4                 ; villámfényben a világos rajz
+            ld a, 4                 ; villámfényben vagy találatkor a világos rajz
 .f:         add a, c
             jr .rajz
 .robban:    inc a
@@ -1297,35 +1712,85 @@ utkozes:    ld hl, lov
             ld d, (ix + 2)
             ld e, (ix + 3)
 .l:         ld a, (hl)
+            inc hl
             or a
-            jr z, .kov
-            inc hl
+            jr z, .k5
             ld a, (hl)
-            inc hl
             sub d
-            add a, 18
-            cp 37
-            jr nc, .kov2
+            add a, 17
+            cp 35
+            jr nc, .k5
+            inc hl
             ld a, (hl)
             sub e
             add a, 10
             cp 24
-            jr nc, .kov2
+            jr nc, .k4
+            inc hl
+            ld c, (hl)              ; sebzés
+            dec hl
             dec hl
             dec hl
             ld (hl), 0
-            jr talalat
-.kov:       inc hl
+            ld a, (ix + 6)
+            sub c
+            jr z, talalat
+            jr c, talalat
+            ld (ix + 6), a
+            ld (ix + 7), 3
+            ld a, EFF_TALAL
+            jp hg_effekt
+.k5:        inc hl
+.k4:        inc hl
             inc hl
-.kov2:      inc hl
+            inc hl
+            inc hl
             djnz .l
             ret
-; IX = ellenség: felrobban, + 100 pont
+; IX = ellenség: felrobban, pontot ér, minden ötödik hagy valamit
 talalat:    ld (ix), 2
             push hl
+            push de
+            push bc
             ld a, EFF_ROBBAN
             call hg_effekt
-            ld hl, pont + 3
+            ld b, (ix + 1)          ; szilánk 100, gyűrű 300
+            inc b
+            call pontok
+            ld hl, targy_db
+            dec (hl)
+            jr nz, .v
+            ld (hl), 1              ; ha most nem fér el, a következőnél
+            ld a, (targy_f)
+            or a
+            jr nz, .v
+            ld (hl), 5
+            ld hl, targy_n          ; sorrend: Core, kapszula, Core, kapszula, ...
+            inc (hl)
+            bit 0, (hl)
+            ld a, 1
+            jr nz, .f
+            ld a, (fegyver)         ; nem a mostani fegyver kapszulája
+            ld c, a
+            call veletlen
+            and 1
+            inc a
+            add a, c
+            cp 3
+            jr c, .m
+            sub 3
+.m:         add a, 2
+.f:         ld (targy_f), a
+            ld a, (ix + 2)
+            ld (targy_x), a
+            ld a, (ix + 3)
+            ld (targy_y), a
+.v:         pop bc
+            pop de
+            pop hl
+            ret
+; B * 100 pont
+pontok:     ld hl, pont + 3
 .p:         inc (hl)
             ld a, (hl)
             cp '9' + 1
@@ -1333,9 +1798,288 @@ talalat:    ld (ix), 2
             ld (hl), '0'
             dec hl
             jr .p
-.k:         ld a, 1
+.k:         djnz pontok
+            ld a, 1
             ld (pont_uj), a
-            pop hl
+            ret
+
+; IX = ellenség: nekiment-e a Wispnek
+hajoba:     ld a, (ix)
+            dec a
+            ret nz
+            ld a, (haj_x)
+            sub (ix + 2)
+            add a, 13
+            cp 27
+            ret nc
+            ld a, (haj_y)
+            sub (ix + 3)
+            add a, 11
+            cp 23
+            ret nc
+            ld a, (allapot)
+            ld hl, vedett
+            or (hl)
+            ret nz
+            call talalat
+            jp serules
+
+; ---- az ellenség lövedékei: +0 él, +1 X (8.8), +3 Y (8.8), +5 dX, +7 dY --------------------------------------
+G_MERET     equ 9
+golyok:     ld a, (allapot)
+            cp 2
+            ret z
+            ld hl, tuz_ido
+            dec (hl)
+            call z, ell_tuz
+            ld ix, golyo
+            ld iy, s_x + 2 * S_GOL
+            ld de, s_be + S_GOL
+            ld b, N_GOL
+.m:         ld a, (ix)
+            or a
+            jr z, .rejt
+            push de
+            ld l, (ix + 1)
+            ld h, (ix + 2)
+            ld e, (ix + 5)
+            ld d, (ix + 6)
+            add hl, de
+            ld (ix + 1), l
+            ld (ix + 2), h
+            ld c, h                 ; C = X
+            ld l, (ix + 3)
+            ld h, (ix + 4)
+            ld e, (ix + 7)
+            ld d, (ix + 8)
+            add hl, de
+            ld (ix + 3), l
+            ld (ix + 4), h          ; H = Y
+            pop de
+            ld a, c
+            cp 14
+            jr c, .el
+            cp 202
+            jr nc, .el
+            ld a, h
+            cp 252
+            jr nc, .el
+            ld (iy), c
+            ld (iy + 32), h
+            ld a, (haj_x)           ; a Wisp kicsi: a közepét kell eltalálni
+            sub c
+            add a, 7
+            cp 15
+            jr nc, .rajz
+            ld a, (haj_y)
+            sub h
+            add a, 8
+            cp 17
+            jr nc, .rajz
+            push bc
+            call serules
+            pop bc
+.el:        ld (ix), 0
+.rejt:      xor a
+            ld (de), a
+            jr .kov
+.rajz:      ld hl, -32
+            add hl, de
+            ld a, (ido)
+            rrca
+            rrca
+            and 1
+            add a, K_GOL
+            ld (hl), a
+            ld a, 1
+            ld (de), a
+.kov:       push de
+            ld de, G_MERET
+            add ix, de
+            pop de
+            inc de
+            inc iy
+            inc iy
+            dec b
+            jp nz, .m
+            ret
+golyo_torol:
+            xor a
+            ld (golyo), a
+            ld (golyo + G_MERET), a
+            ld (golyo + 2 * G_MERET), a
+            ret
+
+; egy gyűrű a Wispre lő, ha az nincs elbújva a felhőben
+ell_tuz:    ld (hl), 5              ; ha most nem lehet, hamar újra próbálja
+            ld a, (allapot)
+            ld hl, villam_t
+            or (hl)
+            ret nz
+            ld a, (bent)
+            or a
+            ret z
+            ld ix, golyo
+            ld de, G_MERET
+            ld b, N_GOL
+.sz:        ld a, (ix)
+            or a
+            jr z, .van
+            add ix, de
+            djnz .sz
+            ret
+.van:       call veletlen
+            and 7
+            cp N_ELL
+            ret nc
+            call ell_cim
+            ld a, (hl)
+            dec a
+            ret nz
+            inc hl
+            ld a, (hl)
+            or a
+            ret z                   ; a szilánk nem lő
+            inc hl
+            ld d, (hl)              ; X
+            inc hl
+            ld e, (hl)              ; Y
+            ld a, e
+            cp 34
+            ret c
+            ld a, (haj_y)
+            sub 45
+            ret c
+            cp e
+            ret c                   ; közelről nem lő
+            ld a, 42
+            ld (tuz_ido), a
+            ld (ix), 1
+            ld (ix + 1), 0
+            ld (ix + 2), d
+            ld (ix + 3), 0
+            ld (ix + 4), e
+            ld a, (haj_y)
+            sub e
+            ld b, a                 ; B = |dY| (mindig lefelé)
+            ld a, (haj_x)
+            sub d
+            push af                 ; átvitel: balra
+            jr nc, .p
+            neg
+.p:         ld c, a                 ; C = |dX|
+            cp b
+            jr nc, .lapos
+            call arany              ; dY a nagyobb: dX = arány
+            ld (ix + 7), 0C0h       ; 1,75 képpont képkockánként
+            ld (ix + 8), 1
+            jr .elo
+.lapos:     ld a, b
+            ld b, c
+            call arany
+            ld (ix + 7), l
+            ld (ix + 8), h
+            ld hl, 1C0h
+.elo:       pop af
+            jr nc, .t
+            xor a                   ; HL = -HL
+            sub l
+            ld l, a
+            sbc a, a
+            sub h
+            ld h, a
+.t:         ld (ix + 5), l
+            ld (ix + 6), h
+            ret
+; A <= B, B > 0 -> HL = A / B * 1C0h; A, C, DE, B elromlik
+arany:      ld c, b
+            ld b, 8
+            ld l, 0
+.o:         add a, a
+            jr c, .v
+            cp c
+            jr c, .n
+.v:         sub c
+            scf
+            jr .b
+.n:         or a
+.b:         rl l
+            djnz .o
+            ld h, 0                 ; * 1,75
+            ld d, h
+            ld e, l
+            add hl, hl
+            srl e
+            srl e
+            or a
+            sbc hl, de
+            ret
+
+; ---- Core és fegyverkapszula ---------------------------------------------------------------------------------
+targy:      ld a, (allapot)
+            cp 2
+            jr z, .rejt
+            ld a, (targy_f)         ; 0 nincs, 1 Core, 2-4 kapszula
+            or a
+            jr z, .rejt
+            ld c, a
+            ld a, (targy_x)
+            ld b, a
+            ld (s_x + 2 * S_TARGY), a
+            ld hl, targy_y
+            inc (hl)                ; a tájjal együtt mozog
+            ld a, (hl)
+            ld (s_y + 2 * S_TARGY), a
+            cp 252
+            jr nc, .el
+            ld a, (ido)
+            rrca
+            rrca
+            rrca
+            and 1
+            add a, c
+            add a, c
+            add a, K_CORE - 2
+            ld (s_faz + S_TARGY), a
+            ld a, 1
+            ld (s_be + S_TARGY), a
+            ld a, (allapot)
+            or a
+            ret nz
+            ld a, (haj_x)
+            sub b
+            add a, 18
+            cp 37
+            ret nc
+            ld a, (haj_y)
+            sub (hl)
+            add a, 17
+            cp 35
+            ret nc
+            ld a, c
+            dec a
+            jr nz, .kap
+            ld hl, szint            ; Core: azonnal egy szint, a negyediken az Arc töltődik fel
+            ld a, (hl)
+            cp 3
+            jr z, .arc
+            inc (hl)
+            jr .fel
+.arc:       ld a, TOLTES_MAX
+            ld (toltes), a
+            jr .fel
+.kap:       dec a                   ; kapszula: másik fegyver, a szint marad
+            ld (fegyver), a
+.fel:       ld a, 1
+            ld (fegy_uj), a
+            ld b, 5
+            call pontok
+            ld a, EFF_FEGYVER
+            call hg_effekt
+.el:        xor a
+            ld (targy_f), a
+.rejt:      xor a
+            ld (s_be + S_TARGY), a
             ret
 
 veletlen:   push hl
@@ -1422,7 +2166,7 @@ betu:       sub 32
             pop de
             ret
 
-; képkockánként legfeljebb egy dolog: a pontszám vagy a töltéscsík
+; képkockánként legfeljebb egy dolog: a pontszám, a fegyver, a hajók vagy a töltéscsík
 kijelzo_frissit:
             ld a, (pont_uj)
             or a
@@ -1435,8 +2179,113 @@ kijelzo_frissit:
             ld hl, pont
             ld de, 8000h + 30 * 64 + 50
             call szoveg
-            jr .vissza
-.toltes:    ld a, (toltes)
+            jp .vissza
+.toltes:    ld a, (fegy_uj)
+            or a
+            jr z, .hajok
+            inc a                   ; két lépésben: a név, aztán a szint
+            and 3
+            cp 3
+            jr nz, .fu
+            xor a
+.fu:        ld (fegy_uj), a
+            ld b, a
+            call .video
+            ld a, (fegyver)
+            ld e, a
+            ld d, 0
+            ld hl, fegy_szin
+            add hl, de
+            ld c, (hl)
+            ld a, b
+            or a
+            jr z, .szint
+            ld a, c
+            ld (betu_szin), a
+            ld a, e
+            add a, a
+            add a, a
+            add a, a
+            ld e, a
+            ld hl, fegy_nev
+            add hl, de
+            push hl
+            ld hl, 8000h + 100 * 64 + 49 ; a hosszabb SCATTER két széle
+            ld de, 13
+            ld b, 15
+.sze:       ld (hl), 0
+            add hl, de
+            ld (hl), 0
+            ld de, 64 - 13
+            add hl, de
+            ld e, 13
+            djnz .sze
+            pop hl
+            ld de, 8000h + 100 * 64 + 50
+            ld a, (fegyver)
+            dec a
+            jr nz, .nev
+            dec de
+.nev:       call szoveg
+            jp .vissza
+.szint:     ld a, (szint)
+            inc a
+            ld b, a                 ; ennyi ég
+            ld d, 4
+            ld hl, 8000h + 115 * 64 + 50
+.sz:        push de
+            push hl
+            ld a, b
+            or a
+            ld a, 03h
+            jr z, .so
+            dec b
+            ld a, c
+.so:        ld e, 7
+.sr:        ld (hl), a
+            inc hl
+            ld (hl), a
+            push de
+            ld de, 63
+            add hl, de
+            pop de
+            dec e
+            jr nz, .sr
+            pop hl
+            inc hl
+            inc hl
+            inc hl
+            pop de
+            dec d
+            jr nz, .sz
+            jp .vissza
+.hajok:     ld a, (hajo_uj)
+            or a
+            jr z, .arc
+            xor a
+            ld (hajo_uj), a
+            call .video
+            ld a, 0FFh
+            ld (betu_szin), a
+            ld a, (hajok)
+            ld c, a
+            ld hl, hajo_kep
+            ld b, HAJOK
+.hk:        ld a, c
+            or a
+            ld a, ' '
+            jr z, .hu
+            dec c
+            ld a, '*'
+.hu:        ld (hl), a
+            inc hl
+            inc hl
+            djnz .hk
+            ld hl, hajo_kep
+            ld de, 8000h + 143 * 64 + 51
+            call szoveg
+            jp .vissza
+.arc:       ld a, (toltes)
             rrca
             rrca
             rrca
@@ -1528,8 +2377,16 @@ pont:       db "000000", 0
             dw 8000h + 220 * 64 + 51
             db 0F3h, "NING", 0
             db 0, 0
+fegy_nev:   db "PULSE ", 0, 0, "SCATTER", 0, "SEEKER", 0, 0
+fegy_szin:  db 0F3h, 0FCh, 0F0h
+hajo_kep:   db "* * *", 0
 betu_szin:  db 0
 gfx:        db 0
+mag:        dw 2387
+t_adat:     dw 0
+t_hang:     db 0
+; ezek új játéknál a kezdőértékükre állnak
+valt:
 irq_be:     db 0
 hangero:    db HANGERO
 cel_hang:   db HANGERO
@@ -1559,10 +2416,9 @@ tav:        db 0
 lanc:       ds 6
 villam_t:   db 0
 lov_ido:    db 0
-lov:        ds 3 * N_LOV
+lov:        ds L_MERET * N_LOV
 ell_ido:    db 40
 ell:        ds E_MERET * N_ELL
-mag:        dw 2387
 szabad:     dw 0
 kesz:       db 0
 r_terkep:   db F_TERKEP
@@ -1573,6 +2429,27 @@ s_y:        ds 32
 s_faz:      ds 16
 s_elo:      ds 16, 1
 s_be:       ds 16
+allapot:    db 0                    ; 0 játék, 1 robban a hajó, 2 vége
+nyers:      db 0
+dol:        db 4
+vedett:     db VEDETT
+rob_t:      db 0
+vege_t:     db 0
+fegyver:    db 0
+szint:      db 0
+hajok:      db HAJOK                ; a mostanival együtt
+fegy_uj:    db 1
+hajo_uj:    db 1
+cel_k:      db 0
+golyo:      ds G_MERET * N_GOL
+tuz_ido:    db 120
+targy_f:    db 0
+targy_x:    db 0
+targy_y:    db 0
+targy_n:    db 0
+targy_db:   db 4
+valt_v:
+valt_m:     ds valt_v - valt
 mentve:     ds 4
 basic_sp:   dw 0
             include "build/betuk.inc"
