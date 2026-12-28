@@ -6,6 +6,7 @@
 ; ============================================================================
 BEM_VEGE    equ 172                 ; (a mondat vége után)
 
+            IF RESZ != 4
 ; képkockánként, a táj görgetése helyett (fo >= 2)
 fo_gorget:  ld a, 80h
             ld (r_scroll), a
@@ -246,6 +247,8 @@ fo_ossze:   ld hl, fo_alap
             djnz .folt
             ret
 
+            ENDIF
+
 ; képkockánként, a lövések és a gépek mozgása után
 fonok:      ld a, (fo)
             or a
@@ -415,7 +418,10 @@ fonok:      ld a, (fo)
             jp foly_kuld
 
 ; 3: leereszkedik
-.jon:       IF RESZ == 2
+.jon:       IF RESZ == 4
+            jp ka_jon
+            ELSE
+            IF RESZ == 2
             call fo_forog
             ENDIF
             ld hl, fo_y
@@ -433,14 +439,19 @@ fonok:      ld a, (fo)
             call hull_egy
 .be:        call fo_lovesek
             jp fo_utkoz
+            ENDIF
 
 ; 4: a harc
 fo_harc:    IF RESZ == 2
             call fo_forog
             ENDIF
+            IF RESZ == 4
+            call ka_harc
+            ELSE
             call fo_mozog
             call fo_szem
             call fo_celok
+            ENDIF
             call fo_lovesek
             ld a, (fo)
             cp 4
@@ -473,6 +484,7 @@ fo_utkoz:   ld a, (allapot)
 .igen:      jp nz, serules
             ret
 
+            IF RESZ != 4
 ; a hely képkockánként legfeljebb egy képpontot közelít a pályájához; ágyúk nélkül gyorsabb és mélyebbre jön
 fo_mozog:   IF RESZ == 3
             ld a, (fo_mer)
@@ -774,7 +786,7 @@ fo_szor:    ld ix, golyo + N_GOL * G_MERET
             add a, 76
             ld (ix + 2), a
             ld a, (fo_y)
-            add a, FO_SZY + 6
+            add a, FO_SZY + 6 & 0FFh
             ld (ix + 4), a
             ld a, (hl)
             ld (ix + 5), a
@@ -906,6 +918,8 @@ fo_cella:   IF RESZ == 3
 .nem:       xor a
             ret
 
+            ENDIF
+
 ; a lövések és a gép
 fo_lovesek: ld ix, lov
             ld iy, s_be + S_LOV
@@ -1025,6 +1039,13 @@ fo_serul:   ld e, a
             ld b, 20
             call pontok
             pop af
+            IF RESZ == 4
+            ld e, a
+            call ka_vege
+            call ka_elok
+            or a
+            ret nz
+            ELSE
             push af
             cp 2
             call nz, fo_ossze.karr
@@ -1057,6 +1078,7 @@ fo_serul:   ld e, a
             ld a, 50
             ld (fo_c), a
             ret
+            ENDIF
 .mag:       ld a, 5
             ld (fo), a
             ld a, 200
@@ -1119,6 +1141,9 @@ fo_robban:  call fo_lovesek
             jp hg_effekt
 .vege:      ld a, 6
             ld (fo), a
+            IF RESZ == 4
+            call ka_torol
+            ELSE
             call fo_gorget.regi     ; a gép eltűnik
             ld e, (hl)
             inc hl
@@ -1126,6 +1151,7 @@ fo_robban:  call fo_lovesek
             ld bc, 8000h            ; (nincs új helye)
             call fo_torol
             call fo_gorget.valt
+            ENDIF
             ld a, F_EJ
             ld (r_font), a
             ld a, EFF_HAJO

@@ -3966,13 +3966,22 @@ neh_2:      incbin "build/neh2.zx7"
             include "build/palya.inc"
             include "fonok.asm"
             IF RESZ == 2
+            include "cella.asm"
             include "kristaly.asm"
             ENDIF
             IF RESZ >= 3
             include "elo.asm"
             include "szikra.asm"
+            IF RESZ == 4
+            include "cella.asm"
+            include "pres.asm"
+            include "kalapacs.asm"
+kristalyok  equ presek
+kezdet      equ pr_kezd
+            ELSE
 kristalyok  equ elo
 kezdet      equ elo_kezd
+            ENDIF
             ELSE
 sajat_mozg: scf
             IF RESZ == 1

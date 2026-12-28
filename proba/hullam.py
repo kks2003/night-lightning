@@ -2,8 +2,9 @@
 import vilag
 import vilag2
 import vilag3
+import vilag4
 
-ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR, SAJAT = range(7) # mozgás; a SAJAT pályánként más: a 3.-on a búvár
+ZUHAN, LENG, IVEL, KOVET, FOLD, SZUR, SAJAT = range(7) # mozgás; a SAJAT pályánként más: a 3.-on a búvár, a 4.-en a futószalag
 SZILANK, GYURU, AGYU = 0, 1, 2                  # fajta
 TUZ, NAP, SEB, VEGE = 0xFE, 0xFD, 0xFC, 0xFF    # parancsok: tűzgyorsaság, nappal / éjszaka, lövedéksebesség (negyed képpont), vége
 
@@ -316,3 +317,90 @@ def harmadik(raj, parancs):
 
 def palya3():
     return hullamok(harmadik, vilag3.AGYUK)
+
+
+def negyedik(raj, parancs):
+    """Az öntöde: fűrészkorongok és repülő kalapácsok; a futószalagokon lövegek utaznak. A prések előtt kevesebb gép"""
+    FURESZ, KALAPACS = SZILANK, GYURU
+    for i, t in enumerate(vilag4.SZALAGOK):
+        xek = ((14, 70), (40,), (14, 60, 106), (90, 30))[i % 4]
+        for x in xek:
+            raj(t - 31, AGYU, SAJAT, (x,), jobbra=True)
+    # 1. a rakodó
+    parancs(1, NAP, 1)
+    parancs(1, TUZ, 44)
+    parancs(1, SEB, 8)
+    raj(4, FURESZ, IVEL, (30, 30, 30, 30), 1)
+    raj(16, KALAPACS, LENG, (60, 140), 2)
+    raj(28, FURESZ, IVEL, (186, 186, 186, 186), 1)
+    raj(44, FURESZ, KOVET, (40, 170, 100), 2)
+    raj(64, KALAPACS, SZUR, (60, 150), 2)
+    # 2. az első csarnok
+    raj(76, FURESZ, LENG, (50, 90, 130, 170), 1)
+    raj(104, KALAPACS, LENG, (70, 130), 2)
+    raj(116, FURESZ, IVEL, (30, 186, 30, 186), 1)
+    raj(134, FURESZ, ZUHAN, (170, 140, 110, 80, 50), 1)
+    raj(152, KALAPACS, SZUR, (50, 110, 170), 2)
+    raj(166, FURESZ, KOVET, (170, 40, 170, 40), 2)
+    # 3. a hengersor
+    parancs(180, TUZ, 38)
+    parancs(180, SEB, 9)
+    raj(184, FURESZ, LENG, (60, 100, 140, 100), 1)
+    raj(208, KALAPACS, LENG, (60, 110, 160), 2)
+    raj(222, FURESZ, IVEL, (30, 30, 30, 30, 30), 1)
+    raj(236, KALAPACS, SZUR, (150, 70), 2)
+    raj(250, FURESZ, KOVET, (40, 170, 100, 170), 2)
+    # 4. áramszünet: az olvadt tó vörös fényében
+    parancs(272, NAP, 0)
+    parancs(274, TUZ, 34)
+    raj(278, FURESZ, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(294, KALAPACS, LENG, (50, 90, 130, 170), 1)
+    raj(312, FURESZ, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(332, KALAPACS, SZUR, (60, 110, 160), 2)
+    raj(342, FURESZ, LENG, (60, 100, 140, 80), 1)
+    raj(356, FURESZ, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(376, KALAPACS, LENG, (60, 140), 1)
+    raj(398, FURESZ, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(412, KALAPACS, SZUR, (50, 170, 110), 1)
+    # 5. a nagy olvasztó
+    parancs(428, NAP, 1)
+    parancs(430, TUZ, 30)
+    parancs(430, SEB, 10)
+    raj(434, FURESZ, LENG, (50, 90, 130, 170), 1)
+    raj(446, FURESZ, KOVET, (40, 170, 100, 40, 170), 1)
+    raj(472, KALAPACS, SZUR, (60, 100, 140), 1)
+    raj(484, FURESZ, IVEL, (30, 30, 30, 186, 186, 186), 1)
+    raj(512, KALAPACS, LENG, (60, 110, 160), 1)
+    raj(536, FURESZ, ZUHAN, (40, 60, 80, 160, 140, 120), 1)
+    raj(552, KALAPACS, SZUR, (150, 50, 100), 1)
+    # 6. a futómű
+    raj(566, FURESZ, KOVET, (170, 40, 170, 40), 1)
+    raj(582, FURESZ, IVEL, (30, 186, 30, 186, 30, 186), 1)
+    raj(600, KALAPACS, LENG, (50, 90, 130, 170), 1)
+    raj(626, FURESZ, LENG, (60, 100, 140, 100), 1)
+    raj(634, KALAPACS, SZUR, (60, 160, 110), 1)
+    # 7. megint sötét
+    parancs(650, NAP, 0)
+    parancs(652, TUZ, 26)
+    parancs(652, SEB, 11)
+    raj(656, FURESZ, ZUHAN, (170, 150, 130, 110, 90, 70), 1)
+    raj(680, KALAPACS, LENG, (60, 140, 100), 1)
+    raj(692, FURESZ, KOVET, (40, 170, 40, 170, 100), 1)
+    raj(706, FURESZ, IVEL, (186, 186, 186, 186, 186), 1)
+    raj(722, KALAPACS, SZUR, (50, 90, 130, 170), 1)
+    raj(738, FURESZ, LENG, (50, 90, 130, 170), 1)
+    raj(752, FURESZ, IVEL, (186, 30, 186, 30, 186, 30), 1)
+    # 8. a kapu előtt
+    parancs(764, NAP, 1)
+    parancs(766, TUZ, 23)
+    raj(768, KALAPACS, SZUR, (60, 110, 160), 1)
+    raj(784, FURESZ, KOVET, (170, 40, 170, 40, 100), 1)
+    raj(804, KALAPACS, LENG, (50, 150, 100), 1)
+    raj(818, FURESZ, ZUHAN, (50, 70, 90, 150, 130, 110), 1)
+    raj(836, FURESZ, IVEL, (30, 186, 30, 186, 30), 1)
+    raj(846, KALAPACS, SZUR, (100, 60, 150), 1)
+    parancs(880, VEGE, 0)
+
+
+def palya4():
+    return hullamok(negyedik, vilag4.AGYUK)

@@ -17,6 +17,8 @@ import beszed  # noqa: E402
 import foellen  # noqa: E402
 import foellen2  # noqa: E402
 import foellen3  # noqa: E402
+import foellen4  # noqa: E402
+import vilag4  # noqa: E402
 import grafika as g  # noqa: E402
 import hang  # noqa: E402
 import hud
@@ -32,7 +34,8 @@ from engine import tvc_text  # noqa: E402
 # világ, főellenség, hullámok, zenék, név
 PALYAK = [(vilag, foellen, hullam.palya1, {"zene": dal.dal(), "fonok": dal.fonok()}, "DEAD COLONY"),
           (vilag2, foellen2, hullam.palya2, {"zene": dal.furo(), "fonok": dal.fonok2()}, "CRYSTAL SHAFTS"),
-          (vilag3, foellen3, hullam.palya3, {"zene": dal.tenger(), "fonok": dal.fonok3()}, "METHANE SEA")]
+          (vilag3, foellen3, hullam.palya3, {"zene": dal.tenger(), "fonok": dal.fonok3()}, "METHANE SEA"),
+          (vilag4, foellen4, hullam.palya4, {"zene": dal.koho(), "fonok": dal.fonok4()}, "THE FOUNDRY")]
 KAPCSOLOK = [a for a in sys.argv[1:] if a.startswith("-D")]
 B = os.path.join(HERE, "build")
 os.makedirs(os.path.join(B, "build"), exist_ok=True)

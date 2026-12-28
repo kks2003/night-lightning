@@ -46,8 +46,18 @@ elo_masol:  ld a, 1
             add a, 80h + (256 - MOZGO) / 8
             add a, c
             ld d, a
+            IF RESZ == 4            ; az 5. és a 6. négyes a két prés: saját ütemük van
+            ld a, (el_db)
+            cp 5
+            ld a, (pr_a)
+            jr z, .pr
+            ld a, (el_db)
+            cp 6
+            ld a, (pr_b)
+            jr z, .pr
+            ENDIF
             ld a, (el_faz)
-            add a, a
+.pr:        add a, a
             add a, a
             add a, a
             add a, h
