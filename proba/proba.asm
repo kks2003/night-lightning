@@ -30,7 +30,7 @@ L_CSEMPE    equ 6
 L_HATTER    equ 10
 HANGERO     equ 15
 HALK        equ 6                   ; a zene a bemondás alatt
-FELHO_HANG  equ 11                  ; és a felhőben
+FELHO_HANG  equ 9                   ; és a felhőben
 ; sprite-ok: 0-5 ellenség, 6-8 lövedék, 9-13 lövés (8-13 a láncvillám is), 14 felvehető, 15 a Wisp
 N_ELL       equ 6
 N_GOL       equ 3
