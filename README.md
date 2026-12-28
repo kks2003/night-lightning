@@ -30,3 +30,14 @@ A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (
   változó hullámformája van (`dobok_sid`)
 
 GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
+
+## Görgetős próba (`proba/`)
+
+`python3 proba/build.py` → `proba/nlproba.cas` (kell: sjasmplus, numpy; TVC256k++ kártyával fut). Videó: `proba/nlproba.mp4`.
+
+- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: M** vagy a botkormány második gombja; kilépés: ESC.
+- A felhőben a Wisp elbújik és töltődik. Az Arc a három legközelebbi gépre ugrik, és bevilágítja a tájat.
+- A rajzokat a `grafika.py` állítja elő. Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
+- Mérés (`build.py -DMERES`, emulátorban): két 41 másodperces futásban nem maradt ki képkocka; a kb. 62 000 órajelből
+  átlagosan kb. 42 000, a legrosszabb képkockában kb. 25 000 marad szabadon.
+- Még nincs benne: találat a Wispen, Core-ok, fegyverszintek, pályavég. Valódi gépen még nem futott.
