@@ -43,7 +43,10 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
 - **Csempék** (`csempe.py`): a pályán közel ezerféle van, egyszerre 256 látszhat; a belépő sorokhoz kellőket a program menet közben
   másolja a kártya memóriájában.
+- **Töltés:** a pályát a kártya saját fájlfüggvényei olvassák, egyenesen a gyors RAM-ba, felirat nélkül. Ha a fájl nem a kártya
+  meghajtóján van, a rendszer szokásos kazettahívásai töltik be.
+- A program maga állítja a képmegszakítást a kép utolsó sorára, mert a kártya regisztereit csak a képen kívül szabad átírni.
 - A felhőben a zene lehalkul és elhallgat a dob; a felhőből kiérve visszatér.
 - Mérés (`build.py -DMERES`, emulátorban): több 42 másodperces futásban nem maradt ki képkocka; a kb. 62 000 órajelből átlagosan
-  kb. 39 000, a legrosszabb képkockában kb. 17 000 marad szabadon.
+  kb. 39 000, a legrosszabb képkockában kb. 16 000 marad szabadon.
 - Még nincs benne: találat a Wispen, Core-ok, fegyverszintek, pályavég. Valódi gépen még nem futott.

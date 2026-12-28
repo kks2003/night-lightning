@@ -136,6 +136,14 @@ start:      push ix
             call hg_zene
             ld hl, kezdo
             call regs
+            IFDEF ROSSZ_IT          ; próba: mintha egy előző program a 167. képsorra tette volna a megszakítást
+            ld hl, crtc_rossz
+            call crtc
+            ENDIF
+            IFNDEF REGI_IT
+            ld hl, crtc_it          ; a megszakítás a kép utolsó sorában jöjjön, bármit hagyott is ott más
+            call crtc
+            ENDIF
             ld a, 0C3h
             ld (0038h), a
             ld hl, irq
@@ -146,7 +154,139 @@ start:      push ix
             jp kor
 
 ; ---- a pályafájl: 16 bájt fej, aztán 2 KB-os darabok a tolt_lapok szerinti lapokra. -> NZ: hiba ------
-tolt:       ld de, fajlnev
+;      Ha a fájl a kártya meghajtóján van, a kártya saját függvényei töltik, egyenesen a gyors RAM-ba:
+;      felirat nélkül. Különben (más fájlkezelőnél) a rendszer kazettahívásai.
+FV_NYIT     equ 81h
+FV_ZAR      equ 82h
+FV_OLVAS    equ 89h                 ; olvasás a gyors RAM-ba
+FV_PAR      equ 8000h               ; a 4. lap: a függvények paraméterei
+FV_FEJ      equ 100h                ; itt a 4. lapon: a fájl feje
+tolt:       di                      ; a rendszer megszakítása átlapozná a memóriát
+            ld a, 0B0h
+            out (2), a
+            ld a, 4
+            call lap
+            ld a, (gfx)
+            ld c, a
+            ld a, 0C1h              ; a paraméterek a 8000h-n látszó lap elején
+            out (c), a
+            inc c
+            xor a
+            out (c), a
+            ld a, 1                 ; olvasásra
+            ld (FV_PAR), a
+            ld hl, fajlnev
+            ld de, FV_PAR + 2
+            ld bc, 9
+            ldir
+            ld a, FV_NYIT
+            call fv
+            jr nz, .nincs
+            ld hl, 16               ; a fej
+            ld de, FV_FEJ
+            ld a, 1                 ; a 4. lap: 10000h
+            call olvas
+            jr nz, .zar
+            ld hl, fej
+            ld de, FV_PAR + FV_FEJ
+            ld b, 16
+.fej:       ld a, (de)
+            cp (hl)
+            jr nz, .zar
+            inc hl
+            inc de
+            djnz .fej
+            ld hl, tolt_lapok
+.l:         ld a, (hl)
+            or a
+            jr z, .zar              ; kész (Z)
+            inc hl
+            ld b, (hl)              ; ennyi 2 KB
+            inc hl
+            push hl
+            ld h, a                 ; a cél = lap * 4000h
+            ld l, 0
+            srl h
+            rr l
+            srl h
+            rr l
+            ld d, l
+            ld e, 0
+            ld a, h
+            ld c, a
+            ld a, b                 ; a hossz = B * 800h (legfeljebb 62 KB)
+            add a, a
+            add a, a
+            add a, a
+            ld h, a
+            ld l, 0
+            ld a, c
+            call olvas
+            pop hl
+            jr z, .l
+.zar:       push af
+            ld a, FV_ZAR
+            call fv
+            pop af
+.vissza:    push af
+            ld a, (P_SAVE)
+            out (2), a
+            pop af
+            ei
+            ret
+.nincs:     ld a, (P_SAVE)
+            out (2), a
+            ei
+            jp tolt_os
+fej:        db "NIGHT LIGHTNING1"
+; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
+olvas:      ld (FV_PAR + 4), hl
+            ld (FV_PAR + 7), de
+            ld (FV_PAR + 9), a
+            xor a
+            ld (FV_PAR + 6), a
+            push hl
+            ld a, FV_OLVAS
+            call fv
+            pop de
+            ret nz
+            ld hl, (FV_PAR + 4)     ; ennyi jött meg
+            or a
+            sbc hl, de
+            ret
+; A = függvény -> Z: jó. A kártya másik magja futtatja: addig semmihez nem szabad nyúlni, amíg a C0h nem 255
+fv:         ld b, a
+            ld a, (gfx)
+            ld c, a
+            ld a, 0C0h
+            out (c), a
+            inc c
+            out (c), b
+            dec c
+            ld e, 8                 ; időkorlát: kb. 10 s
+            ld hl, 0
+.v:         ld a, 0C0h              ; olvasás előtt mindig újra ki kell választani
+            out (c), a
+            inc c
+            in a, (c)
+            dec c
+            inc a
+            jr z, .kesz
+            dec hl
+            ld a, h
+            or l
+            jr nz, .v
+            dec e
+            jr nz, .v
+            inc a                   ; lejárt: NZ
+            ret
+.kesz:      ld a, 0C2h
+            out (c), a
+            inc c
+            in a, (c)
+            or a
+            ret
+tolt_os:    ld de, fajlnev
             rst 30h
             db 0D3h                 ; megnyitás olvasásra
             or a
@@ -290,6 +430,20 @@ lap:        ld b, a
             ret z
             ei
             ret
+; HL = CRTC regiszter, érték párok, 0FFh: vége
+crtc:       ld a, (hl)
+            inc hl
+            cp 0FFh
+            ret z
+            out (70h), a
+            ld a, (hl)
+            inc hl
+            out (71h), a
+            jr crtc
+crtc_it:    db 10, 3, 11, 3, 14, 0Eh, 15, 0FFh, 0FFh
+            IFDEF ROSSZ_IT
+crtc_rossz: db 10, 3, 11, 3, 14, 0Ah, 15, 7Fh, 0FFh
+            ENDIF
 ; HL = regiszter, érték párok, 0FFh: vége
 regs:       ld a, (gfx)
             ld c, a
