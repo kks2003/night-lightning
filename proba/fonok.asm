@@ -15,18 +15,15 @@ fo_gorget:  ld a, 80h
             cp 6
             ret nc
             ld a, (fo_x)
-            add a, 7
+            ld c, a
             rrca
             rrca
             rrca
             and 1Fh
             ld e, a                 ; E = oszlop
-            add a, a
-            add a, a
-            add a, a
-            ld hl, fo_x
-            sub (hl)
-            ld (r_sx), a            ; balra ennyi képpont
+            ld a, c
+            and 7
+            ld (r_sx), a            ; ennyi képponttal jobbra (a leírás balra-t mond, de a kártya programja jobbra tol)
             ld a, (fo_y)
             ld c, a
             and 7

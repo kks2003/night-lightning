@@ -15,10 +15,15 @@ Dob, effekt: (hang, hangerő, képkockák) hármasok, a hang "C4" vagy zajnál "
 import re
 
 FELSO = 90                                  # a legmagasabb hang (1 = C1)
+KULON = []                                  # a hangsoron kívüli magasságok (Hz): a kottában f602
 ALAP = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
 
 
 def hang(s):
+    if s[0] == "f":
+        if int(s[1:]) not in KULON:
+            KULON.append(int(s[1:]))
+        return FELSO + 1 + KULON.index(int(s[1:]))
     m = re.fullmatch(r"([A-G])([#b]?)(\d)", s)
     if not m:
         raise ValueError("nem hang: " + s)
@@ -35,8 +40,7 @@ def tablak():
         while f < lo:
             f *= 2
         return f
-    for n in range(1, FELSO + 1):
-        f = 440 * 2 ** ((n + 23 - 69) / 12)
+    for f in [440 * 2 ** ((n + 23 - 69) / 12) for n in range(1, FELSO + 1)] + KULON:
         out["int"].append(round(4096 - 195312.5 / oktav(f, 48)))
         out["sn"].append(round(3579545 / 32 / oktav(f, 110)))
         out["gc"].append(round(3125000 / 32 / oktav(f, 96)))
@@ -113,7 +117,12 @@ def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None, dobok_sid=()):
     sor.append("hang_arp: dw " + ", ".join("ha_%d" % i if a else "0" for i, a in enumerate(arp)))
     sor += ["ha_%d: db %d, %s" % (i, len(a), ", ".join(str(x & 255) for x in a)) for i, a in enumerate(arp) if a]
     assert len(hangszerek) <= 64
+    megvan = {}                                 # az egyforma burkolókból egy elég
     for i, (b, *_) in enumerate(hangszerek):
+        if tuple(b) in megvan:
+            sor.append("hb_%d equ hb_%d" % (i, megvan[tuple(b)]))
+            continue
+        megvan[tuple(b)] = i
         sor.append("hb_%d: db %d, %s" % (i, len(b) - 1, ", ".join(map(str, b))))
     sor.append("hang_sid:")
     sor += ["            db " + ", ".join(map(str, s)) for _, s, *_ in hangszerek]

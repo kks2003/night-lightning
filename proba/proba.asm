@@ -2302,7 +2302,12 @@ tuz:        ld bc, N_LOV * 256       ; B = ennyi lövés lehet; amíg elszállt 
 .kesz:      inc hl
             djnz .l
             ld a, (t_hang)
-            jp hg_effekt
+            ld e, a
+            ld a, (fo)
+            dec a
+            ld a, e
+            jp nz, hg_effekt        ; (a riadó alatt a lövés nem vágja el a szirénát)
+            ret
 ; a vízszintesen legközelebbi élő gép sorszáma -> cel_k; HL, B marad
 celpont:    push hl
             push bc

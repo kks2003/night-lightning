@@ -12,13 +12,25 @@ OPL = [(0x21, 0x1A, 0xF3, 0x25, 0, 0x21, 0xF2, 0x26, 0, 0x08), (0x21, 0x20, 0xF5
 LEAD = [11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6]
 BASSZUS = [15, 15, 14, 13, 12, 11, 9, 7]
 # burkoló, SID (vezérlő, AD, SR, impulzusszélesség, 0), OPL
+hang.hang("f602")                       # az ir() előtt legyen meg
+SZIR_B = [15] * 40 + [14] * 6 + [11] * 4 + [8] * 6 + [4] * 4 + [2] * 2 + [0]
+
+
+def siklas(hangok):
+    """két képkockánként a következő hang, az A4-hez képest, a hang újraindítása nélkül"""
+    return tuple(hang.hang(h) - hang.hang("A4") for h in hangok.split())
+
+
 HANGSZEREK = [
     (LEAD, (0x41, 0x1A, 0x88, 7, 0), OPL[0]),                       # 0 dallam: telt, lágyabb négyszög
     ([8, 7, 6, 5, 4], (0x11, 0x08, 0x88, 0, 0), OPL[1]),            # 1 második dallam: háromszög
     (BASSZUS, (0x21, 0x08, 0xA3, 0, 0), OPL[2]),                    # 2 basszus: fűrész
     (BASSZUS, (0x41, 0x08, 0xA3, 6, 0), OPL[2]),                    # 3 a basszus párja: négyszög, a dob nem vágja el
     ([9, 9, 8, 7, 6, 5, 4, 3], (0x41, 0x07, 0x54, 4, 0), OPL[1]),   # 4 a címzene törtakkordja: pengő, keskeny négyszög
-    ([12, 12, 12, 11, 11, 11, 10, 10, 9], (0x41, 0x18, 0xB8, 5, 0), OPL[0]),   # 5 a riadó szirénája
+    # 5-7 a riadó szirénája: két, 40 Hz-re egymás mellett sikló háromszög (ettől berreg) és egy álló 602 Hz-es hang
+    (SZIR_B, (0x11, 0x20, 0xF4, 0, 1), OPL[0], siklas("G#4 E5 F5 G#5 " + "f921 " * 16 + "G#5 F5 A4 G#4 G#4 G#4 A4 A4 A4 A4 A4 A4")),
+    (SZIR_B, (0x11, 0x20, 0xF4, 0, 1), OPL[0], siklas("F#4 D5 E5 G5 " + "A5 " * 16 + "G5 E5 G#4 F#4 F#4 F#4 G4 G4 G4 G4 G4 G4")),
+    ([9] * 40 + [8] * 10 + [7] * 8 + [4] * 4 + [2] * 3 + [0], (0x41, 0x30, 0x94, 2, 1), OPL[0]),
 ]
 DOBOK = [
     [("G3", 15, 1), ("C3", 13, 1), ("F2", 10, 1)],                  # 0 lábdob
@@ -218,9 +230,8 @@ def fonok():
 
 
 def riado():
-    """A riadó szirénája kottából: 2 másodperces kör, lépésenként 2 képkocka. Felugrik, egy álló D fölött az A és az A#
-    súrlódva kitart, aztán visszaesik."""
-    m = {"a": "@5 G4/2 E5/2 A5/16 F5/2 A4/6 -/22", "b": "@5 D5/32 -/18", "c": "@5 A4/2 F5/2 A#5/16 E5/2 G4/6 -/22", "z": "-/50"}
+    """A riadó szirénája kottából: 2 másodperces kör, lépésenként 2 képkocka; a siklás a hangszerekben van."""
+    m = {"a": "@5 A4/32 -/18", "b": "@6 A4/32 -/18", "c": "@7 f602/34 -/16", "z": "-/50"}
     return hang.Dal(128, m, ("a", "b", "c", "z"))
 
 
