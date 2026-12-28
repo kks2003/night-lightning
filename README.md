@@ -15,8 +15,9 @@ Saját szerzemény. Hangminta a vSID-en: [`dead_colony.mp3`](zene/dead_colony.mp
 | ESC | kilépés |
 
 d-moll, 50 Hz-en 187,5 negyed/perc (egy nyolcad 8 képkocka). Bevezető 5 másodperc, utána 36 másodperces
-hurok: A, A2, B és egy félhangokkal emelkedő átvezető. Szólamok: dallam; második dallam és arpeggio (innen
-vesznek el az effektek); basszus a dobbal közösen.
+hurok: A, A2, B és egy félhangokkal emelkedő átvezető. Szólamok: dallam; második dallam, a hosszú
+hangok alatt a basszus párja (innen vesznek el az effektek); basszus a dobbal közösen. A basszus párja miatt a dob
+nem vágja el a lüktetést.
 
 A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (kell: sjasmplus). A lejátszó a
 [`lib/hang.inc`](lib/hang.inc). Az Ep128web magjával, vSID-del kipróbálva; valódi gépen még nem futott.

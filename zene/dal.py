@@ -9,20 +9,18 @@ import hang
 TEMPO = 64
 OPL = [(0x21, 0x1A, 0xF3, 0x25, 0, 0x21, 0xF2, 0x26, 0, 0x08), (0x21, 0x20, 0xF5, 0x57, 0, 0x22, 0xF5, 0x57, 0, 0x04),
        (0x21, 0x14, 0xF4, 0x47, 0, 0x21, 0xF4, 0x47, 0, 0x0A)]
-LEAD = [13, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8, 8, 7]
-HALK = [9, 8, 7, 6, 5, 4, 4, 3]
-# burkoló, SID (vezérlő, AD, SR, impulzusszélesség, 0), OPL, arpeggio
+LEAD = [11, 11, 10, 10, 9, 9, 8, 8, 7, 7, 6]
+BASSZUS = [15, 15, 14, 13, 12, 11, 9, 7]
+# burkoló, SID (vezérlő, AD, SR, impulzusszélesség, 0), OPL
 HANGSZEREK = [
-    (LEAD, (0x41, 0x09, 0xA9, 5, 0), OPL[0]),                       # 0 dallam: négyszög
-    ([10, 9, 8, 7, 6, 5], (0x41, 0x08, 0x78, 3, 0), OPL[1]),        # 1 második dallam: vékony négyszög
-    ([14, 13, 11, 9, 7, 5, 3, 2], (0x21, 0x07, 0x42, 0, 0), OPL[2]),  # 2 basszus: fűrész
-    (HALK, (0x41, 0x07, 0x46, 2, 0), OPL[1], (0, 3, 7, 12)),        # 3 moll arpeggio
-    (HALK, (0x41, 0x07, 0x46, 2, 0), OPL[1], (0, 4, 7, 12)),        # 4 dúr arpeggio
-    (HALK, (0x41, 0x07, 0x46, 2, 0), OPL[1], (0, 3, 6, 9)),         # 5 szűkített arpeggio
+    (LEAD, (0x41, 0x1A, 0x88, 7, 0), OPL[0]),                       # 0 dallam: telt, lágyabb négyszög
+    ([8, 7, 6, 5, 4], (0x11, 0x08, 0x88, 0, 0), OPL[1]),            # 1 második dallam: háromszög
+    (BASSZUS, (0x21, 0x08, 0xA3, 0, 0), OPL[2]),                    # 2 basszus: fűrész
+    (BASSZUS, (0x41, 0x08, 0xA3, 6, 0), OPL[2]),                    # 3 a basszus párja: négyszög, a dob nem vágja el
 ]
 DOBOK = [
     [("G3", 15, 1), ("C3", 13, 1), ("F2", 10, 1)],                  # 0 lábdob
-    [("z66", 14, 1), ("z60", 11, 2), ("z62", 6, 2)],                # 1 pergő
+    [("z62", 13, 1), ("z56", 9, 2)],                # 1 pergő
     [("z78", 7, 1)],                                                # 2 cin
 ]
 EFFEKTEK = {
@@ -70,19 +68,27 @@ def basszus(akkordok, vege=True):
         k, q = FOK[f][1:]
         fut = i % 4 == 3 and vege
         ki += [g, g, g, g + 12] + ([g, g + k, g + q, g + 12] if fut else [g, g, g + q, g])
-    return "@2 " + " ".join(nev(x) + "/2" for x in ki)
+    return ki
+
+
+def nyolcadok(hangok, hangszer):
+    return "@%d " % hangszer + " ".join(nev(x) + "/2" for x in hangok)
+
+
+def le(dallam):
+    """egy oktávval lejjebb"""
+    return re.sub(r"([A-G][#b]?)(\d)/", lambda m: "%s%d/" % (m[1], int(m[2]) - 1), dallam)
 
 
 def kiseret(dallam, akkordok):
-    """hosszú hang alatt arpeggio, a mozgó hangok alatt a legközelebbi akkordhang"""
-    ak, ki, t, volt = akkordok.split(), [], 0, None
+    """hosszú hang alatt a basszus párja lüktet, a mozgó hangok alatt a legközelebbi akkordhang szól"""
+    ak, bas, ki, t, volt = akkordok.split(), basszus(akkordok), [], 0, None
     for x in dallam.split():
         h, d = x.split("/")
         d = int(d)
         g, f = akkord(ak[t // 16])
-        if d >= 8 or h == "-":
-            hsz, ki_h = {"m": 3, "": 4, "o": 5}[f], nev(g + 12)
-            r = ["%s/2" % ki_h] * (d // 2)
+        if d >= 6 or h == "-":
+            hsz, r = 3, [nev(b) + "/2" for b in bas[t // 2:(t + d) // 2]]
         else:
             n = hang.hang(h) - 1
             hsz, r = 1, ["%s/%d" % (nev(max(m for m in range(n - 12, n - 2) if (m - g) % 12 in FOK[f])), d)]
@@ -95,20 +101,14 @@ def kiseret(dallam, akkordok):
     return " ".join(ki)
 
 
-def arp(akkordok, minta):
-    ki = []
-    for a in akkordok.split():
-        g, f = akkord(a)
-        ki.append("@%d " % {"m": 3, "": 4, "o": 5}[f] + " ".join(("-/2" if c == "." else nev(g + 12) + "/2") for c in minta))
-    return " ".join(ki)
-
-
 def dal():
-    m = {"a1": "@0 " + A1, "a2": "@0 " + A2, "b": "@0 " + B, "c": "@0 " + C, "csend": "-/64",
-         "ki": arp(AK["i"], "x.xx.xx."), "ka1": kiseret(A1, AK["a1"]), "ka2": kiseret(A2, AK["a2"]),
-         "kb": kiseret(B, AK["b"]), "kc": arp(AK["c"], "xxxxxxxx"),
-         "bi": basszus(AK["i"]), "ba1": basszus(AK["a1"]), "ba2": basszus(AK["a2"]), "bb": basszus(AK["b"]),
-         "bc": basszus(AK["c"], False),
+    a1, a2, b, c = map(le, (A1, A2, B, C))
+    bas = {k: basszus(v, k != "c") for k, v in AK.items()}
+    m = {"a1": "@0 " + a1, "a2": "@0 " + a2, "b": "@0 " + b, "c": "@0 " + c, "csend": "-/64",
+         "ki": nyolcadok(bas["i"], 3), "ka1": kiseret(a1, AK["a1"]), "ka2": kiseret(a2, AK["a2"]),
+         "kb": kiseret(b, AK["b"]), "kc": nyolcadok(bas["c"], 3),
+         "bi": nyolcadok(bas["i"], 2), "ba1": nyolcadok(bas["a1"], 2), "ba2": nyolcadok(bas["a2"], 2),
+         "bb": nyolcadok(bas["b"], 2), "bc": nyolcadok(bas["c"], 2),
          # lábdob 1. és 3. negyed előtt is; pergő 2, 4; cin a közökben
          "d": "0/2 2/2 1/2 0/2 2/2 0/2 1/2 2/2", "dt": "0/2 2/2 1/2 0/2 0/2 1/2 1/1 1/1 1/1 1/1",
          "di": "0/4 2/2 0/2 0/4 2/2 2/2", "dc": "0/2 1/2 0/2 1/2 0/2 1/2 0/2 1/2", "dv": "1/1 1/1 1/1 1/1 1/2 1/2 0/2 1/2 -/4"}
