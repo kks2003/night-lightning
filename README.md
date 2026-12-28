@@ -1,7 +1,7 @@
 # Night Lightning
 
 Készülő, saját sci-fi lövöldözős játék TVC-re, TVC256k++ kártyával: a Wisp nevű hajó ionviharban, éjszaka
-repül a Hollow Moon elnémult bányakolóniája fölött. Egyelőre a zenei vázlat van kész.
+repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főellenség, befejezés, ranglista. A játék a [`proba`](proba/) könyvtárban van.
 
 ## Zene: Dead Colony (első pálya, vázlat)
 
@@ -33,11 +33,12 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl).
+Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
+[`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), és a befejezés: [`nlending.lvl`](proba/nlending.lvl). A ranglistát a program maga írja ide: `NLSCORES.DAT`.
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is); kilépés: ESC.
-- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja (ami még nincs, helyette a legutolsót).
+- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
   főellenség; HARD: kevés bónusz, gyors és sűrű tűz, erősen követő gépek, a szétrepült Core-ból egy marad és hamar eltűnik, dupla pont. Minden szám egy
@@ -54,8 +55,18 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - **A harmadik pálya (Methane Sea)** (`vilag3.py`, `elo.asm`): sötétkék metántenger hullámzó csempékkel (8 fázis, képkockánként 128 bájt a
   gyors RAM 5. lapjáról), tankhajókkal, jégtáblákkal, kikötőkkel. A búvárgépek a víz alatt jönnek: ott csak az Arc éri őket, aztán
   fölbukkannak és lőnek. A főellenség **THE LEVIATHAN** (`foellen3.py`): csukott maggal alámerül, a Wisp fölé úszik, és szórva bukkan föl.
+- **A negyedik pálya (The Foundry)** (`vilag4.py`, `pres.asm`): kohók, öntősorok, izzó acél. Az utat ütemre csapódó présfejek zárják el; a
+  futószalagokon lövegek vándorolnak. A főellenség **THE HAMMERWORKS** (`foellen4.py`, `kalapacs.asm`): a kép teljes szélességében három kalapács, egyenként
+  kell kilőni őket.
+- **Az ötödik pálya (The Core)** (`vilag5.py`, `sziv.asm`): az építők obszidián és arany csarnokai a plazmamag körül. Villámkapuk zárnak és nyílnak; az Arc négy
+  másodpercre kioltja őket. Az őrszemek eltűnnek, és máshol bukkannak elő. A főellenség **THE HEART OF THE STORM** (`foellen5.py`): három őrszem kering
+  körülötte, a gömb csak akkor nyílik ki, ha mind elpusztult; közben villámoszloppal csap le.
+- **Befejezés** (`vegso.py`, `vegso.asm`): menekülés az aknában, a távolodó hold, az utolsó villám, a kolónia fényei, felúszó szöveg. A képek teljes
+  képernyősek, a kártya a lassú memóriából másolja őket. EASY-n más a szöveg, HARD-on van benne egy mondattal több.
+- **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
+  meghajtójára kerül (`NLSCORES.DAT`). A címképről 20 másodperc tétlenség után is megjelenik. A programja a lassú memóriában vár (480000h).
 - **Több pálya:** LEVEL CLEAR után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
-  kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A fájlban benne van a
+  kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A befejezés fájlja is ilyen. A fájlban benne van a
   pálya saját kódja és adata is (zene, hullámok, főellenség, kristályok): ez a program végén, az `OVL` címtől cserélődik (`-DRESZ=n`).
 - **Csempék** (`csempe.py`): a pályán kb. 2500-féle van, egyszerre 250 látszhat; a belépő sorokhoz kellőket a program menet közben
   másolja a kártya memóriájában. Ahol egyszerre túl sok kellene, ott a hasonlókat vonja össze a fordító, először a sziklán.
@@ -97,4 +108,3 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   kártya 14-15. lapjáról folyamatosan töltődik. A vSID közben a sziréna kottáját játssza (`dal.riado`), utána indul a
   főellenség rövid, körbejáró zenéje (`dal.fonok`). A minta (`zene/beszed.bin`) egy kapott felvételből készült; nyilvános
   kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
-- Még nincs benne: a 3-5. pálya.
