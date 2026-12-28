@@ -54,7 +54,7 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - **Töltés:** a pályát a kártya saját fájlfüggvényei olvassák, egyenesen a gyors RAM-ba, felirat nélkül. Ha a fájl nem a kártya
   meghajtóján van, a rendszer szokásos kazettahívásai töltik be.
 - A program maga állítja a képmegszakítást a kép utolsó sorára, mert a kártya regisztereit csak a képen kívül szabad átírni.
-- A felhőben a zene lehalkul és elhallgat a dob; a felhőből kiérve visszatér.
+- A felhőben a zene kissé lehalkul, a felhőből kiérve visszatér.
 - **Fegyverek**, négy-négy szint: Pulse (egyenes sugár), Scatter (2-5 lövés legyezőben), Seeker (1-3 célkövető rakéta). A Core azonnal
   egy szintet ad, a negyediken az Arcot tölti fel; a színes kapszula fegyvert vált, a szint marad. Minden nyolcadik kilőtt gép hagy
   valamit, felváltva Core-t és kapszulát.

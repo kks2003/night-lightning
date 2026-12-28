@@ -29,7 +29,8 @@ L_PALYA     equ 13
 L_CSEMPE    equ 6
 L_HATTER    equ 10
 HANGERO     equ 15
-HALK        equ 6                   ; a zene a felhőben
+HALK        equ 6                   ; a zene a bemondás alatt
+FELHO_HANG  equ 11                  ; és a felhőben
 ; sprite-ok: 0-5 ellenség, 6-8 lövedék, 9-13 lövés (8-13 a láncvillám is), 14 felvehető, 15 a Wisp
 N_ELL       equ 6
 N_GOL       equ 3
@@ -754,9 +755,8 @@ ujra:       ld hl, indul
             call fekete             ; amíg a kártya képe még takarja
             ld hl, zaro
             call regs
-            ld a, 0Fh               ; (felhőben is érhette a vége)
-            ld (hg_reteg), a
-            ld (bejott), a          ; (nem 0)
+            ld a, 1
+            ld (bejott), a
             ld hl, valt_m
             ld de, valt
             ld bc, valt_v - valt
@@ -1423,8 +1423,6 @@ hajo_vege:  ld hl, ido
 zaro_zene:  push hl
             ld a, HANGERO
             ld (cel_hang), a
-            ld a, 0Fh
-            ld (hg_reteg), a
             pop hl
             jp hg_zene
 
@@ -1812,7 +1810,7 @@ felho_e:    ld a, (fo)              ; a főellenségnél már nincs felhő
 .nem:       or 1
             ret
 
-; a felhőben a Wisp a felhő mögé kerül, töltődik, és a zene lehalkul
+; a felhőben a Wisp a felhő mögé kerül, töltődik, és a zene kissé lehalkul
 felhoben:   ld a, (allapot)
             or a
             ret nz
@@ -1830,15 +1828,13 @@ felhoben:   ld a, (allapot)
             ld (hl), a
             jr z, .maradt
             or a
-            ld bc, 0F00h + HANGERO
+            ld c, HANGERO
             jr nz, .r
             ld a, EFF_FELHO
             call hg_effekt
-            ld bc, 0700h + HALK     ; minden szól, csak halkan, és dob nélkül
+            ld c, FELHO_HANG
 .r:         ld a, c
             ld (cel_hang), a
-            ld a, b
-            ld (hg_reteg), a
 .maradt:    ld a, (bent)
             or a
             ret nz
