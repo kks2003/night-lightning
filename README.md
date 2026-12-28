@@ -75,6 +75,7 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   végén üres sorok görögnek be, közben a kártya a lassú memóriából áthozza a második sprite-készletet és a gép két
   csempekészletét (rendes és fehéren villanó). A mozgás a két térkép váltásából és a kártya finom eltolásából áll össze.
   Előbb a két ágyút érdemes kilőni (Core esik belőlük), a szem csak nyitva sebezhető. A páncél elnyeli a lövést.
-- **WARNING! bemondása** (`zene/beszed.py`, `beszed.asm`): a TVC saját hangjának 16 fokozatú hangereje játssza le a 4 bites
+- **ATTENTION! bemondása** a WARNING felirat alatt (`zene/beszed.py`, `beszed.asm`): a TVC saját hangjának 16 fokozatú hangereje játssza le a 4 bites
   mintát, 3906 Hz-cel, a hangáramkör megszakításával; a vSID közben zenél tovább.
+  A hang (`zene/attention.bin`) egy kapott felvételből készült; nyilvános kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
 - Még nincs benne: a további pályák.

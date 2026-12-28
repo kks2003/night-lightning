@@ -1,5 +1,5 @@
 ; ============================================================================
-; beszed.asm - WARNING! bemondása a TVC saját hangjának 16 fokozatú hangerejével; a vSID közben zenél tovább
+; beszed.asm - ATTENTION! bemondása a TVC saját hangjának 16 fokozatú hangerejével; a vSID közben zenél tovább
 ; A hangáramkör 800 órajelenként kér megszakítást (3906 Hz). Egy bitet foglal a képmegszakítással, ezért számolni kell:
 ; az időzítőt minden képnél újraindítjuk, így mindig 78 minta után jön a kép, két mintától messze.
 ; A minta (4 bites, a felső fél az első) a verem fölötti szabad helyre töltődik, mielőtt a főellenség oda rakná a képét.
@@ -43,8 +43,6 @@ bem_tolt:   ld hl, bem_db
 bem_kerj:   push af
             ld a, 1
             ld (bem_ker), a
-            ld a, HALK              ; alatta halkabb a zene
-            ld (cel_hang), a
             pop af
             ret
 

@@ -1,7 +1,10 @@
-"""A WARNING bemondása: saját formáns-szintézis a TVC 16 fokozatú hangerő-regiszterére.
+"""A bemondás a főellenség előtt. A játékban az attention.bin szól: egy riasztóhang-felvétel "Attention!" szava, a sziréna
+kivonásával, lassítva, az itteni szintek() átalakításával. A WARNING tartalék: saját formáns-szintézis a TVC 16 fokozatú hangerő-regiszterére.
 
 A lejátszó 800 órajelenként ír (3906 Hz), a képmegszakításban is ad egy mintát, és ott az időzítőt újraindítja:
 egy képkocka 79 mintája a 0., 400., 1200., 2000. ... órajelre esik. A minták eleve ezekre az időkre készülnek."""
+import os
+
 import numpy as np
 
 FS = 31250                             # a szintézis finom rácsa
@@ -55,6 +58,11 @@ def szintek(jel, agc=.25, felso=180, gyur=1.1, kiemel=0.):
 
 
 def bajtok():
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "attention.bin"), "rb") as f:
+        return f.read()
+
+
+def warning():
     s, _ = szintek(szintezis())
     s = s[:len(s) // 158 * 158]                                    # páros számú képkocka
     s[-60:] = np.minimum(s[-60:], np.linspace(8, 0, 60).astype(int))
@@ -64,7 +72,7 @@ def bajtok():
 if __name__ == "__main__":
     import sys
     import wave
-    b = bajtok()
+    b = warning()
     s = np.array([x for c in b for x in (c >> 4, c & 15)])
     print(len(b), "bájt")
     ido = np.concatenate([k * KEP + np.r_[0, 400 + 800 * np.arange(78)] for k in range(len(s) // 79)])

@@ -200,7 +200,7 @@ fonok:      ld a, (fo)
 ; 1: kifut a táj; 8 képkocka alatt megjön a második sprite-készlet, aztán WARNING
 .figy:      ld a, (allapot)
             cp 2
-            jr nc, .sor
+            jp nc, .sor
             ld a, (bem_db)          ; elsőnek a bemondás mintája
             cp BEM_KB2 + 1
             jr nc, .kesz
@@ -220,14 +220,19 @@ fonok:      ld a, (fo)
             ld a, 8
 .szir:      inc a                   ; 8-tól körbe, 64 képkockánként sziréna
             ld (fo_t), a
-            and 3Fh
-            cp 20h
-            ld a, EFF_SZIREN
-            call z, hg_effekt
-            ld a, (fo_t)            ; WARNING! WARNING!
-            cp 58
+            cp 16
+            jr z, .szi
+            cp 100
+            jr nz, .nsz
+.szi:       ld a, EFF_SZIREN
+            call hg_effekt
+            ld a, HALK - 2          ; a bemondás alatt halkabb a zene
+            ld (cel_hang), a
+.nsz:
+            ld a, (fo_t)            ; ATTENTION! ATTENTION!
+            cp 50
             call z, bem_kerj
-            cp 154
+            cp 134
             call z, bem_kerj
             cp 0C8h
             jr c, .fr
