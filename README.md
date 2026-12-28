@@ -61,6 +61,8 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   szétrepül: 8 másodpercig pattognak a képen, az új hajó összeszedheti őket. Három hajó van, minden 20 000. pontnál jön egy (háromig).
   A gyűrűk és a lövegek lőnek, a pálya második felében a szilánkok is, de a felhőben rejtőző hajóra senki; az Arc a lövedékeket is
   elsöpri. A lövedékek szakaszonként gyorsulnak.
+- **Indulás:** a program semmit sem ír ki BASIC-ből; fekete képen LOADING... látszik, aztán a címkép is. A játék végén (tűzre, vagy 20 mp után
+  magától) a címképernyő jön vissza. Ennek saját zenéje van (`zene/dal.py`: intro), 28 ütem ismétlődik.
 - **Címképernyő** (`title.png`): 256 x 240-es, 16 színű kártyakép átlátszó háttérrel, a programban ZX7-tel tömörítve. Már a töltés
   alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.
 - **Műszerfal** (`hud.py`): a TVC saját 16 színű képén van. A logó, a SCORE és az ARC felirat a háttérképek része (a pályafájlban), a számok,

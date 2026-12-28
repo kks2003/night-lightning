@@ -100,11 +100,15 @@ if not os.path.exists(os.path.join(B, "title.raw")) or open(os.path.join(B, "tit
         f.write(zx7.compress(adat_c))
     with open(os.path.join(B, "title.raw"), "wb") as f:
         f.write(adat_c)
+with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a PRESS FIRE helyén; itt a háttere fekete
+    k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
+    k[k == 8] = 0
+    f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("hullam.inc", "            align 256\nszinusz:\n" + szin + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in hullam.hullamok()))
 sor = ["KEZDO_SOR equ %d" % ((vilag.SOR - 32) % 256), "SZAKASZOK equ %d" % len(szakaszok), "tolt_lapok: db " + ", ".join(map(str, tabla + [0]))]
 ki("hud.inc", "\n".join(sor) + "\n" + hud.adatok())
-hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal(), "vege": dal.vege(), "gyoz": dal.gyozelem()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
+hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal(), "vege": dal.vege(), "gyoz": dal.gyozelem(), "intro": dal.intro()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
         dobok_sid=dal.DOBOK_SID)
 ki("title.bin", tvc_text("Night Lightning")[:32].ljust(32))
 cas = os.path.join(B if KAPCSOLOK else HERE, "night.cas")

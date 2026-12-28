@@ -12,6 +12,7 @@
 ; Egyszerre 256-féle csempe látszhat; a belépő sorokhoz kellőket menet közben másolja be.
 ; A kártya grafikus regisztereit a megszakítás írja, a kép alján.
 ; ============================================================================
+            DEFINE CIM_NELKUL
             include "cas.inc"
 P_SAVE      equ 0003h
 F_EJ        equ 8                   ; csempekészletek kezdete / 2 KB
@@ -53,6 +54,7 @@ HAJOK       equ 3
 VEDETT      equ 120                 ; az új hajó ennyi képkockáig sérthetetlen
 TOLTES_MAX  equ 96
 TOLTES_KELL equ 28
+VEGE_IDO    equ 1024                ; 20 mp, a záró zene 17
 
 start:      push ix
             push iy
@@ -77,7 +79,7 @@ start:      push ix
             ld (gfx), a
             ld a, CARD_SID
             ld (card_type), a
-            call cim_ki             ; a címkép már a töltés alatt látszik
+            call cim_ki             ; LOADING, aztán a címkép is, már a töltés alatt
             call tolt
             jp nz, tolt_hiba
             di
@@ -206,6 +208,19 @@ it_be:
 
 ; ---- címképernyő: 256 x 240-es, 16 színű kép a 6-7. lapon (oda induláskor a pálya kerül) -----------------------
 cim_ki:     di
+            call fekete
+            ld a, 2                 ; amíg a címkép kibomlik: fekete kép, rajta csak a LOADING, a 2-3. lapon
+            call lap
+            ld a, 3
+            call lap3
+            ld hl, 8000h
+            ld de, 8001h
+            ld bc, 77FFh
+            ld (hl), l
+            ldir
+            call tolt_felirat
+            ld hl, cim_reg1
+            call regs
             call cim_bont
             ld hl, 8000h            ; a töltés alatt még ne látsszon át rajta a TVC képe
             ld bc, 7800h
@@ -218,11 +233,29 @@ cim_ki:     di
             ld a, b
             or c
             jr nz, .a
+            call tolt_felirat
             ld hl, cim_reg
             call regs
             ld a, (P_SAVE)
             out (2), a
             ei
+            ret
+; LOADING... a belapozott képre, a későbbi PRESS FIRE helyére
+tolt_felirat:
+            ld hl, loading
+            ld de, puffer
+            call dzx7_standard
+            ld hl, puffer
+            ld de, 8000h + 213 * 128 + 40
+            ld a, 21
+.s:         ld bc, 48
+            ldir
+            ex de, hl
+            ld c, 128 - 48
+            add hl, bc
+            ex de, hl
+            dec a
+            jr nz, .s
             ret
 cim_bont:   ld a, 0B0h
             out (2), a
@@ -233,6 +266,7 @@ cim_bont:   ld a, 0B0h
             ld hl, cimkep
             ld de, 8000h
             jp dzx7_standard
+cim_reg1:   db 90h, 0, 91h, 0, 0A4h, 1, 0A5h, 0, 0A6h, 0, 0A7h, 0, 0A0h, 3, 0FFh
 cim_reg:    db 90h, 0, 91h, 0, 0A4h, 3, 0A5h, 0, 0A6h, 0, 0A7h, 0, 0A0h, 3, 0FFh
 CSILLAG     equ 190
 csillagok:  db 80h, 08h, 88h
@@ -296,6 +330,8 @@ cim:        call fekete             ; (a címkép eltakarja)
             ld a, 0B0h
             out (2), a
             call cim_bont           ; most már az átlátszó háttérrel
+            ld hl, cim_reg          ; (a játékból visszatérve a kártya még csempés módban van)
+            call regs
             ld hl, cim_reg2
             call regs
             xor a
@@ -322,7 +358,7 @@ cim:        call fekete             ; (a címkép eltakarja)
             inc a
             djnz .f
             call hg_init
-            ld hl, hz_zene
+            ld hl, hz_intro
             call hg_zene
             call it_be
 .k:         ld a, (kesz)
@@ -636,8 +672,18 @@ tolt_os:    ld de, fajlnev
             db 0D4h
             pop af
             ret
-tolt_hiba:  ld hl, zaro
+tolt_hiba:  di
+            ld hl, zaro
             call regs
+            call fekete
+            ld a, (P_SAVE)
+            out (2), a
+            ld a, (0B13h)
+            out (6), a
+            ei
+            ld c, 1
+            rst 30h
+            db 04h                  ; VMODE
             ld hl, sz_hiba
             ld bc, sz_hiba_v - sz_hiba
             jp start.ir
@@ -681,9 +727,14 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call kijelzo_frissit
             jr kor
 
-; új játék a pálya elejéről: a változók a kezdőértékükre
-ujra:       di
+; vissza a címképernyőre, illetve új játék a pálya elejéről: a változók a kezdőértékükre
+cimre:      ld hl, cim
+            jr ujra.k
+ujra:       ld hl, indul
+.k:         di
             ld sp, verem
+            push hl
+            call fekete             ; amíg a kártya képe még takarja
             ld hl, zaro
             call regs
             ld a, 0Fh               ; (felhőben is érhette a vége)
@@ -697,15 +748,15 @@ ujra:       di
 .p:         ld (hl), '0'
             inc hl
             djnz .p
-            jp indul
+            ret
 
 kilep:      di
             ld sp, verem
             call hg_csend
             call hg_tick
+            call fekete             ; amíg a kártya képe még takarja
             ld hl, zaro
             call regs
-            call fekete             ; (zaro után: a kártya képe már nincs ott)
             ld hl, mentve
             ld de, 0038h
             ld bc, 3
@@ -1560,7 +1611,7 @@ roncs:      ld a, (allapot)
             inc hl
             ret
 
-; a játék vége: felirat, aztán tűzre új játék
+; a játék vége: felirat, aztán tűzre vagy a záró zene végén vissza a címképernyőre
 vege:       ld a, (allapot)
             or a
             jr nz, .v
@@ -1625,6 +1676,12 @@ vege:       ld a, (allapot)
             ld a, 72
 .c:         ld c, a
             djnz .k
+            ld hl, (vege_ido)
+            inc hl
+            ld (vege_ido), hl
+            ld a, h
+            cp high VEGE_IDO
+            jp z, cimre
             ld hl, vege_t
             ld a, (hl)
             cp 60
@@ -1640,7 +1697,7 @@ vege:       ld a, (allapot)
 .le:        ld a, (hl)
             cp 61
             ret nz
-            jp ujra
+            jp cimre
 
 ; B = X, C = Y (sprite-koordináta) -> Z: a sprite közepe felhőben van; A, B, DE, HL elromlik
 felho_e:    ld a, (finom)
@@ -3320,6 +3377,7 @@ targy_x:    db 0
 targy_y:    db 0
 targy_n:    db 0
 targy_db:   db 4
+vege_ido:   dw 0
 valt_v:
 valt_m:     ds valt_v - valt
 mentve:     ds 4
@@ -3328,6 +3386,7 @@ basic_sp:   dw 0
             include "build/hullam.inc"
             include "../lib/zx7.inc"
 cimkep:     incbin "build/title.zx7"
+loading:    incbin "build/loading.zx7"
             include "hang.inc"
 FEAT_GITAR  equ 0
 prog_end:

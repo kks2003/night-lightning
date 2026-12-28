@@ -17,6 +17,7 @@ HANGSZEREK = [
     ([8, 7, 6, 5, 4], (0x11, 0x08, 0x88, 0, 0), OPL[1]),            # 1 második dallam: háromszög
     (BASSZUS, (0x21, 0x08, 0xA3, 0, 0), OPL[2]),                    # 2 basszus: fűrész
     (BASSZUS, (0x41, 0x08, 0xA3, 6, 0), OPL[2]),                    # 3 a basszus párja: négyszög, a dob nem vágja el
+    ([9, 9, 8, 7, 6, 5, 4, 3], (0x41, 0x07, 0x54, 4, 0), OPL[1]),   # 4 a címzene törtakkordja: pengő, keskeny négyszög
 ]
 DOBOK = [
     [("G3", 15, 1), ("C3", 13, 1), ("F2", 10, 1)],                  # 0 lábdob
@@ -164,3 +165,32 @@ def gyozelem():
          "k": " ".join("@1 " + " ".join(nev(akkord(a)[0] + x) + "/1" for x in (0, 4, 7, 12) * 4) for a in ak.split()) + " -/16",
          "r": "0/2 2/2 1/2 0/2 2/2 0/2 1/2 2/2", "v": "0/4 1/4 0/2 1/2 1/1 1/1 1/1 1/1", "z": "0/16 -/16"}
     return hang.Dal(TEMPO, m, ("d .", "k .", "b .", "r r r v z ."))
+
+
+# A címképernyő zenéje, 125 negyed/perc: a pálya motívuma (D A D F E) szélesen, vágtázó basszussal. 4 ütem bevezető, aztán 28 ismétlődik.
+INTRO = {
+    "a": """A4/4 D5/8 E5/4           F5/12 E5/2 D5/2          C5/8 A4/4 C5/4      E5/12 D5/2 E5/2
+            F5/8 E5/4 D5/4           Bb4/4 D5/4 F5/8          G5/6 F5/2 D5/4 Bb4/4  A4/4 C#5/4 E5/8""",
+    "b": """F5/6 D5/2 F5/4 Bb5/4     G5/6 E5/2 G5/4 C6/4      A5/12 G5/2 F5/2     D5/4 E5/4 F5/4 A5/4
+            Bb5/6 A5/2 F5/4 D5/4     G5/6 F5/2 E5/4 C5/4      A5/8 F5/4 C5/4      C#5/4 E5/4 A5/8""",
+    "c": "D5/8 Bb4/8  A4/12 D5/4  F5/8 D5/8  C#5/4 E5/4 G5/4 E5/4"}
+INTRO_AK = {"i": "Dm Dm Bb A", "a": "Dm Bb F C Dm Bb Gm A", "b": "Bb C Dm Dm Bb C F A", "c": "Gm Dm Bb A"}
+
+
+def intro():
+    m = {k: "@0 " + le(v) for k, v in INTRO.items()}
+    m["csend"] = "-/64"
+    for a in "Dm Bb F C Gm A".split():
+        g, f = akkord(a)
+        q = [g + x for x in FOK[f]] + [g + 12]
+        b = g - 12 - (12 if g % 12 >= 9 else 0)
+        # 3 + 3 + 3 + 3 + 4 tizenhatod; a negyedeken a mély alaphang, mert ott a dob a basszust elvágja
+        t = [q[i] for i in (0, 2, 3, 0, 2, 3, 0, 2, 3, 0, 2, 3, 0, 3, 2, 1)]
+        m["t" + a] = "@4 " + " ".join(nev(x) + "/1" for x in t)
+        m["v" + a] = "@2 " + " ".join("%s/2 %s/1 %s/1" % (nev(x), nev(b), nev(y)) for x, y in ((b, b), (b, b + 12), (b, b), (b + 12, b)))
+        m["h" + a] = "@2 %s/6 %s/2 %s/6 %s/2" % (nev(b), nev(b), nev(b), nev(b + 12))
+    m |= {"sz": "0/2 0/14", "r": "0/2 2/2 1/2 2/2 0/2 0/2 1/2 2/2", "rp": "0/2 2/2 1/2 2/2 0/2 1/2 1/1 1/1 1/1 1/1",
+          "e": "0/4 2/4 0/4 2/4", "ep": "0/4 2/4 1/2 1/2 1/1 1/1 1/1 1/1"}
+    s = lambda j, r: " ".join(j + a for k in r for a in INTRO_AK[k].split())  # noqa: E731
+    return hang.Dal(43, m, ("csend | a b a c", s("t", "i") + " | " + s("t", "abac"), s("h", "i") + " | " + s("v", "aba") + " " + s("h", "c"),
+                            "sz sz e ep | " + "r r r rp " * 6 + "e e e ep"))

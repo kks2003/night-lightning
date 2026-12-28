@@ -32,11 +32,13 @@ prg_hdr:
 ; ---- BASIC sorok ----------------------------------------------------------
 basic:
             assert basic == BASIC_TEXT
+            IFNDEF CIM_NELKUL       ; ezzel nem ír ki semmit: a program maga rajzol
 line1:      db line2 - line1
             dw 1
             db 0DDh, ' "'           ; PRINT "
             incbin "build/title.bin", 0, 32
             db '"', 0FFh
+            ENDIF
 line2:      db line2_end - line2
             dw 2
             db 'X', 9Ah, "USR", 96h ; X=USR(
