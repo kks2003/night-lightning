@@ -62,7 +62,8 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
   szétrepül: 8 másodpercig pattognak a képen, az új hajó összeszedheti őket. Három hajó van, minden 20 000. pontnál jön egy (háromig).
   A gyűrűk és a lövegek lőnek, a pálya második felében a szilánkok is, de a felhőben rejtőző hajóra senki; az Arc a lövedékeket is
   elsöpri. A lövedékek szakaszonként gyorsulnak.
-- **Indulás:** a program semmit sem ír ki BASIC-ből; fekete képen LOADING... látszik, aztán a címkép is. A játék végén (tűzre, vagy 20 mp után
+- **Indulás:** a program semmit sem ír ki BASIC-ből; fekete képen LOADING... látszik, aztán a címkép is. A címkép villámcsapással jön be
+  (`bejon.asm`): középről nyílik szét, közben a sorai remegnek; képsoronként írt kártyaregiszterek, a kép maga nem mozog. A játék végén (tűzre, vagy 20 mp után
   magától) a címképernyő jön vissza. Ennek saját zenéje van (`zene/dal.py`: intro), 28 ütem ismétlődik.
 - **Címképernyő** (`title.png`): 256 x 240-es, 16 színű kártyakép átlátszó háttérrel, a programban ZX7-tel tömörítve. Már a töltés
   alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.

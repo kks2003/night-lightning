@@ -110,8 +110,12 @@ def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None, dobok_sid=()):
     dobok_sid: dobonként (vezérlőbájt, frekvencia / 256, SR) képkockánként, legalább olyan hosszan, mint a dobok-ban"""
     sor = ["; hang.py írta, ne szerkeszd"]
     for k, t in tablak().items():
+        if k != "sid":
+            sor.append("            IFNDEF CSAK_SID")
         sor.append("hp_%s:" % k)
         sor += ["            dw " + ", ".join(map(str, t[i:i + 12])) for i in range(0, len(t), 12)]
+        if k != "sid":
+            sor.append("            ENDIF")
     sor.append("hang_burkok: dw " + ", ".join("hb_%d" % i for i in range(len(hangszerek))))
     arp = [h[3] if len(h) > 3 else () for h in hangszerek]
     sor.append("hang_arp: dw " + ", ".join("ha_%d" % i if a else "0" for i, a in enumerate(arp)))
@@ -126,10 +130,12 @@ def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None, dobok_sid=()):
         sor.append("hb_%d: db %d, %s" % (i, len(b) - 1, ", ".join(map(str, b))))
     sor.append("hang_sid:")
     sor += ["            db " + ", ".join(map(str, s)) for _, s, *_ in hangszerek]
+    sor.append("            IFNDEF CSAK_SID")
     sor.append("hang_opl:")
     sor += ["            db " + ", ".join(map(str, o)) for _, _, o, *_ in hangszerek]
     sor.append("hang_opl_eff: db 21h, 1Ah, 0F0h, 0Fh, 0, 21h, 0F0h, 0Fh, 0, 0Ah")
     sor.append("hang_opl_zaj: db 0Fh, 00h, 0F0h, 0Fh, 0, 01h, 0F0h, 0Fh, 0, 0Eh")
+    sor.append("            ENDIF")
     sor.append("hang_dobok: dw " + ", ".join("hd_%d" % i for i in range(len(dobok))))
     sor += ["hd_%d: db %s" % (i, kockak(d)) for i, d in enumerate(dobok)]
     sor.append("hang_dobok_sid: dw " + ", ".join("hds_%d" % i if i < len(dobok_sid) else "0" for i in range(len(dobok))))

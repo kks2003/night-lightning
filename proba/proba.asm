@@ -13,6 +13,7 @@
 ; A kártya grafikus regisztereit a megszakítás írja, a kép alján.
 ; ============================================================================
             DEFINE CIM_NELKUL
+            DEFINE CSAK_SID
             include "cas.inc"
 P_SAVE      equ 0003h
 F_EJ        equ 8                   ; csempekészletek kezdete / 2 KB
@@ -47,7 +48,6 @@ K_SCAT      equ 33
 K_SEEK      equ 35
 K_GOL       equ 38
 K_CORE      equ 40
-K_KAPSZ     equ 42
 K_SZOV      equ 48
 K_AGYU      equ 60
 K_ORB       equ 12                  ; a második sprite-lapon (0.) a gyűrűk helyén
@@ -194,14 +194,8 @@ indul:      call fekete
 
 ; a képkockánkénti megszakítás bekapcsolása
 it_be:
-            IFDEF ROSSZ_IT          ; próba: mintha egy előző program a 167. képsorra tette volna a megszakítást
-            ld hl, crtc_rossz
-            call crtc
-            ENDIF
-            IFNDEF REGI_IT
             ld hl, crtc_it          ; a megszakítás a kép utolsó sorában jöjjön, bármit hagyott is ott más
             call crtc
-            ENDIF
             ld a, 0C3h
             ld (0038h), a
             ld hl, irq
@@ -239,8 +233,7 @@ cim_ki:     di
             or c
             jr nz, .a
             call tolt_felirat
-            ld hl, cim_reg
-            call regs
+            call bejon
             ld a, (P_SAVE)
             out (2), a
             ei
@@ -297,10 +290,8 @@ cim_reg2:   db 9Eh, 2, 94h, 255, 95h, 255, 0FFh
 cim:        call fekete             ; (a címkép eltakarja)
             ld hl, 0
             call csill_pal
-            ld a, (0B13h)           ; mögötte csillagos ég a TVC 4 színű képén: a három szín három csoport,
-            and 0FCh                ; a palettájuk pislákol
-            or 1
-            out (6), a
+            call mod4               ; mögötte csillagos ég a TVC 4 színű képén: a három szín három csoport,
+                                    ; a palettájuk pislákol
             ld a, 90h
             out (2), a
             ld b, CSILLAG
@@ -335,7 +326,10 @@ cim:        call fekete             ; (a címkép eltakarja)
             ld a, 0B0h
             out (2), a
             call cim_bont           ; most már az átlátszó háttérrel
-            ld hl, cim_reg          ; (a játékból visszatérve a kártya még csempés módban van)
+            ld a, (bejott)
+            or a
+            call nz, bejon
+            ld hl, cim_reg
             call regs
             ld hl, cim_reg2
             call regs
@@ -504,7 +498,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             ld a, FV_ZAR
             call fv
             pop af
-.vissza:    push af
+            push af
             ld a, (P_SAVE)
             out (2), a
             pop af
@@ -599,13 +593,7 @@ fv:         ld b, a
             in a, (c)
             or a
             ret
-tolt_os:
-            IFDEF CASTESZT
-            ld a, 08h               ; piros keret: a rendszer (lassú) hívásai töltenek
-            ld (0B4Fh), a           ; (a rendszer megszakítása innen írja vissza)
-            out (0), a
-            ENDIF
-            ld de, fajlnev
+tolt_os:    ld de, fajlnev
             rst 30h
             db 0D3h                 ; megnyitás olvasásra
             or a
@@ -710,16 +698,8 @@ tolt_hiba:  di
             ld bc, sz_hiba_v - sz_hiba
             jp start.ir
 t_lap:      db 0
-            IFDEF CASTESZT          ; betöltési próba: .CAS végű pályafájl
-fajlnev:    db 12, "NLLEVEL1.CAS"
-            ELSE
 fajlnev:    db 12, "NLLEVEL1.LVL"
-            ENDIF
-            IFDEF CASTESZT
-sz_hiba:    db "Cannot load NLLEVEL1.CAS", 0Dh, 0Ah
-            ELSE
 sz_hiba:    db "Cannot load NLLEVEL1.LVL", 0Dh, 0Ah
-            ENDIF
 sz_hiba_v:
 
 ; ---- főciklus: 50 képkocka/s ------------------------------------------------------------
@@ -776,6 +756,7 @@ ujra:       ld hl, indul
             call regs
             ld a, 0Fh               ; (felhőben is érhette a vége)
             ld (hg_reteg), a
+            ld (bejott), a          ; (nem 0)
             ld hl, valt_m
             ld de, valt
             ld bc, valt_v - valt
@@ -855,9 +836,6 @@ crtc:       ld a, (hl)
 crtc_ki:    db 6, 0, 0FFh
 crtc_be:    db 6, 60, 0FFh
 crtc_it:    db 10, 3, 11, 3, 14, 0Eh, 15, 0FFh, 0FFh
-            IFDEF ROSSZ_IT
-crtc_rossz: db 10, 3, 11, 3, 14, 0Ah, 15, 7Fh, 0FFh
-            ENDIF
 ; HL = regiszter, érték párok, 0FFh: vége
 regs:       ld a, (gfx)
             ld c, a
@@ -3537,8 +3515,8 @@ cimkep:     incbin "build/title.zx7"
 loading:    incbin "build/loading.zx7"
             include "fonok.asm"
             include "beszed.asm"
+            include "bejon.asm"
             include "hang.inc"
-FEAT_GITAR  equ 0
 prog_end:
 puffer      equ (prog_end + 255) & 0FF00h
 PUFFER_KB   equ 2

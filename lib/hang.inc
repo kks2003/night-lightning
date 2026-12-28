@@ -14,6 +14,7 @@
 ;   (hg_tempo)  a dal tempója: lépés / képkocka * 256; játék közben is átírható
 ;   (hg_reteg)  b0 dallam, b1 kíséret, b2 basszus, b3 dob: 0 = az a réteg hallgat (de tovább lép)
 ;
+; Ha a CSAK_SID meg van adva, csak a vSID kódja és adatai fordulnak a programba.
 ; Az adatokat (hangmagasság-táblák, dalok, effektek) a hang.py írja: build/hang_adat.inc
 ; ============================================================================
 CARD_NONE   equ 0
@@ -79,12 +80,16 @@ find_card:
             djnz .slot
             or 1
             ret
+            IFNDEF CSAK_SID
 name_sndmx: db 5, "SndMx"
 name_joysn: db 6, "JOY+SN"
+            ENDIF
 name_256k:  db 6, "256k++"
 card_type:  db 0
 card_port:  db 0
+            IFNDEF CSAK_SID
 sn_gc:      db 0
+            ENDIF
 
 ; ---- vezérlés ---------------------------------------------------------------------
 hg_init:    call hg_csend
@@ -95,6 +100,12 @@ hg_init:    call hg_csend
             djnz .k
             ld a, 0Fh
             ld (hg_reteg), a
+            IFDEF CSAK_SID          ; csak a vSID kell: a többi eszköz táblái és kiválasztása nélkül
+            call hg_sid_init
+            ld hl, hp_sid
+            ld de, hm_sid
+            ld bc, hg_sid
+            ELSE
             ld hl, hp_int           ; az eszköz táblái
             ld de, hm_int
             ld bc, hg_int
@@ -130,6 +141,7 @@ hg_init:    call hg_csend
             ld hl, hp_saa
             ld de, hm_saa
             ld bc, hg_saa
+            ENDIF
 .set:       ld (hg_pitch), hl
             ld (hg_map), de
             ld (hg_tick.drv + 1), bc
@@ -318,7 +330,11 @@ hg_tick:    ld a, (hg_on)
             ld hl, hg_fx
             ld c, 8
             call .eff
+            IFDEF CSAK_SID
+.drv:       jp hg_sid
+            ELSE
 .drv:       jp hg_int
+            ENDIF
 
 .eff:       ld a, (hl)
             inc hl
@@ -544,22 +560,32 @@ hg_reteg:   db 0Fh
 hg_fxpri:   db 0
 hg_tr:      db 0
 hg_ixs:     dw 0
+            IFDEF CSAK_SID
+hg_pitch:   dw hp_sid
+hg_map:     dw hm_sid
+            ELSE
 hg_pitch:   dw hp_int
 hg_map:     dw hm_int
+            ENDIF
 hg_t:       ds 4 * HT_SIZE
 hg_dob:     ds HE_SIZE
 hg_fx:      ds HE_SIZE
 hg_out:     ds HO_N * HO_SIZE
 hg_pk:      ds HO_N                 ; csatornánként az előző fajta (FFh: néma)
+            IFNDEF CSAK_SID
 hg_rnd:     dw 0ACE1h
+            ENDIF
 
 ; melyik csatornára kerül: dallam, -, kíséret, -, basszus, -, dob (hang, zaj), effekt (hang, zaj)
+            IFNDEF CSAK_SID
 hm_int:     db 0, 0, 1, 1, 2, 2, 3, 3, 4, 4
 hm_saa:     db 0, 0, 1, 1, 2, 2, 3, 3, 4, 4
 hm_opl:     db 0, 0, 1, 1, 2, 2, 3, 3, 4, 4
 hm_sn:      db 0, 0, 1, 1, 2, 2, 2, 3, 1, 3
+            ENDIF
 hm_sid:     db 0, 0, 1, 1, 2, 2, 2, 2, 1, 1
 
+            IFNDEF CSAK_SID
 ; ---- beépített hang: egy csatorna ------------------------------------------------------
 ; effekt > dallam; hosszabb szünetében a basszus. Dob, kíséret, akkordfutam nincs: az egy hangon
 ; csak képkockánkénti ugrálással férnének el, és a négyszögjelen az zúg.
@@ -859,6 +885,7 @@ hg_saa:     ld hl, hg_out
             jp saa_w
 saa_oct:    ds 3
 
+            ENDIF
 ; ---- vSID (TVC256k++) ------------------------------------------------------------------------
 ; hangszer (hang_sid): vezérlőbájt, AD, SR, impulzusszélesség felső bájt, változása
 hg_sid_init:
@@ -1136,6 +1163,7 @@ sid_ctl:    ds 3
 sid_szoft:  ds 3
 sid_age:    db 0
 
+            IFNDEF CSAK_SID
 ; ---- YM3812 / OPL2 (Multichip) ------------------------------------------------------------------
 ; csatornánként egy FM-hang; hangszer (hang_opl): 20, 40, 60, 80, E0, 23, 63, 83, E3, C0 regiszterek
 hg_opl_init:
@@ -1327,4 +1355,5 @@ hg_opl:     ld hl, hg_out
 .tl:        db 63, 24, 18, 15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0
 hg_ixs2:    dw 0
 
+            ENDIF
             include "build/hang_adat.inc"
