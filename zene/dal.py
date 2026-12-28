@@ -42,6 +42,8 @@ EFFEKTEK = {
     "talal": (1, [("z78", 8, 1), ("A4", 7, 1)]),
     "fegyver": (4, [("D5", 11, 3), ("A5", 12, 3), ("D6", 13, 3), ("F6", 13, 5), ("F6", 7, 4)]),
     "serul": (5, [("z40", 15, 3), ("D4", 14, 3), ("Bb3", 13, 3), ("z34", 11, 4), ("F3", 9, 5)]),
+    "sziren": (6, [("A4", 12, 4), ("C5", 13, 4), ("Eb5", 14, 5), ("F#5", 15, 10), ("Eb5", 13, 4), ("C5", 11, 4)]),
+    "pancel": (0, [("z88", 6, 1), ("E6", 4, 1)]),
     "hajo": (6, [("z66", 15, 4), ("z48", 15, 6), ("z38", 14, 8), ("z30", 11, 10), ("z26", 7, 12), ("z24", 4, 12)]),
 }
 
@@ -194,3 +196,29 @@ def intro():
     s = lambda j, r: " ".join(j + a for k in r for a in INTRO_AK[k].split())  # noqa: E731
     return hang.Dal(43, m, ("csend | a b a c", s("t", "i") + " | " + s("t", "abac"), s("h", "i") + " | " + s("v", "aba") + " " + s("h", "c"),
                             "sz sz e ep | " + "r r r rp " * 6 + "e e e ep"))
+
+
+# A főellenség zenéje: sötét, fríg basszusmenet. A 4 ütemes bevezető alatt fut ki a pálya és villog a WARNING.
+FONOK_A = """D5/2 -/2 D5/2 Eb5/2 D5/2 -/2 Ab4/4   A4/2 -/2 A4/2 Bb4/2 A4/2 F4/2 E4/4
+             D5/2 -/2 D5/2 Eb5/2 F5/2 Eb5/2 D5/4  Ab4/2 A4/2 D5/2 C5/2 Bb4/2 A4/2 E4/4"""
+FONOK_B = """D5/6 A4/2 D5/2 F5/4 E5/2  E5/6 C5/2 E5/2 G5/4 F5/2  F5/6 D5/2 A5/4 G5/2 F5/2  Eb5/8 D5/8
+             Bb4/4 D5/4 G5/6 F5/2      Eb5/4 G5/4 Bb5/6 G5/2   A5/4 G5/2 F5/2 E5/4 C#5/4  A4/2 C#5/2 E5/2 G5/2 A5/8"""
+FONOK_AK = "Bb C Dm Dm Gm Eb A A"
+
+
+def fonok():
+    def bas(g, l=(0, 0, 12, 0, 1, 0, 7, 6)):
+        return "@2 " + " ".join(nev(g + x) + "/2" for x in l)
+    d = hang.hang("D2") - 1
+    m = {"a": "@0 " + le(FONOK_A), "b": "@0 " + le(FONOK_B), "csend": "-/64",
+         "ba": bas(d), "bi": "@2 " + " ".join("%s/2 -/2 %s/2 -/10" % (nev(d), nev(d + x)) for x in (0, 1, 0, 6)),
+         "bb": nyolcadok(basszus(FONOK_AK), 2),
+         "k": "@4 " + " ".join(nev(d + 12 + x) + "/1" for x in (0, 3, 6, 12, 6, 3) * 2 + (0, 1, 6, 7)),
+         "kb": kiseret(le(FONOK_B), FONOK_AK),
+         "di": "0/2 0/14", "df": "0/2 1/2 0/2 1/2 1/1 1/1 1/1 1/1 1/1 1/1 1/1 1/1",
+         "d": "0/2 0/2 1/2 2/2 0/2 0/2 1/2 0/2", "dt": "0/2 0/2 1/2 0/2 1/1 1/1 0/2 1/1 1/1 1/2"}
+    return hang.Dal(TEMPO, m, ("csend | a a b", "csend | " + "k " * 8 + "kb", "bi | " + "ba " * 8 + "bb", "di di di df | " + "d d d dt " * 4))
+
+
+def csend():
+    return hang.Dal(TEMPO, {"c": "-/16", "z": "-/16"}, ("c .", "c .", "c .", "z ."))

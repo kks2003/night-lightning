@@ -12,6 +12,8 @@ LIB = os.path.join(HERE, "..", "lib")
 sys.path[:0] = [HERE, LIB, os.path.join(HERE, "..", "zene")]
 import dal  # noqa: E402
 import csempe  # noqa: E402
+import beszed  # noqa: E402
+import foellen  # noqa: E402
 import grafika as g  # noqa: E402
 import hang  # noqa: E402
 import hud
@@ -78,11 +80,15 @@ if regi != kulcs:
 S = csempe.SZAK
 tar = b"".join(szakasz(b, *sz, np.packbits(cella[vilag.SOR - (b + 1) * S:vilag.SOR - b * S], axis=1).tobytes(), valt)
                for b, sz in enumerate(szakaszok))
+tar += foellen.adatok()[0]                      # a főellenség: sprite-lap és két csempekészlet
+bem = beszed.bajtok()                           # és a bemondás
+assert len(bem) <= 1792
+tar += bem.ljust(2048, b"\0")
 muszer = hud.panelra(vilag.muszer())
 lapok = [(2, b"".join(csempe.negyes(k).ljust(256, b"\0") for k in vilag.spriteok()))]
 lapok += [(10 + n, csempe.tvc_bajtok(np.hstack([vilag.hatter(n), muszer]))) for n in range(3)]
 lapok += [(128 + i // 16384, tar[i:i + 16384]) for i in range(0, len(tar), 16384)]      # 128-tól: a lassú memória
-adat, tabla = b"NIGHT LIGHTNING5", []        # a szám a fájl változata: a programéval egyeznie kell
+adat, tabla = b"NIGHT LIGHTNING6", []        # a szám a fájl változata: a programéval egyeznie kell
 for l, d in lapok:
     n = -(-len(d) // 2048)
     assert n <= 8, (l, len(d))
@@ -107,8 +113,8 @@ with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("hullam.inc", "            align 256\nszinusz:\n" + szin + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in hullam.hullamok()))
 sor = ["KEZDO_SOR equ %d" % ((vilag.SOR - 32) % 256), "SZAKASZOK equ %d" % len(szakaszok), "tolt_lapok: db " + ", ".join(map(str, tabla + [0]))]
-ki("hud.inc", "\n".join(sor) + "\n" + hud.adatok())
-hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal(), "vege": dal.vege(), "gyoz": dal.gyozelem(), "intro": dal.intro()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
+ki("hud.inc", "\n".join(sor) + "\n" + hud.adatok() + foellen.adatok()[1] + "BEM_HOSSZ   equ %d\n" % len(bem))
+hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal(), "vege": dal.vege(), "gyoz": dal.gyozelem(), "intro": dal.intro(), "fonok": dal.fonok(), "csend": dal.csend()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
         dobok_sid=dal.DOBOK_SID)
 ki("title.bin", tvc_text("Night Lightning")[:32].ljust(32))
 cas = os.path.join(B if KAPCSOLOK else HERE, "night.cas")

@@ -42,7 +42,7 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
 - **A pálya** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy
-  ősi csatorna következik. Ez az utolsó rész körbejár, ide jön majd a főellenség.
+  ősi csatorna következik. Ennek a végén jön a főellenség.
 - **Csempék** (`csempe.py`): a pályán kb. 2500-féle van, egyszerre 250 látszhat; a belépő sorokhoz kellőket a program menet közben
   másolja a kártya memóriájában. Ahol egyszerre túl sok kellene, ott a hasonlókat vonja össze a fordító, először a sziklán.
 - **Szakaszok:** a pálya 128 soros darabjai a kártya lassú memóriájában várnak (700000h-tól), kettő van egyszerre a gyors RAM-ban.
@@ -71,4 +71,10 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
 - Mérés (`build.py -DMERES`, emulátorban): három, egyenként a teljes pályát lefedő futásban játék közben nem maradt ki képkocka.
 - **Éjszaka és nappal:** a pálya harmadánál egy nagy villámcsapás nappalra vált, a vége előtt visszasötétedik. Az Arc mindig az ellenkezőjére vált: éjjel világít, nappal sötétít.
-- Még nincs benne: főellenség, a további pályák.
+- **Főellenség: THE WARDEN** (`foellen.py`, `fonok.asm`): 128 x 96 képpontos, csempékből rakott gép a táj helyén. A pálya
+  végén üres sorok görögnek be, közben a kártya a lassú memóriából áthozza a második sprite-készletet és a gép két
+  csempekészletét (rendes és fehéren villanó). A mozgás a két térkép váltásából és a kártya finom eltolásából áll össze.
+  Előbb a két ágyút érdemes kilőni (Core esik belőlük), a szem csak nyitva sebezhető. A páncél elnyeli a lövést.
+- **WARNING! bemondása** (`zene/beszed.py`, `beszed.asm`): a TVC saját hangjának 16 fokozatú hangereje játssza le a 4 bites
+  mintát, 3906 Hz-cel, a hangáramkör megszakításával; a vSID közben zenél tovább.
+- Még nincs benne: a további pályák.

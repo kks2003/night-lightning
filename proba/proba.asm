@@ -33,6 +33,7 @@ HALK        equ 6                   ; a zene a felhőben
 N_ELL       equ 6
 N_GOL       equ 3
 S_GOL       equ 6
+N_GOL2      equ 3                   ; a főellenség magjának lövedékei: a 0-2. sprite-on
 N_LOV       equ 5
 S_LOV       equ 9
 S_VIL       equ 8
@@ -49,11 +50,15 @@ K_CORE      equ 40
 K_KAPSZ     equ 42
 K_SZOV      equ 48
 K_AGYU      equ 60
+K_ORB       equ 12                  ; a második sprite-lapon (0.) a gyűrűk helyén
+K_WARN      equ 60
 AGYU_Y      equ 5                   ; itt indul a löveg, hogy a talapzatán álljon
 HAJOK       equ 3
 VEDETT      equ 120                 ; az új hajó ennyi képkockáig sérthetetlen
 TOLTES_MAX  equ 96
 TOLTES_KELL equ 28
+FO_AGYU     equ 32                  ; a főellenség részeinek ereje
+FO_MAG      equ 96
 VEGE_IDO    equ 1024                ; 20 mp, a záró zene 17
 
 start:      push ix
@@ -498,7 +503,7 @@ tolt:       di                      ; a rendszer megszakítása átlapozná a me
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING5"
+fej:        db "NIGHT LIGHTNING6"
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (FV_PAR + 4), hl
             ld (FV_PAR + 7), de
@@ -702,7 +707,12 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             IFDEF MERES
             call meres
             ENDIF
-            call gorget
+            ld a, (fo)
+            cp 2
+            push af
+            call c, gorget
+            pop af
+            call nc, fo_gorget
             call bemenet
             bit 3, a
             jp nz, kilep
@@ -719,6 +729,7 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call roncs
             call ellenseg
             call golyok
+            call fonok
             call targy
             call villam
             call vege
@@ -734,6 +745,7 @@ ujra:       ld hl, indul
 .k:         di
             ld sp, verem
             push hl
+            call bem_allj
             call fekete             ; amíg a kártya képe még takarja
             ld hl, zaro
             call regs
@@ -752,6 +764,7 @@ ujra:       ld hl, indul
 
 kilep:      di
             ld sp, verem
+            call bem_allj
             call hg_csend
             call hg_tick
             call fekete             ; amíg a kártya képe még takarja
@@ -842,7 +855,10 @@ irq:        push af
             push de
             push hl
             out (7), a
-            ld a, (kesz)
+            ld a, (bem_ker)
+            or a
+            call nz, bem_indit
+irq_kep:    ld a, (kesz)
             or a
             jr nz, .uj
             ld hl, (kicsuszott)
@@ -874,6 +890,12 @@ irq:        push af
             out (c), a
             inc c
             ld a, (r_font)
+            out (c), a
+            dec c
+            ld a, 0A5h
+            out (c), a
+            inc c
+            ld a, (r_sx)
             out (c), a
             dec c
             ld a, 0A6h
@@ -960,11 +982,24 @@ sorok:      push bc
             jr z, .kesz
             dec a
             ld (cel_db), a
-            ld a, (forras)          ; a pálya sora
+            ld hl, ures             ; a főellenség előtt: felül már üres sorok jönnek
+            add a, (hl)
+            cp 30
+            jr c, .van
+            ld hl, (cel)
+            ld d, h
+            ld e, l
+            inc de
+            ld (hl), 0
+            ld bc, 23
+            ldir
+            jr .ures
+.van:       ld a, (forras)          ; a pálya sora
             call sor_cim
             ld de, (cel)
             ld bc, 24
             ldir
+.ures:
             ld hl, 8
             add hl, de
             ld (cel), hl
@@ -983,6 +1018,16 @@ uj_cel:     ld a, (cel_lap)
             ld a, (sor)
             dec a
             ld (forras), a
+            ld c, a
+            ld a, (fo)
+            or a
+            ld a, c
+            jr z, csere_be
+            ld hl, ures
+            inc (hl)
+            xor a
+            ld (csere_db), a
+            ret
 ; A = belépő sor: a cserelistája és a háttérváltása
 csere_be:   add a, a
             ld l, a
@@ -1091,7 +1136,7 @@ folyam:     ld a, (foly_db)
             add a, LASSU
             ld h, a
             ld (foly_par + 4), hl
-            ld a, 4
+foly_kuld:  ld a, 4
             call lap
             ld hl, foly_par
             ld de, FV_PAR
@@ -1615,9 +1660,14 @@ roncs:      ld a, (allapot)
 vege:       ld a, (allapot)
             or a
             jr nz, .v
-            ld a, (vege_jon)        ; elfogyott a pálya: ha minden gép eltűnt, kész
+            ld a, (vege_jon)        ; elfogyott a pálya: ha minden gép eltűnt, jön a főellenség
             or a
             ret z
+            ld a, (fo)
+            cp 6
+            jr z, .kesz
+            or a
+            ret nz
             ld hl, ell
             ld de, E_MERET
             ld b, N_ELL
@@ -1627,9 +1677,13 @@ vege:       ld a, (allapot)
             djnz .e
             or a
             ret nz
-            ld a, 3
+            inc a
+            ld (fo), a
+            ld hl, hz_fonok
+            jp hg_zene
+.kesz:      ld a, 3
             ld (allapot), a
-            ld b, 50
+            ld b, 100
             call pontok
             ld hl, hz_gyoz
             jp zaro_zene
@@ -1700,7 +1754,10 @@ vege:       ld a, (allapot)
             jp cimre
 
 ; B = X, C = Y (sprite-koordináta) -> Z: a sprite közepe felhőben van; A, B, DE, HL elromlik
-felho_e:    ld a, (finom)
+felho_e:    ld a, (fo)              ; a főellenségnél már nincs felhő
+            or a
+            ret nz
+            ld a, (finom)
             ld e, a
             ld a, c                 ; a kép sora: Y - 21 + 10
             sub 11
@@ -2331,6 +2388,8 @@ ellenseg:   ld hl, uj_sor
             jp z, .rejt
             cp 1
             jp nz, .robban
+            bit 3, (ix + 1)         ; a főellenség része: csak célpont
+            jp nz, .rejt
             call mozgas
             jr c, .elt
             ld (ix + 3), a
@@ -2516,10 +2575,15 @@ hull_egy:   cp 0FCh
 .veg:       ld a, 1
             ld (vege_jon), a
             ret
-.gep:       ld b, N_ELL
+.gep:       ld l, a
+            ld b, N_ELL
             ld ix, ell
-            ld de, E_MERET
-            ld l, a
+            ld a, (fo)
+            or a
+            jr z, .g0
+            ld b, 3                 ; az első három a főellenségé
+            ld ix, ell + 3 * E_MERET
+.g0:        ld de, E_MERET
 .ker:       ld a, (ix)
             or a
             jr z, .uj
@@ -2637,7 +2701,9 @@ utkozes:    ld hl, lov
             djnz .l
             ret
 ; IX = ellenség: felrobban, pontot ér, minden nyolcadik hagy valamit
-talalat:    ld (ix), 2
+talalat:    bit 3, (ix + 1)
+            jp nz, fo_arc
+            ld (ix), 2
             push hl
             push de
             push bc
@@ -2745,6 +2811,15 @@ golyok:     ld a, (allapot)
             ld iy, s_x + 2 * S_GOL
             ld de, s_be + S_GOL
             ld b, N_GOL
+            call .m
+            ld a, (fo)
+            cp 3
+            ret c
+            cp 6
+            ret nc
+            ld iy, s_x
+            ld de, s_be
+            ld b, N_GOL2
 .m:         ld a, (ix)
             or a
             jr z, .rejt
@@ -2799,9 +2874,22 @@ golyok:     ld a, (allapot)
             rrca
             and 1
             add a, K_GOL
-            ld (hl), a
+            ld c, a
+            ld a, e                 ; a 0-2. sprite a mag lövedéke
+            sub low s_be
+            cp S_GOL
+            ld a, c
+            jr nc, .kis
+            add a, K_ORB - K_GOL
+.kis:       ld (hl), a
             ld a, 1
             ld (de), a
+            ld a, 16                ; (a gépek a felhő mögé is kerülhettek)
+            add a, l
+            ld l, a
+            jr nc, .el2
+            inc h
+.el2:       ld (hl), 1
 .kov:       push de
             ld de, G_MERET
             add ix, de
@@ -2817,6 +2905,9 @@ golyo_torol:
             ld (golyo), a
             ld (golyo + G_MERET), a
             ld (golyo + 2 * G_MERET), a
+            ld (golyo + 3 * G_MERET), a
+            ld (golyo + 4 * G_MERET), a
+            ld (golyo + 5 * G_MERET), a
             ret
 
 ; egy gyűrű a Wispre lő, ha az nincs elbújva a felhőben
@@ -3370,7 +3461,7 @@ hajok:      db HAJOK                ; a mostanival együtt
 fegy_uj:    db 1
 hajo_uj:    db 1
 cel_k:      db 0
-golyo:      ds G_MERET * N_GOL
+golyo:      ds G_MERET * (N_GOL + N_GOL2)
 tuz_ido:    db 120
 targy_f:    db 0
 targy_x:    db 0
@@ -3378,6 +3469,24 @@ targy_y:    db 0
 targy_n:    db 0
 targy_db:   db 4
 vege_ido:   dw 0
+r_sx:       db 0
+; a főellenség; fo: 0 nincs, 1 kifut a táj, 2 töltés, 3 belép, 4 harc, 5 robban, 6 vége
+fo:         db 0
+ures:       db 0                    ; ennyi üres sor jött már be felül
+fo_t:       db 0
+fo_x:       db 32                   ; a bal széle a képen
+fo_y:       db 0                    ; a teteje + 96
+fo_faz:     db 0
+fo_faz2:    db 160
+fo_m:       db 0                    ; a mag képe
+fo_st:      db 0                    ; zárva, nyílik, nyitva, záródik
+fo_c:       db 150                  ; ennyi képkocka a váltásig
+bem_db:     db 0                    ; a bemondásból ennyi darab van a helyén
+fo_hp:      db FO_AGYU, FO_AGYU, FO_MAG
+fo_vill:    db 0
+fo_uj:      db 1
+fo_most:    dw 0                    ; ahová rajzolva van (cella)
+fo_regi:    dw 0FFFFh, 0FFFFh       ; a két térképen (0FFFFh: sehol)
 valt_v:
 valt_m:     ds valt_v - valt
 mentve:     ds 4
@@ -3387,6 +3496,8 @@ basic_sp:   dw 0
             include "../lib/zx7.inc"
 cimkep:     incbin "build/title.zx7"
 loading:    incbin "build/loading.zx7"
+            include "fonok.asm"
+            include "beszed.asm"
             include "hang.inc"
 FEAT_GITAR  equ 0
 prog_end:
@@ -3395,3 +3506,4 @@ PUFFER_KB   equ 2
 verem       equ puffer + 512
             assert puffer + PUFFER_KB * 1024 < 8000h
             assert verem < 8000h
+fo_kep      equ puffer + 512        ; a főellenség összerakott térképe, 16 x 12
