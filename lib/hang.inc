@@ -140,6 +140,7 @@ hg_csend:   xor a
             ld hl, 0
             ld (hg_fx + HE_PTR), hl
             ld (hg_dob + HE_PTR), hl
+            ld (sid_dptr), hl
             ld (hg_fxpri), a
             ld (hg_t + HT_NOTE), a
             ld (hg_t + HT_SIZE + HT_NOTE), a
@@ -255,6 +256,7 @@ hg_tick:    ld a, (hg_on)
             ld d, (hl)
             ld hl, hg_dob
             call he_start
+            call sid_dobstart
 .nodr:      ld ix, (hg_ixs)
 .fx:        ld hl, hg_dob
             call he_frame
@@ -895,8 +897,17 @@ hg_sid:     ld hl, hg_out
             ld c, 0                 ; C = a szólam első regisztere
 .v:         push hl
             push de
-            call .one
+            ld a, c
+            cp 14                   ; a dob a harmadik szólamon szól
+            jr nz, .nd
+            call sid_dobkocka
+            jr c, .kesz
             pop de
+            pop hl
+            push hl
+            push de
+.nd:        call .one
+.kesz:      pop de
             inc de
             pop hl
             ld a, HO_SIZE
@@ -1048,6 +1059,79 @@ hg_sid:     ld hl, hg_out
             call hs_w
             pop de
             ret
+; Dob SID-en: képkockánként (hang_dobok_sid) vezérlőbájt, frekvencia felső bájtja, SR; 0FFh: vége
+sid_dobstart:
+            ld a, (card_type)       ; IX = a dobszólam
+            cp CARD_SID
+            ret nz
+            ld a, (ix + HT_NOTE)
+            dec a
+            add a, a
+            ld l, a
+            ld h, 0
+            ld de, hang_dobok_sid
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            or h
+            ret z                   ; ennek a dobnak nincs SID-változata
+            ld (sid_dptr), hl
+            ld a, 1
+            ld (sid_dnew), a
+            ld a, 0FEh              ; utána a basszus újra megszólal
+            ld (hg_pk + 2), a
+            ret
+; CY = 1: a dob szólt ebben a képkockában
+sid_dobkocka:
+            ld hl, (sid_dptr)
+            ld a, h
+            or l
+            ret z
+            ld a, (hl)
+            inc a
+            jr nz, .szol
+            ld h, a
+            ld l, a
+            ld (sid_dptr), hl
+            ret
+.szol:      push bc
+            ld a, (sid_dnew)
+            or a
+            jr z, .n
+            xor a
+            ld (sid_dnew), a
+            ld b, a
+            ld a, 18                ; kapu ki, AD = 0, fél impulzusszélesség
+            call hs_w
+            ld a, 19
+            call hs_w
+            ld b, 8
+            ld a, 17
+            call hs_w
+.n:         ld d, (hl)
+            inc hl
+            ld e, (hl)
+            inc hl
+            ld b, (hl)
+            inc hl
+            ld (sid_dptr), hl
+            ld a, 20
+            call hs_w
+            ld b, e
+            ld a, 14
+            call hs_w
+            ld a, 15
+            call hs_w
+            ld b, d
+            ld a, 18
+            call hs_w
+            pop bc
+            scf
+            ret
+sid_dptr:   dw 0
+sid_dnew:   db 0
 sid_ctl:    ds 3
 sid_szoft:  ds 3
 sid_age:    db 0

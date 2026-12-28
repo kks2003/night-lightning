@@ -14,7 +14,8 @@ from engine import tvc_text  # noqa: E402
 
 B = os.path.join(HERE, "build")
 os.makedirs(os.path.join(B, "build"), exist_ok=True)
-hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK)
+hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"zene": dal.dal()}, dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK,
+        dobok_sid=dal.DOBOK_SID)
 with open(os.path.join(B, "build", "title.bin"), "wb") as f:
     f.write(tvc_text("Night Lightning")[:32].ljust(32))
 with open(os.path.join(B, "build", "menu_title.inc"), "w") as f:

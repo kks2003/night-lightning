@@ -101,8 +101,9 @@ def kockak(lista):
     return ", ".join(map(str, out + [255]))
 
 
-def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None):
-    """dalfajl: a dalok külön fájlba, ha máshová (például belapozandó memóriába) kerülnek"""
+def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None, dobok_sid=()):
+    """dalfajl: a dalok külön fájlba, ha máshová (például belapozandó memóriába) kerülnek
+    dobok_sid: dobonként (vezérlőbájt, frekvencia / 256, SR) képkockánként, legalább olyan hosszan, mint a dobok-ban"""
     sor = ["; hang.py írta, ne szerkeszd"]
     for k, t in tablak().items():
         sor.append("hp_%s:" % k)
@@ -122,6 +123,10 @@ def ir(fajl, dalok, hangszerek, dobok, effektek, dalfajl=None):
     sor.append("hang_opl_zaj: db 0Fh, 00h, 0F0h, 0Fh, 0, 01h, 0F0h, 0Fh, 0, 0Eh")
     sor.append("hang_dobok: dw " + ", ".join("hd_%d" % i for i in range(len(dobok))))
     sor += ["hd_%d: db %s" % (i, kockak(d)) for i, d in enumerate(dobok)]
+    sor.append("hang_dobok_sid: dw " + ", ".join("hds_%d" % i if i < len(dobok_sid) else "0" for i in range(len(dobok))))
+    for i, d in enumerate(dobok_sid):
+        assert len(d) >= sum(n for _, _, n in dobok[i])
+        sor.append("hds_%d: db %s, 255" % (i, ", ".join(str(x) for k in d for x in k)))
     sor.append("hang_effektek: dw " + ", ".join("he_%s" % n for n in effektek))
     for i, (n, (fontos, adat)) in enumerate(effektek.items()):
         sor.append("EFF_%s equ %d\nhe_%s: db %d, %s" % (n.upper(), i, n, fontos, kockak(adat)))

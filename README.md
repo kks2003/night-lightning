@@ -26,6 +26,7 @@ A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (
 
 - [`zene`](zene/): a játék zenéi
 - [`lib`](lib/): a hanglejátszó, a hangkártya-választó menü és a `.cas` fejléce; másolat a
-  [TVC-Programok](https://github.com/kks2003/TVC-Programok) `jatekkeszlet` és `zenemotor` könyvtárából
+  [TVC-Programok](https://github.com/kks2003/TVC-Programok) `jatekkeszlet` és `zenemotor` könyvtárából. Eltérés: a vSID-en a doboknak képkockánként
+  változó hullámformája van (`dobok_sid`)
 
 GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
