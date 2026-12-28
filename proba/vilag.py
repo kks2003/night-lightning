@@ -552,43 +552,6 @@ def poli(v, pontok, z, anyag, a=1., el=1.6, tukor=True):
         v._tesz(s, d > 0, z - np.clip(el - d, 0, None) * .9, anyag, a)
 
 
-def wisp(dol, lang):
-    """dol: -1 (balra dől) .. 1 (jobbra): a lefelé forduló oldal rövidebb és sötétebb, a felemelt nagyobb és világosabb"""
-    def r(v):
-        def oldal(q):                               # q: -1 bal, 1 jobb -> (szélesség, világosság, magasság)
-            le = q * dol
-            return (1 - .36 * le, 1 - .42 * le, -1.6 * le) if le > 0 else (1 + .05 * le, 1 - .22 * le, -1.4 * le)
-        kx = 12 + dol * 1.1                         # a törzs a lefelé forduló oldal felé látszik
-        for q in (-1, 1):
-            w, a, m = oldal(q)
-            X = lambda x: kx + q * (12 - x) * w  # noqa: E731
-            for pont, z, sz, el in ((((11, 6), (12, 6), (12, 16), (3, 17), (1.5, 14.5)), 2, .72, 1.6),
-                                    (((8, 9), (10, 9), (8, 14), (5, 15)), 2.8, .8, 1)):
-                p = [(X(x), y) for x, y in pont]
-                poli(v, p if q < 0 else p[::-1], z + m, "hajo", sz * a, el, False)
-            sx = np.clip(X(3.2), 1.9, 22.1)
-            for y0, h in ((3.5, 6), (12, 6.5)):     # hajtóművek
-                hw = 1.9 * (1 - .32 * max(0, q * dol) + .12 * max(0, -q * dol))
-                v.cso(sx - hw, y0, h, hw, 3 + m, True, "hajo", 0, .8 * a)
-                v.kor(sx, y0 + .6, hw * .8, 5.5 + m, "lap", "uveg", a=1.1 * a, el=.5)
-            b, e = sorted((sx, kx))
-            v.cso(b, 6.2, e - b, .9, 2 + m, anyag="hajo", karima=0, a=a)
-        s, X, Y = v.resz(0, 0, 24, 21)
-        t = np.hypot((X - kx) / 2.7, (Y - 10) / 9.5)                                      # törzs
-        v._tesz(s, t < 1, 4 + 4 * np.sqrt(np.clip(1 - t * t, 0, None)) - dol * (X - kx) * .9, "hajo", .84)
-        cx = kx + dol * 1.2
-        t = np.hypot((X - cx) / 1.9, (Y - 6.8) / 3.2)
-        v._tesz(s, t < 1, 9 + 2 * np.sqrt(np.clip(1 - t * t, 0, None)), "uveg", .95)
-        v._tesz(s, (np.abs(X - cx) < .9) & (np.abs(Y - 14) < 1.9), 10, "osi", 1.2)
-    k = gep(r)
-    for q in (-1, 1):
-        cx = int(np.clip(12 + dol * 1.1 + q * 8.8 * (1 - .36 * max(0, q * dol) + .05 * min(0, q * dol)), 1.9, 22.1) - .5)
-        for d, c in ((0, 15), (1, 13 if lang else 5)) + (((2, 5),) if lang else ()):
-            if 18 + d < 21:
-                k[18 + d, cx:cx + 2 - (d == 2)] = c
-    return k
-
-
 def szilank(_):
     def r(v):
         poli(v, ((12, 1), (12, 19), (10.5, 17), (.6, 5), (2, 1.5), (8, 5)), 3, "burok", .8, 2.4)
@@ -641,7 +604,7 @@ def muszer():
 
 
 def spriteok():
-    from grafika import agyu, felirat, golyo, kapszula, loves, mag, raketa, sorozat, villam
+    from grafika import agyu, felirat, golyo, kapszula, loves, mag, raketa, sorozat, villam, wisp
     ej = lambda k: np.where(k == 13, 5, EJ[k]).astype(np.uint8)  # noqa: E731
     e = [szilank(0), szilank(1), gyuru(0), gyuru(1)]
     l = [wisp(d / 2, f) for d in range(-2, 3) for f in (0, 1)]              # 0-9

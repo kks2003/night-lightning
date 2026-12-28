@@ -34,7 +34,7 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 ## Görgetős próba (`proba/`)
 
 Két fájl kell egy könyvtárba: [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pálya, [`nllevel1.lvl`](proba/nllevel1.lvl).
-TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy).
+TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
 - Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: M** vagy a botkormány második gombja; kilépés: ESC.
 - **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
@@ -55,11 +55,15 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - A program maga állítja a képmegszakítást a kép utolsó sorára, mert a kártya regisztereit csak a képen kívül szabad átírni.
 - A felhőben a zene lehalkul és elhallgat a dob; a felhőből kiérve visszatér.
 - **Fegyverek**, négy-négy szint: Pulse (egyenes sugár), Scatter (2-5 lövés legyezőben), Seeker (1-3 célkövető rakéta). A Core azonnal
-  egy szintet ad, a negyediken az Arcot tölti fel; a színes kapszula fegyvert vált, a szint marad. Minden hetedik kilőtt gép hagy
+  egy szintet ad, a negyediken az Arcot tölti fel; a színes kapszula fegyvert vált, a szint marad. Minden nyolcadik kilőtt gép hagy
   valamit, felváltva Core-t és kapszulát.
-- **Találat:** egy fegyverszint, az első szinten a hajó; három hajó van. Találat után 2 másodperc sérthetetlenség (villog). A gyűrűk
-  és a lövegek lőnek, de a felhőben rejtőző hajóra nem; az Arc a lövedékeket is elsöpri. A játék végén tűzre indul az új.
-- A Wisp öt fokozatban dől. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.
+- **Találat:** minden találat egy hajó. A Wisp szétrobban, a fegyver az első szintre esik, és a fejlesztéseiből legfeljebb két Core
+  szétrepül: 8 másodpercig pattognak a képen, az új hajó összeszedheti őket. Három hajó van, minden 20 000. pontnál jön egy (háromig).
+  A gyűrűk és a lövegek lőnek, a pálya második felében a szilánkok is, de a felhőben rejtőző hajóra senki; az Arc a lövedékeket is
+  elsöpri. A lövedékek szakaszonként gyorsulnak.
+- **Címképernyő** (`title.png`): 256 x 240-es, 16 színű kártyakép átlátszó háttérrel, a programban ZX7-tel tömörítve. Már a töltés
+  alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.
+- A Wisp képpontonként rajzolt (`grafika.py`), öt fokozatban dől. A gépek helye és sebessége 1/256 képpontos. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
 - Mérés (`build.py -DMERES`, emulátorban): három, egyenként a teljes pályát lefedő futásban játék közben nem maradt ki képkocka.
 - **Éjszaka és nappal:** a pálya harmadánál egy nagy villámcsapás nappalra vált, a vége előtt visszasötétedik. Az Arc mindig az ellenkezőjére vált: éjjel világít, nappal sötétít.

@@ -128,6 +128,57 @@ def agyu(irany, ej):
     return k
 
 
+WISP = """
+...........K
+..........KW
+..........KW
+.........KWW
+.........KWC
+......K..KWC
+.....KWK.KWC
+.....KWSKWSc
+.....KWSKWSB
+...KKKWSKWSB
+.KKWWSWSKSTT
+KWWWSTWSSWSW
+KWWSTTWSTTSS
+KWSTBBWSTBWS
+KSTBKKWSTBSS
+KTBK.KSTTKST
+KBK..KRRRKTS
+.K...KSTTBKS
+.....KKKKKKT
+..........KK
+............
+""".split()                                    # a bal fele, a jobb széle a tengely
+WISP_SZIN = {".": T, "K": 0, "W": 15, "S": 7, "T": 3, "B": 1, "C": 11, "c": 9, "R": 12}
+WISP_ARNY = np.arange(16)                       # egy fokkal sötétebb
+WISP_ARNY[[15, 7, 3, 11, 12]] = 7, 3, 1, 3, 4
+
+
+def wisp(dol, lang):
+    """a Wisp, a címkép hajója szerint. dol: -1 (balra dől) .. 1 (jobbra): a lefelé forduló oldal rövidebb és sötétebb"""
+    bal = np.array([[WISP_SZIN[c] for c in r] for r in WISP], np.uint8)
+    k = ures()
+    for q in (-1, 1):
+        o, le = bal.copy(), q * dol
+        if le > 0 or dol == 0 and q > 0:        # a fénytől elforduló oldal; a tengely mellett világos marad
+            o[:, :10] = WISP_ARNY[o[:, :10]]
+        w = 12 - int(round(3.2 * le if le > 0 else -1.2 * le))
+        o = o[:, ((np.arange(w) + .5) * 12 / w).astype(int)]
+        for x in (4, 5):                        # a hajtóművek lángja
+            x = int((x + .5) * w / 12)
+            y = int(np.nonzero(o[:, x] != T)[0].max()) + 1
+            for d, c in enumerate((14, 12) if lang else (15, 14)):
+                if y + d < 21:
+                    o[y + d, x] = c
+        if q < 0:
+            k[:, 12 - w:12] = o
+        else:
+            k[:, 12:12 + w] = o[:, ::-1]
+    return k
+
+
 def felirat(s, n, szin, alja, koz):
     """szöveg n-szeres betűkből, 4 sprite szélesen; középre -> 4 sprite"""
     k = np.full((21, 96), T, np.uint8)

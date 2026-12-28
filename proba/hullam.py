@@ -3,7 +3,7 @@ from vilag import AGYUK
 
 ZUHAN, LENG, IVEL, KOVET, FOLD = range(5)       # mozgás
 SZILANK, GYURU, AGYU = 0, 1, 2                  # fajta
-TUZ, NAP, VEGE = 0xFE, 0xFD, 0xFF               # parancsok: tűzgyorsaság, nappal / éjszaka, a pálya vége
+TUZ, NAP, SEB, VEGE = 0xFE, 0xFD, 0xFC, 0xFF    # parancsok: tűzgyorsaság, nappal / éjszaka, lövedéksebesség (negyed képpont), vége
 
 
 def hullamok():
@@ -19,7 +19,8 @@ def hullamok():
         e.append((m, p, ertek))
 
     # 1. éjszaka, a telep széle: ritka, egyszerű
-    parancs(1, TUZ, 90)
+    parancs(1, TUZ, 60)
+    parancs(1, SEB, 7)
     raj(5, SZILANK, ZUHAN, (60, 100, 140), 3)
     raj(18, GYURU, LENG, (90,))
     raj(26, SZILANK, IVEL, (30, 30, 30), 2)
@@ -30,7 +31,8 @@ def hullamok():
     raj(92, SZILANK, KOVET, (40, 170, 100), 3)
     raj(104, GYURU, LENG, (60, 100, 140), 3)
     # 2. éjszaka, a lakónegyed
-    parancs(116, TUZ, 70)
+    parancs(116, TUZ, 46)
+    parancs(116, SEB, 8)
     raj(118, SZILANK, IVEL, (30, 186, 30, 186), 2)
     raj(132, GYURU, LENG, (110, 60, 150), 3)
     raj(146, SZILANK, ZUHAN, (44, 60, 76, 92, 108), 1)
@@ -50,7 +52,8 @@ def hullamok():
     raj(318, SZILANK, ZUHAN, (40, 60, 160, 140, 100), 1)
     # 3. villámcsapás, nappal: gyorsabb rajok
     parancs(338, NAP, 1)
-    parancs(340, TUZ, 58)
+    parancs(340, TUZ, 38)
+    parancs(340, SEB, 9)
     raj(346, SZILANK, IVEL, (30, 30, 30, 30, 30), 1)
     raj(358, SZILANK, IVEL, (186, 186, 186, 186, 186), 1)
     raj(370, GYURU, LENG, (60, 110, 150), 1)
@@ -70,7 +73,8 @@ def hullamok():
     raj(542, SZILANK, KOVET, (160, 50, 110), 2)
     raj(554, GYURU, LENG, (150, 110, 70), 2)
     # 4. nappal, a gyártelep: a legnehezebb
-    parancs(576, TUZ, 44)
+    parancs(576, TUZ, 30)
+    parancs(576, SEB, 10)
     raj(578, GYURU, LENG, (50, 90, 130, 170), 1)
     raj(592, SZILANK, IVEL, (30, 186, 30, 186, 30, 186), 1)
     raj(604, SZILANK, KOVET, (100, 60, 140, 100), 2)
@@ -89,7 +93,8 @@ def hullamok():
     raj(758, SZILANK, ZUHAN, (100, 80, 120, 60, 140), 1)
     # 5. visszasötétedik: a romváros
     parancs(776, NAP, 0)
-    parancs(778, TUZ, 40)
+    parancs(778, TUZ, 26)
+    parancs(778, SEB, 11)
     raj(784, SZILANK, IVEL, (30, 30, 30, 30), 1)
     raj(794, GYURU, LENG, (60, 110, 160), 1)
     raj(806, SZILANK, KOVET, (40, 170, 100, 40, 170), 2)
@@ -106,5 +111,5 @@ def hullamok():
         assert 0 <= m - elozo < 256
         ki.append((m - elozo, kod, x))
         elozo = m
-    print("hullámok: %d gép" % sum(k < 0xFD for _, k, _ in ki))
+    print("hullámok: %d gép" % sum(k < 0xFC for _, k, _ in ki))
     return ki

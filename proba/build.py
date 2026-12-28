@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 build.py [-DMERES] -> night.cas és nllevel1.lvl (kell: sjasmplus, numpy, scipy)"""
+"""python3 build.py [-DMERES] -> night.cas és nllevel1.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
 import hashlib
 import os
 import pickle
@@ -16,7 +16,9 @@ import grafika as g  # noqa: E402
 import hang  # noqa: E402
 import hullam  # noqa: E402
 import vilag  # noqa: E402
+import zx7  # noqa: E402
 import numpy as np  # noqa: E402
+from PIL import Image  # noqa: E402
 from engine import tvc_text  # noqa: E402
 
 KAPCSOLOK = [a for a in sys.argv[1:] if a.startswith("-D")]
@@ -79,7 +81,7 @@ muszer = vilag.muszer()
 lapok = [(2, b"".join(csempe.negyes(k).ljust(256, b"\0") for k in vilag.spriteok()))]
 lapok += [(10 + n, csempe.tvc_bajtok(np.hstack([vilag.hatter(n), muszer]))) for n in range(3)]
 lapok += [(128 + i // 16384, tar[i:i + 16384]) for i in range(0, len(tar), 16384)]      # 128-tól: a lassú memória
-adat, tabla = b"NIGHT LIGHTNING3", []        # a szám a fájl változata: a programéval egyeznie kell
+adat, tabla = b"NIGHT LIGHTNING4", []        # a szám a fájl változata: a programéval egyeznie kell
 for l, d in lapok:
     n = -(-len(d) // 2048)
     assert n <= 8, (l, len(d))
@@ -89,7 +91,16 @@ if not KAPCSOLOK:
     with open(os.path.join(HERE, "nllevel1.lvl"), "wb") as f:
         f.write(adat)
 print("nllevel1.lvl: %d bájt" % len(adat))
-ki("hullam.inc", "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in hullam.hullamok()))
+# a címkép: title.png (palettás, a színek IRGB számok, 8 = átlátszó)
+cimkep = np.array(Image.open(os.path.join(HERE, "title.png")))
+adat_c = (cimkep[:, ::2] << 4 | cimkep[:, 1::2]).astype(np.uint8).tobytes()
+if not os.path.exists(os.path.join(B, "title.raw")) or open(os.path.join(B, "title.raw"), "rb").read() != adat_c:
+    with open(os.path.join(B, "title.zx7"), "wb") as f:
+        f.write(zx7.compress(adat_c))
+    with open(os.path.join(B, "title.raw"), "wb") as f:
+        f.write(adat_c)
+szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
+ki("hullam.inc", "            align 256\nszinusz:\n" + szin + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in hullam.hullamok()))
 sor = ["KEZDO_SOR equ %d" % ((vilag.SOR - 32) % 256), "SZAKASZOK equ %d" % len(szakaszok), "tolt_lapok: db " + ", ".join(map(str, tabla + [0])), "betuk:"]
 for c in range(32, 91):                         # bájtonként két képpont: bal AAh, jobb 55h
     j = g.JELEK.get(chr(c), "0" * 15)
