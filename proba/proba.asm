@@ -1110,19 +1110,51 @@ felhoben:   ld a, (allapot)
             ret
 
 ; ---- Arc: láncvillám legfeljebb három gépre, közben világos van -------------------------------
-arc:        ld hl, feny
+arc:        ld a, (sor)             ; a pálya első fele éjszaka, a második nappal
+            ld b, a
+            ld a, KEZDO_SOR
+            sub b
+            rlca
+            and 1
+            ld hl, nappal
+            cp (hl)
+            jr z, .nv
+            ld (hl), a              ; váltás: nagy villámcsapás, kétszer visszavillan
+            ld a, 24
+            ld (nap_t), a
+            ld a, EFF_DORGES
+            call hg_effekt
+.nv:        ld a, (nappal)
+            ld b, a                 ; B: b0 = világos
+            ld hl, nap_t
             ld a, (hl)
             or a
-            jr z, .sotet
+            jr z, .a
             dec (hl)
-            ld b, F_FENY
-            cp 34                   ; villanás, egy rövid sötét, aztán világos
-            jr c, .f
+            cp 21
+            jr nc, .a
+            cp 15
+            jr nc, .vv
+            cp 12
+            jr nc, .a
+            cp 5
+            jr c, .a
+.vv:        inc b
+.a:         ld hl, feny             ; az Arc az ellenkezőjére váltja: éjjel világít, nappal sötétít
+            ld a, (hl)
+            or a
+            jr z, .kesz
+            dec (hl)
+            cp 34                   ; villanás, egy rövid visszaváltás, aztán végig
+            jr c, .fo
             cp 37
-            jr nc, .f
-.sotet:     ld b, F_EJ
-.f:         ld a, b
-            ld (r_font), a
+            jr c, .kesz
+.fo:        inc b
+.kesz:      bit 0, b
+            ld a, F_EJ
+            jr z, .f
+            ld a, F_FENY
+.f:         ld (r_font), a
             ld a, (gombok)
             and 40h
             ld hl, arc_volt
@@ -1647,14 +1679,15 @@ ellenseg:   ld hl, ell_ido
             add a, (ix + 1)
             add a, K_ELL
             ld c, a
+            ld a, (r_font)          ; világosban a világos rajz, találatkor a másik
+            and F_EJ ^ F_FENY       ; 0 vagy 4
+            ld b, a
             ld a, (ix + 7)
             or a
-            jr z, .fe
-            dec (ix + 7)
-.fe:        ld hl, feny
-            or (hl)
+            ld a, b
             jr z, .f
-            ld a, 4                 ; villámfényben vagy találatkor a világos rajz
+            dec (ix + 7)
+            xor 4
 .f:         add a, c
             jr .rajz
 .robban:    inc a
@@ -2410,6 +2443,8 @@ toltes:     db 0
 csik_volt:  db 0FFh
 pont_uj:    db 0
 feny:       db 0
+nappal:     db 0
+nap_t:      db 0
 arc_volt:   db 0
 lanc_n:     db 0
 tav:        db 0

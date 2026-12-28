@@ -56,4 +56,6 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
 - Mérés (`build.py -DMERES`, emulátorban): több 44 másodperces futásban játék közben nem maradt ki képkocka; a kb. 62 000
   órajelből átlagosan kb. 37 000, a legrosszabb képkockában kb. 13 000 marad szabadon.
+- **Éjszaka és nappal:** a pálya felénél (kb. 20 másodperc) egy nagy villámcsapás nappalra vált, a pálya újrakezdődésekor vissza
+  éjszakára. Az Arc mindig az ellenkezőjére vált: éjjel világít, nappal sötétít.
 - Még nincs benne: pályavég, főellenség, a további pályák.
