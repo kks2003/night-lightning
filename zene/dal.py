@@ -245,33 +245,25 @@ def csend():
     return hang.Dal(TEMPO, {"c": "-/16", "z": "-/16"}, ("c .", "c .", "c .", "z ."))
 
 
-# A második pálya: e-moll, ugyanaz a lüktető basszus, fölötte hidegen csilingelő törtakkordok.
-KRISTALY = {
-    "a1": """B5/6 E5/2 G5/2 B5/4 A5/2      B5/4 G5/2 E5/2 -/2 E5/2 F#5/2 G5/2   C6/6 B5/2 G5/2 E5/4 G5/2   A5/8 F#5/4 D5/4
-             G5/6 F#5/2 E5/4 B4/4          D5/6 G5/2 B5/4 D6/4                  C6/6 B5/2 A5/4 C6/4        B5/8 D#5/4 F#5/4""",
-    "a2": """B5/6 E5/2 G5/2 B5/4 A5/2      B5/4 G5/2 E5/2 -/2 E5/2 F#5/2 G5/2   C6/6 B5/2 G5/2 E5/4 G5/2   A5/8 F#5/4 D5/4
-             E6/6 D6/2 B5/4 G5/4           A5/6 B5/2 C6/4 E6/4                  D#6/6 C6/2 B5/4 F#5/4      E5/12 -/4""",
-    "b": """E5/2 G5/2 B5/2 E6/2 D6/4 B5/4  D6/2 B5/2 G5/2 D5/2 G5/4 A5/4        C6/6 D6/2 E6/4 C6/4        B5/12 G5/4
-            A5/2 C6/2 E6/2 A6/2 G6/4 E6/4  F#6/6 E6/2 D6/4 A5/4                 G6/4 F#6/2 E6/2 D#6/4 B5/4 F#6/8 D#6/8""",
-    "c": "B5/12 -/4  C6/12 -/4  A5/12 -/4  F#5/4 A5/4 B5/4 D#6/4"}
-KRISTALY_AK = {"i": "Em Em C B", "a1": "Em Em C D Em G Am B", "a2": "Em Em C D G Am B Em", "b": "Em G C Em Am D B B", "c": "Em C Am B"}
+# A második pálya: e-moll, zakatoló gépház. Szaggatott tizenhatodos basszus (a párjával), kopogó dob, fölötte rövid, mély feleletek.
+FURO_BASSZUS = {"E": "E2 E3 G2 D3", "F": "F2 F3 A2 E3", "C": "C2 C3 E2 B2", "B": "B1 B2 D#2 A2", "G": "G2 G3 B2 F3"}
+FURO_AK = {"i": "E E E E", "a": "E E E E F F B B", "b": "E E G G C C F B"}
+FURO = {
+    "a": """-/16  -/4 E3/2 G3/2 A3/2 A#3/2 B3/4    -/16  -/4 E4/2 D4/2 B3/2 A3/2 G3/2 -/2
+            -/16  -/4 F3/2 A3/2 C4/2 B3/2 A3/4     -/16  B3/2 -/2 B3/2 -/2 D#4/2 F#4/2 A4/4""",
+    "b": """E4/2 -/2 E4/2 F4/2 E4/2 -/2 B3/4       -/16  D4/2 -/2 D4/2 E4/2 D4/2 -/2 A3/4  -/16
+            C4/2 -/2 C4/2 D4/2 C4/2 -/2 G3/4       -/16  F4/2 -/2 E4/2 -/2 D#4/2 -/2 C4/4  B3/12 -/4"""}
 
 
-def kristaly():
-    m = {k: "@0 " + le(v) for k, v in KRISTALY.items()}
+def furo():
+    m = {k: "@0 " + v for k, v in FURO.items()}
     m["csend"] = "-/64"
-    for a in "Em C D G Am B".split():
-        g, f = akkord(a)
-        g += 12 - (12 if g % 12 >= 7 else 0)
-        q = [g + x for x in FOK[f]] + [g + 12, g + 12 + FOK[f][1]]
-        m["t" + a] = "@4 " + " ".join(nev(q[i]) + "/1" for i in (4, 2, 3, 1, 2, 3, 0, 2, 4, 2, 3, 1, 2, 3, 1, 2))
-    m |= {"k" + k: kiseret(m[k][3:], KRISTALY_AK[k]) for k in ("a1", "a2")}
-    m |= {"b" + k: nyolcadok(basszus(v, k != "c"), 2) for k, v in KRISTALY_AK.items()}
-    m |= {"d": "0/2 2/2 1/2 0/2 2/2 0/2 1/2 2/2", "dt": "0/2 2/2 1/2 0/2 0/2 1/2 1/1 1/1 1/1 1/1", "di": "0/4 2/2 0/2 0/4 2/2 2/2",
-          "dc": "0/2 2/1 2/1 2/2 0/2 0/2 2/1 2/1 1/2 2/2"}
-    cs = lambda k: " ".join("t" + a for a in KRISTALY_AK[k].split())  # noqa: E731
-    return hang.Dal(TEMPO, m, ("csend | a1 a2 b c", cs("i") + " | ka1 ka2 " + cs("b") + " " + cs("c"), "bi | ba1 ba2 bb bc",
-                               "di di di dt |" + " d d d dt" * 6 + " dc dc dc dt"))
+    for k, ak in FURO_AK.items():
+        s = " ".join("{0}/1 {0}/1 -/1 {0}/1 {0}/2 {1}/1 -/1 {0}/1 {0}/1 -/1 {0}/1 {2}/2 {3}/1 {1}/1".format(*FURO_BASSZUS[a].split())
+                     for a in ak.split())
+        m |= {"p" + k: "@3 " + s, "b" + k: "@2 " + s}
+    m |= {"d": "0/2 2/1 2/1 1/2 2/2 0/1 0/1 2/2 1/2 2/2", "dt": "0/2 2/1 2/1 1/2 1/1 1/1 0/1 0/1 1/2 1/1 1/1 1/1 1/1"}
+    return hang.Dal(TEMPO, m, ("csend | a a b", "pi | pa pa pb", "bi | ba ba bb", "d d d dt | " + "d d d dt " * 6))
 
 
 # A második főellenség: e-fríg, szaggatottabb menet.

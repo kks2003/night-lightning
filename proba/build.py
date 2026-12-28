@@ -28,7 +28,7 @@ from engine import tvc_text  # noqa: E402
 
 # világ, főellenség, hullámok, zenék, név
 PALYAK = [(vilag, foellen, hullam.palya1, {"zene": dal.dal(), "fonok": dal.fonok()}, "DEAD COLONY"),
-          (vilag2, foellen2, hullam.palya2, {"zene": dal.kristaly(), "fonok": dal.fonok2()}, "CRYSTAL SHAFTS")]
+          (vilag2, foellen2, hullam.palya2, {"zene": dal.furo(), "fonok": dal.fonok2()}, "CRYSTAL SHAFTS")]
 KAPCSOLOK = [a for a in sys.argv[1:] if a.startswith("-D")]
 B = os.path.join(HERE, "build")
 os.makedirs(os.path.join(B, "build"), exist_ok=True)
