@@ -937,7 +937,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGD"
+fej:        db "NIGHT LIGHTNINGE"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1171,6 +1171,8 @@ sz_hiba:    db "Cannot load NLLEVEL1.LVL", 0Dh, 0Ah
 sz_hiba_v:
 sz_ment:    db "High scores saved", 0Dh, 0Ah
 sz_ment_v:
+sz_kosz:    db "Thanks for playing", 0Dh, 0Ah, "NIGHT LIGHTNING!", 0Dh, 0Ah
+sz_kosz_v:
 
 ; ---- főciklus: 50 képkocka/s ------------------------------------------------------------
 kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körönként)
@@ -1298,11 +1300,14 @@ kilep:      di
             db 04h
             ld a, (mentett)
             or a
-            jr z, .regi
+            jr z, .kosz
             ld de, sz_ment
             ld bc, sz_ment_v - sz_ment
             rst 30h
             db 22h
+.kosz:      ld hl, sz_kosz
+            ld bc, sz_kosz_v - sz_kosz
+            jp start.ir
 .regi:      exx
             pop hl
             pop de
