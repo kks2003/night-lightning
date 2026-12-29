@@ -1,9 +1,11 @@
 ; ---- a ranglista programjában (annak a betűivel): induláskor USE MOUSE?, minden betöltése, a pendrive és az egér cseréje;
 ;      kilépéskor a nem mentett ranglistához vissza a pendrive
 ; HL = szöveg, DE = hová: a kártya képére; induláskor fekete, különben átlátszó háttérrel
-eg_szoveg:  push hl
+eg_szoveg:  ld bc, szin_lila
+eg_szines:  push hl                 ; BC = a színei
             push de
-            ld hl, szin_lila
+            ld h, b
+            ld l, c
             call szinez
             call cim_lapok
             pop de
@@ -76,13 +78,21 @@ eg_var:     ld a, (irq_be)
 ; induláskor; IGEN után minden bent van: (megvan) nem 0
 eg_indul:   call eg_torol
             call eg_var             ; ami most le van nyomva, az nem számít
+            ld hl, sz_eg_kerd
+            ld de, 8000h + 202 * 128 + 44
+            ld bc, szin_sor
+            call eg_szines
             xor a
-.v:         ld (eg_igen), a
+.v:         ld (eg_igen), a         ; csak a válasz változik, törlés nélkül: a szóközei takarják a másikat
             ld hl, sz_eg_nem
+            ld de, 8000h + 220 * 128 + 48
+            ld bc, szin_sor + 12
             or a
             jr z, .n
             ld hl, sz_eg_igen
-.n:         call eg_ketto
+            ld de, 8000h + 220 * 128 + 46
+            ld bc, szin_sor
+.n:         call eg_szines
 .k:         call eg_var
             ld c, a
             bit 3, c
@@ -208,10 +218,9 @@ eg_igen:    db 0
 eg_csik:    dw 8000h + 226 * 128 + 22
 eg_fajlok:  db "LEVEL1", LASSU, "LEVEL2", LASSU - 8, "LEVEL3", LASSU - 16, "LEVEL4", LASSU - 24, "LEVEL5", LASSU - 32
             db "ENDING", LASSU - 40, "MUSICS", L_ZENEK, 0
-sz_eg_nem:  db "           USE MOUSE?", 0
-            db "         (NO)     YES", 0
-sz_eg_igen: db "           USE MOUSE?", 0
-            db "          NO     (YES)", 0
+sz_eg_kerd: db "USE MOUSE?", 0
+sz_eg_nem:  db " < NO > ", 0
+sz_eg_igen: db " < YES > ", 0
 sz_eg_tolt: db "        LOADING ALL FILES", 0
 sz_eg_csere: db " REMOVE PENDRIVE, INSERT MOUSE", 0
             db "       ESC: WITHOUT MOUSE", 0
