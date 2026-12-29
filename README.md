@@ -3,6 +3,12 @@
 Készülő, saját sci-fi lövöldözős játék TVC-re, TVC256k++ kártyával: a Wisp nevű hajó ionviharban, éjszaka
 repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főellenség, befejezés, ranglista. A játék a [`proba`](proba/) könyvtárban van.
 
+![Night Lightning](bemutato/thumbnail.png)
+
+- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `night.cas`, az öt pálya és a befejezés. Mind egy könyvtárba kell a kártya
+  meghajtóján, indítás: `LOAD "NIGHT"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
+- **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
+
 ## Zene: Dead Colony (első pálya, vázlat)
 
 Saját szerzemény. Hangminta a vSID-en: [`dead_colony.mp3`](zene/dead_colony.mp3). A program:
