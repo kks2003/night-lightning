@@ -225,7 +225,11 @@ sz_szem:    ld a, (sz_ido)
             cp 3
             jr nc, .g
             inc (hl)
-.g:         ld b, 3
+.g:         ld c, 10                ; az őrszemek ereje a fokozattól függ
+            ld a, (n_ero)
+            call skala
+            ld (.ero + 3), a
+            ld b, 3
             xor a
 .o:         push bc
             push af
@@ -234,7 +238,7 @@ sz_szem:    ld a, (sz_ido)
             call hull_egy
             pop af
             ld (ix + 5), a
-            ld (ix + 6), 14
+.ero:       ld (ix + 6), 10
             ld (ix + 3), 20
             add a, 85
             pop bc

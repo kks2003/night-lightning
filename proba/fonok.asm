@@ -789,7 +789,11 @@ fo_szem:    IF RESZ == 5
             ENDIF
             ld c, 192
             jp hull_egy
+            IF RESZ == 5            ; itt minden nyitásért meg kell küzdeni: tovább marad nyitva
+.ido:       db 160, 10, 190, 10, 70
+            ELSE
 .ido:       db 160, 10, 130, 10, 70
+            ENDIF
 
 ; három lövedék a magból, legyezőben; felváltva két minta
 fo_szor:    ld ix, golyo + N_GOL * G_MERET

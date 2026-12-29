@@ -96,7 +96,7 @@ def villam(f):
 
 
 def adatok():
-    k = fogep.keszlet(gep, MAG_R, KAROK, MAG_R, "5", 232)
+    k = fogep.keszlet(gep, MAG_R, KAROK, (6, 4, 4, 8), "5", 232)
     t, alap, mag, kar, hit = k
     hit[hit == 2] = 1
     hit[hit == 3] = 1
@@ -114,7 +114,7 @@ def adatok():
     k = np.frombuffer(b"".join(tar), np.uint8).reshape(-1, 64), alap, mag, kar, hit
     spr = vilag5.spriteok()
     spr[14:16] = spr[16:18]                    # a tüske helyén itt őrszemek keringenek
-    ki, a = fogep.adatok(spr, k, (0, 0, 160), ((18, 48), (110, 48)), SZEM, MAG_R, KAROK)
+    ki, a = fogep.adatok(spr, k, (0, 0, 110), ((18, 48), (110, 48)), SZEM, MAG_R, KAROK)
     from foellen import asm
     return ki, a + asm({}, sz_villam=v)
 
