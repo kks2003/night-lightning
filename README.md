@@ -22,6 +22,11 @@ nem vágja el a lüktetést.
 A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (kell: sjasmplus). A lejátszó a
 [`lib/hang.inc`](lib/hang.inc). Az Ep128web magjával, vSID-del kipróbálva; valódi gépen még nem futott.
 
+## Kiskönyv
+
+Történet, képek, használati útmutató: [`Night_Lightning_kiskonyv.pdf`](konyv/Night_Lightning_kiskonyv.pdf) (magyar),
+[`Night_Lightning_manual.pdf`](konyv/Night_Lightning_manual.pdf) (angol). Fordítás: `python3 konyv/build.py`.
+
 ## Könyvtárak
 
 - [`zene`](zene/): a játék zenéi
