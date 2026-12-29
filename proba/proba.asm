@@ -4175,11 +4175,11 @@ sc_fej:     db "NIGHT LIGHTNING!"
 sc:         db "KKS2003 ", "0500000", 5, 1
             db "BERY    ", "0350000", 5, 1
             db "DOBERDO ", "0250000", 4, 1
-            db "MAGPIE  ", "0180000", 3, 1
-            db "VOLTA   ", "0120000", 3, 0
-            db "TINKER  ", "0080000", 2, 1
-            db "COMET   ", "0050000", 1, 1
-            db "ROOKIE  ", "0020000", 1, 0
+            db "FAF     ", "0180000", 3, 1
+            db "ANYSTONE", "0120000", 3, 0
+            db "GECO    ", "0080000", 2, 1
+            db "ENTARY  ", "0050000", 1, 1
+            db "MIROLI  ", "0020000", 1, 0
             assert $ - sc == SC_DB * SC_MERET
 basic_sp:   dw 0
 csalas:     db 0                    ; IDEIGLENES: nem 0: sérthetetlen
