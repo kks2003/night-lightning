@@ -191,7 +191,7 @@ def betukeszlet():
     ki = b""
     for szin in ("feher", "arany"):
         for c in range(32, 96):
-            ch = chr(c) if chr(c) in betu.BETU else " "
+            ch = chr(c) if chr(c) in betu.BETU or chr(c) in betu.EKEZET else " "
             k = betu.jel(ch, szin) if ch != " " else np.full((16, 8), T)
             ki += negyes(k[:8]) + negyes(k[8:])
     return ki
@@ -277,15 +277,36 @@ and the TVC256K++ card
 
 
 *Idea, design, testing
-KKS2003
+Károly Kiss (KKS2003)
 
 
 *Code, graphics, music
-Claude
+Claude (Anthropic)
 
 
-*Special thanks
-to everyone who still
+*Special thanks to
+
+
+*Zoltán Vass
+for creating
+the TVC256K++ card
+
+
+*Zsolt Bertók (Bery)
+for bringing TVC
+programming back to life
+
+
+*The TVC group
+for keeping
+the machine alive
+
+
+*ChatGPT
+for the title picture
+
+
+*and to everyone who still
 turns on a TVC
 
 
@@ -313,14 +334,14 @@ def szoveg_asm():
     ki = []
     for nev, s in SZOVEG.items():
         ki.append("vs_%s:" % nev)
-        for l in s.upper().split("\n"):
+        for l in betu.kod(s.upper()).split("\n"):
             ar = l.startswith("*")
             l = l.lstrip("*")
             assert len(l) <= 32, l
             if l.startswith("####"):
                 ki.append("            db %d\nvs_pont:    db \"       \", 0" % ((32 - 7) // 2))
             else:
-                assert all(c in betu.BETU for c in l), l
+                assert all(c in betu.BETU or c in betu.EKEZET for c in l), l
                 ki.append("            db %d%s, 0" % ((32 - len(l)) // 2 + 128 * ar, ', "%s"' % l if l else ""))
         ki.append("            db 0FFh")
     ki.append("vs_ut:")

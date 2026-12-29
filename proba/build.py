@@ -136,13 +136,19 @@ with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a
     k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
     k[k == 8] = 0
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
-for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 14))):
-    k = hud.szo(s, (15, a, {10: 2, 11: 3, 14: 6}[a]))
+for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 12), ("< NO >", 11), ("< YES >", 14))):
+    k = hud.szo(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]))
     k = np.repeat(k, 2, 1)
     x = (96 - k.shape[1]) // 2
     k = np.pad(np.where(k == 0, 8, k), ((0, 0), (x, 96 - x - k.shape[1])), constant_values=8)
-    with open(os.path.join(B, "neh%d.zx7" % i), "wb") as f:
+    with open(os.path.join(B, "neh%d.zx7" % i if i < 3 else "kerd%d.zx7" % (i - 3)), "wb") as f:
         f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
+with open(os.path.join(B, "kerdes.zx7"), "wb") as f:       # a címképen, ESC-re
+    k = np.hstack(g.felirat("QUIT GAME?", 1, 8, (15, 14, 6), 144))
+    f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
+with open(os.path.join(B, "szunet.zx7"), "wb") as f:       # a szünet feliratai: 12 sprite
+    k = g.felirat("PAUSE", 2, 8, (15, 13, 5)) + g.felirat("CONTINUE", 1, 8, (15, 14, 6)) + g.felirat("MAIN MENU", 1, 5, (15, 14, 6))
+    f.write(zx7.compress(b"".join(csempe.negyes(x).ljust(256, b"\0") for x in k)))
 nevek, kepek = [], []
 for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
     nevek.append("            dw nev_n%d, nev_m%d\n" % (i, i))
@@ -156,7 +162,8 @@ for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
 ki("nevek.inc", "".join(nevek + kepek))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
-ki("hud.inc", "KEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % ((vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1])
+ki("hud.inc", "KEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % ((vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
+   + "GYOZ_IDO    equ 330\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka
 hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"vege": dal.vege(), "gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)
 ki("intro.inc", dal.intro().asm("intro") + "\n")
@@ -178,12 +185,36 @@ def fordit(n):
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
+# a titkos zenehallgató: név, zene (a közös programban lévőnek a címkéje)
+ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYAK] + [
+    ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [
+    (n, p[3]["fonok"]) for n, p in zip(("THE WARDEN", "THE OREBREAKER", "THE LEVIATHAN", "THE HAMMERWORKS", "HEART OF STORM"), PALYAK)] + [
+    ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", "hz_vege")]
+dalok = [z for _, z in ZENEK if not isinstance(z, str)]
+ki("zenek.inc", "".join('            db " %s", 0\n' % n.ljust(15) for n, _ in ZENEK) + "zn_dalok:\n" + "".join(
+    "            dw %s\n" % (z if isinstance(z, str) else dalok.index(z)) for _, z in ZENEK))
+ki("radio.zx7", zx7.compress(tabla.fejlec("WISP RADIO")))
 kozos_t, ranglista, _ = fordit(9)
 with open(os.path.join(B, "tabla.bin"), "wb") as f:
     f.write(ranglista)
 print("ranglista: %d bájt" % len(ranglista))
 kozos, _, cas = fordit(0)
 assert kozos == kozos_t
+k, o, _ = fordit(8)
+assert k == kozos
+jel = dict(q.split(": EQU ") for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "8.sym")).read().splitlines() if ": EQU " in q)
+adat = o.ljust(8192, b"\0")
+for i, d in enumerate(dalok):
+    ki("dal.asm", "            org %s\n%s\n" % (jel["DAL_ITT"], d.asm("dal")))
+    subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "build", "dal.asm")])
+    d = open(os.path.join(B, "dal.bin"), "rb").read()
+    assert len(d) <= 2048
+    adat += d.ljust(2048, b"\0")
+adat = b"NIGHT LIGHTNING9" + adat.ljust(3 * 16384, b"\0")
+assert len(adat) == 16 + 3 * 16384
+with open(os.path.join(B if KAPCSOLOK else HERE, "nlmusics.lvl"), "wb") as f:
+    f.write(adat)
+print("nlmusics.lvl: %d bájt, a program %d" % (len(adat), len(o)))
 with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
     f.write(cas)
 print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
@@ -194,7 +225,7 @@ for n, (v, f, h, z, _) in enumerate(PALYAK, 1):
     tar, veg = palyafajl(rajzok[n - 1], v, f)
     k, o, _ = fordit(n)
     assert k == kozos, "a közös rész eltér"
-    adat = b"NIGHT LIGHTNING8" + tar + o.ljust(8192, b"\0") + veg      # a szám a fájl változata: a programéval egyeznie kell
+    adat = b"NIGHT LIGHTNING9" + tar + o.ljust(8192, b"\0") + veg      # a szám a fájl változata: a programéval egyeznie kell
     assert len(adat) == 16 + 32 * 16384, len(adat)
     nev = "nllevel%d.lvl" % n
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
@@ -205,7 +236,7 @@ ki("vegso_zene.inc", dal.szokes().asm("szokes") + "\n" + dal.befejezes().asm("ve
 k, o, _ = fordit(len(PALYAK) + 1)
 assert k == kozos
 assert len(o) <= 8192, len(o)
-adat = b"NIGHT LIGHTNING8" + vegso.fajl(o)
+adat = b"NIGHT LIGHTNING9" + vegso.fajl(o)
 assert len(adat) == 16 + 32 * 16384, len(adat)
 with open(os.path.join(B if KAPCSOLOK else HERE, "nlending.lvl"), "wb") as q:
     q.write(adat)

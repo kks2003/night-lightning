@@ -31,6 +31,8 @@ PALYA       equ 0C000h              ; 128 x 24 bájt; a másik félé +2000h
 L_CSERE     equ PALYA + 0C00h       ; soronként a cserelista címe
 L_MASZK     equ PALYA + 0D00h       ; soronként 24 bit: felhő
 L_EXTRA     equ 48h                 ; a lassú memóriában a ranglista programja
+L_ZENEK     equ 49h                 ; a zenehallgató fájlja (NLMUSICS.LVL)
+Z_DARAB     equ 3                   ; 16 KB-os darabjai
 LASSU       equ 78h                 ; az első pálya helye a lassú memóriában: 780000h; a többié 80000h-val lejjebb
 ; a fájl részei a lassú memóriában, 256 bájtban: szakaszok, a főellenség (32 KB), bemondás (32 KB), OVL, sprite-ok, hátterek
 FO_TAR      equ SZAKASZOK * 0A0h
@@ -116,6 +118,7 @@ start:      push ix
             jp nz, tolt_hiba
             ld a, 1
             ld (megvan), a
+            ld (gomb_v), a
             di
             ld sp, verem
             ld hl, 0038h
@@ -341,16 +344,19 @@ vegso:      ld de, H_OVL
             call ovl_be
             jp OVL
 ; a ranglista; A: 0 a címképről, 1 játék után
-tabla_be:   push af
-            ld a, (lassu)
-            push af
+tabla_be:   ld (valasz), a
             ld a, L_EXTRA
-            ld (lassu), a
+; a lassú memória A. 64 KB-jának elejéről az OVL-re, és indul
+lassu_ovl:  ld hl, lassu
+            ld b, (hl)
+            ld (hl), a
+            push bc
             ld de, 0
             call ovl_be
-            pop af
+            pop bc
+            ld a, b
             ld (lassu), a
-            pop af
+            ld a, (valasz)
             jp OVL
 ; 8 KB a lassú memóriából (DE) az OVL-re
 ovl_be:     ld hl, 104h
@@ -579,11 +585,11 @@ cim_ki:     di
             ret
 ; LOADING... a belapozott képre, a későbbi PRESS FIRE helyére
 ; a fokozat neve a címképre, a PRESS FIRE alá: 96 x 11 képpont
-neh_ir:     ld a, 6
-            call lap
-            ld a, 7
-            call lap3
-            ld a, (nehezseg)
+neh_ir:     ld a, (nehezseg)
+; A = hányadik felirat (3, 4: a kilépés kérdésének két válasza)
+.a:         push af
+            call cim_lapok
+            pop af
             add a, a
             ld e, a
             ld d, 0
@@ -596,10 +602,14 @@ neh_ir:     ld a, 6
             ld de, 8000h + 224 * 128 + 40
             ld bc, 11 * 256 + 48
             call kiir.b
-            ld a, L_PALYA
+lap_vissza: ld a, L_PALYA           ; ahogy a játék és a címkép ciklusa várja
             call lap3
             ld a, 3
             jp lap
+cim_lapok:  ld a, 6
+            call lap
+            ld a, 7
+            jp lap3
 neh_volt:   db 3
 tolt_felirat:
             ld hl, (cim_load)
@@ -694,7 +704,14 @@ csillagos:
             ret
 cim_reg2:   db 9Eh, 2, 94h, 255, 95h, 255, 0FFh
 ; a pálya már bent van: zene, villogó PRESS FIRE
-cim:        call fekete             ; (a címkép eltakarja)
+cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövünk vissza: a zene szól, az ég a helyén van
+            or a
+            jr z, .teljes
+            call kep_el
+            call ovl_cim
+            call cim_bont
+            jr .kozos
+.teljes:    call fekete             ; (a címkép eltakarja)
             call ovl_cim
             call sprite_be
             ld hl, 0
@@ -708,12 +725,9 @@ cim:        call fekete             ; (a címkép eltakarja)
             ld a, (bejott)
             or a
             call nz, bejon
-            ld hl, cim_reg
-            call regs
-            ld hl, cim_reg2
-            call regs
-            xor a
-            ld (r_scroll), a
+.kozos:     call cim_kepre
+            ld hl, 0
+            ld (tetlen), hl
             ld hl, s_x + 2 * S_SZOV
             ld a, 104
             ld b, 4
@@ -736,8 +750,13 @@ cim:        call fekete             ; (a címkép eltakarja)
             inc a
             djnz .f
             call neh_ir
+            ld hl, zene_el
+            ld a, (hl)
+            ld (hl), 0
+            or a
+            jr nz, .k
             call zene_init
-            ld hl, (cim_zene)
+            ld hl, hz_intro
             call hg_zene
             call it_be
 .k:         ld a, (kesz)
@@ -771,9 +790,13 @@ cim:        call fekete             ; (a címkép eltakarja)
             ld h, 0
             call csill_pal
             call bemenet
-            bit 3, a
-            jp nz, kilep
+            ld hl, uj_gomb
+            bit 3, (hl)
+            jp nz, kerdes
             ld c, a
+            call lock_e
+            jp nz, zenek
+            ld a, c
             and 3
             ld hl, neh_volt
             cp (hl)
@@ -895,7 +918,8 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             jr nz, .zar
             ld a, (t_lap)
             inc a
-            cp DARAB
+            ld hl, t_db
+            cp (hl)
             jr nz, .l               ; a végén: kész (Z)
 .zar:       push af
             ld a, FV_ZAR
@@ -911,7 +935,8 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING8"
+fej:        db "NIGHT LIGHTNING9"
+t_db:       db DARAB                ; ennyi 16 KB-os darab van a fájlban
 ; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
 olvas:      ld (.f + 1), a
             ld a, FV_OLVAS
@@ -1064,7 +1089,8 @@ tolt_os:    ld de, fajlnev
             jr nz, .hiba
             ld a, (t_lap)
             inc a
-            cp DARAB
+            ld hl, t_db
+            cp (hl)
             jr nz, .l
 .kesz:      rst 30h
             db 0D4h
@@ -1095,6 +1121,7 @@ t_lap:      db 0
 fajlnev:    db 12, "NLLEVEL1.LVL"
 fajl_p:     db "LEVEL"
 fajl_v:     db "ENDIN"
+fajl_z:     db "MUSIC"
 sz_hiba:    db "Cannot load NLLEVEL1.LVL", 0Dh, 0Ah
 sz_hiba_v:
 
@@ -1115,8 +1142,6 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             pop af
             call nc, ovl_gorget
             call bemenet
-            bit 3, a
-            jp nz, kilep
             ld (nyers), a
             ld a, (allapot)
             or a
@@ -1138,7 +1163,10 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
-            jr kor
+            ld a, (uj_gomb)
+            bit 3, a
+            call nz, szunet
+            jp kor
 
 ; vissza a címképernyőre, illetve új játék a pálya elejéről: a változók a kezdőértékükre
 cimre:      ld a, (allapot)         ; ha a pálya megvan, jön a következő: a fegyver, a hajók és a pontok maradnak
@@ -1166,12 +1194,16 @@ cimre:      ld a, (allapot)         ; ha a pálya megvan, jön a következő: a 
             call alaphelyzet
             ld a, 1
             jp tabla_be
+cim_vissza: xor a
+            ld (vege_t), a
+            ld sp, verem
+            jp cim
 ujcim:      ld hl, cim
             jr ujra.k
-cim_tabla:  di
-            ld sp, verem
-            call jatek_vege
-            call alaphelyzet
+cim_tabla:  ld sp, verem            ; közben végig szól a címkép zenéje
+            ld a, 1
+            ld (zene_el), a
+            call kep_el
             xor a
             jp tabla_be
 ujra:       ld hl, palya_be
@@ -1180,6 +1212,8 @@ ujra:       ld hl, palya_be
             push hl
             call jatek_vege
             call alaphelyzet
+            xor a
+            ld (zene_el), a
             ld hl, pont
             ld b, 7
 .p:         ld (hl), '0'
@@ -1332,7 +1366,12 @@ irq_kep:    ld a, (kesz)
             out (c), a
             xor a
             ld (kesz), a
-.zene:      call hg_tick
+.zene:      ld a, (szun)            ; szünetben néma, és nem lép tovább
+            or a
+            jr z, .szol
+            ld hl, nulla
+            jr .h2
+.szol:      call hg_tick
             ld a, (cel_hang)        ; a hangerő lépésenként ér a céljához
             ld b, a
             ld hl, hangero
@@ -1673,6 +1712,26 @@ bemenet:    ld a, (0B11h)
             or 9
             call .sor
             ld a, b
+            or 2                    ; W
+            out (3), a
+            in a, (58h)
+            bit 2, a
+            jr nz, .w
+            set 2, d
+.w:         ld a, b
+            or 4                    ; A, S, D
+            out (3), a
+            in a, (58h)
+            bit 6, a
+            jr nz, .a
+            set 1, d
+.a:         bit 2, a
+            jr nz, .s
+            set 4, d
+.s:         bit 1, a
+            jr nz, .d
+            set 0, d
+.d:         ld a, b
             or 7
             out (3), a
             in a, (58h)
@@ -1698,7 +1757,13 @@ bemenet:    ld a, (0B11h)
             xor 0Fh
             ld (hl), a
             ld (hg_reteg), a
-.t:         ld a, d
+.t:         ld hl, gomb_v           ; (uj_gomb): ami az előző hívás óta lett lenyomva
+            ld a, (hl)
+            cpl
+            and d
+            ld (hl), d
+            ld (uj_gomb), a
+            ld a, d
             ld (gombok), a
             ret
 .sor:       out (3), a
@@ -1729,6 +1794,9 @@ zene_init:  call hg_init
             ret
 zene_szol:  db 0Fh                  ; a lejátszó rétegei: 0Fh vagy 0; új játéknál és pályánál is marad
 m_volt:     db 0
+gomb_v:     db 0
+uj_gomb:    db 0
+nulla:      db 0
 
 ; ---- a Wisp --------------------------------------------------------------------------------
 hajo:       ld a, (allapot)
@@ -2140,28 +2208,19 @@ vege:       ld a, (allapot)
             ret c
             ld hl, s_x + 2 * S_SZOV
             ld de, s_be + S_SZOV
-            ld bc, 8 * 256 + 72
+            ld bc, 4 * 256 + 72     ; (gomb nélkül is továbbmegy, ezért nincs alatta PRESS FIRE)
 .k:         ld (hl), c              ; X
             push hl
             push bc
             ld bc, 32
             add hl, bc
             pop bc
-            ld a, b                 ; az első négy a felső sor
-            cp 5
-            ld a, 104
-            jr nc, .y
-            ld a, 136
-.y:         ld (hl), a
+            ld (hl), 104
             ld hl, -32
             add hl, de
-            ld a, b
-            cp 5
             ld a, (allapot)
-            jr nc, .fs
-            xor a
-.fs:        cp 3                    ; GAME OVER vagy LEVEL CLEAR
-            ld a, K_SZOV + 8
+            cp 3                    ; GAME OVER vagy LEVEL CLEAR
+            ld a, K_SZOV + 4
             jr nz, .go
             add a, 8
 .go:        sub b
@@ -2174,14 +2233,21 @@ vege:       ld a, (allapot)
             inc de
             ld a, c
             add a, 24
-            cp 72 + 96
-            jr c, .c
-            ld a, 72
-.c:         ld c, a
+            ld c, a
             djnz .k
             ld hl, (vege_ido)
             inc hl
             ld (vege_ido), hl
+            ld a, (allapot)
+            cp 3
+            jr nz, .go2
+            ld de, GYOZ_IDO         ; a LEVEL CLEAR dallamának vége: villámcsapás
+            push hl
+            or a
+            sbc hl, de
+            pop hl
+            jp nc, csapas
+.go2:
             ld a, h
             cp high VEGE_IDO
             jp z, cimre
@@ -2200,6 +2266,9 @@ vege:       ld a, (allapot)
 .le:        ld a, (hl)
             cp 61
             ret nz
+            ld a, (allapot)
+            cp 3
+            jp z, csapas
             jp cimre
 
 ; B = X, C = Y (sprite-koordináta) -> Z: a sprite közepe felhőben van; A, B, DE, HL elromlik
@@ -3924,6 +3993,8 @@ t_adat:     dw 0
 t_hang:     db 0
 ; ezek új játéknál a kezdőértékükre állnak
 valt:
+r_spr:      db 2                    ; a látszó sprite-lap
+szun:       db 0                    ; nem 0: szünet
 irq_be:     db 0
 hangero:    db HANGERO
 cel_hang:   db HANGERO
@@ -4048,35 +4119,46 @@ lassu:      db LASSU
 megvan:     db 0                    ; bitenként: melyik pálya van már a lassú memóriában
 kell:       db 0
 cim_gomb:   db 0
+zene_el:    db 0                    ; nem 0: a címkép zenéje a képváltás alatt is szól
 atvitt:     ds 3                    ; fegyver, szint, hajók
             include "build/szinusz.inc"
             include "../lib/zx7.inc"
             include "beszed.asm"
             include "bejon.asm"
+            include "szunet.asm"
             include "hang.inc"
+            include "build/intro.inc"
 fo_kozos_v:
 ; ---- innentől pályánként más; a program fájljában a címképernyő adatai ----------------------------------------
 OVL:
             IF RESZ >= 6
             IF RESZ == 6
             include "vegso.asm"
-            ELSE
+            ENDIF
+            IF RESZ == 8
+            include "zenek.asm"
+            ENDIF
+            IF RESZ == 9
             include "tabla.asm"
             ENDIF
             ENDIF
             IF RESZ == 0
 cim_kep:    dw cim_k
 cim_load:   dw cim_l
-cim_zene:   dw hz_intro
 cim_neh:    dw neh_k
+cim_kerd:   dw kd_kep
+cim_szun:   dw sz_kep
 nevek:      include "build/nevek.inc"
 cim_k:      incbin "build/title.zx7"
 cim_l:      incbin "build/loading.zx7"
-neh_k:      dw neh_0, neh_1, neh_2
+neh_k:      dw neh_0, neh_1, neh_2, kd_0, kd_1
 neh_0:      incbin "build/neh0.zx7"
 neh_1:      incbin "build/neh1.zx7"
 neh_2:      incbin "build/neh2.zx7"
-            include "build/intro.inc"
+kd_kep:     incbin "build/kerdes.zx7"
+kd_0:       incbin "build/kerd0.zx7"
+kd_1:       incbin "build/kerd1.zx7"
+sz_kep:     incbin "build/szunet.zx7"
             ENDIF
             IF RESZ >= 1 && RESZ <= 5
             dw hz_zene, hullam + 1
@@ -4119,16 +4201,18 @@ kezdet:     ret
             ENDIF
 cim_kep     equ OVL
 cim_load    equ OVL + 2
-cim_zene    equ OVL + 4
-cim_neh     equ OVL + 6
-nevek       equ OVL + 8
+cim_neh     equ OVL + 4
+cim_kerd    equ OVL + 6
+cim_szun    equ OVL + 8
+nevek       equ OVL + 10
             ENDIF
             IF RESZ >= 6
 cim_kep     equ OVL
 cim_load    equ OVL + 2
-cim_zene    equ OVL + 4
-cim_neh     equ OVL + 6
-nevek       equ OVL + 8
+cim_neh     equ OVL + 4
+cim_kerd    equ OVL + 6
+cim_szun    equ OVL + 8
+nevek       equ OVL + 10
             ENDIF
 ovl_end:
 EXTRA       equ OVL + CIM_HOSSZ     ; a program fájljában a címképernyő után: a ranglista programja

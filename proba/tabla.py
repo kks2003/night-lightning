@@ -32,11 +32,11 @@ def villam(k, x0, y0, x1, y1, mag, kitores=5, vast=1.6, szin=(15, 13, 5)):
     k[t < vast * .6] = szin[0]
 
 
-def fejlec():
+def fejlec(szoveg="HIGH SCORES"):
     k = np.full((44, 256), 8, int)
     villam(k, 0, 24, 256, 20, 4, 11)
     villam(k, 0, 14, 256, 30, 9, 9, 1.0, (13, 5, 1))
-    m = np.kron(betuk("HIGH SCORES"), np.ones((2, 2), bool)).astype(bool)
+    m = np.kron(betuk(szoveg), np.ones((2, 2), bool)).astype(bool)
     m = np.pad(m, 3)
     y0, x0 = 4, (256 - m.shape[1]) // 2
     szel = np.zeros_like(m)

@@ -249,31 +249,7 @@ tuzek:      ld ix, vs_tuz
 ; A = a kártya képének módja
 modra:      ld b, a
             ld a, 0A0h
-; A = regiszter, B = érték
-ki_reg:     ld c, a
-            di
-            push bc
-            ld a, (gfx)
-            ld c, a
-            pop de
-            out (c), e
-            inc c
-            out (c), d
-            ei
-            ret
-; egy képkocka vége
-varj:       ld a, 1
-            ld (kesz), a
-.v:         ld a, (kesz)
-            or a
-            jr nz, .v
-            ret
-; mind a négy TVC szín A
-egyszin:    out (60h), a
-            out (61h), a
-            out (62h), a
-            out (63h), a
-            ret
+            jp ki_reg
 ; ---- 2. a Hollow Moon: távolodik, vihar, egy utolsó nagy villám, csend, fények
 vihar:      xor a
             call modra
@@ -523,22 +499,47 @@ gorgo:      xor a
             jr c, .vege
 .kk:        call varj
             jr .k
-.vege:      ld a, 80h               ; megáll; tűzre, vagy fél perc múlva a ranglista jön
+.vege:      ld a, 80h               ; megáll; villogó PRESS FIRE, tűzre a ranglista jön
             ld (r_scroll), a
-            ld hl, 0
-            ld (tetlen), hl
-.v:         call varj
-            call pisla
-            ld a, c
-            and 20h
-            jr nz, .ki
-            ld hl, (tetlen)
+            ld hl, s_x
+            ld de, s_y
+            ld bc, 4 * 256 + 104
+            ld a, K_SZOV + 4
+            ld ix, s_faz
+.pf:        ld (hl), c
             inc hl
-            ld (tetlen), hl
-            ld a, h
-            cp 6
-            jr c, .v
-.ki:        jp cimre.cim
+            inc hl
+            ex de, hl
+            ld (hl), 222
+            inc hl
+            inc hl
+            ex de, hl
+            ld (ix), a
+            ld (ix + 16), 1
+            inc ix
+            inc a
+            push af
+            ld a, c
+            add a, 24
+            ld c, a
+            pop af
+            djnz .pf
+.v:         ld a, (ido)
+            rlca
+            rlca
+            rlca
+            and 1
+            ld hl, s_be
+            ld b, 4
+.pb:        ld (hl), a
+            inc hl
+            djnz .pb
+            call varj
+            call pisla
+            ld a, (uj_gomb)
+            and 20h
+            jr z, .v
+            jp cimre.cim
 pisla:      ld hl, ido
             inc (hl)
             ld a, (hl)
@@ -550,9 +551,9 @@ pisla:      ld hl, ido
             ld h, 0
             call csill_pal
             call bemenet
-            bit 3, a
-            jp nz, kilep
-            ld c, a
+            ld a, (uj_gomb)
+            bit 3, a                ; ESC: tovább a ranglistára
+            jp nz, cimre.cim
             ret
 vs_kov:     ld hl, (vs_lista)
             ld e, (hl)

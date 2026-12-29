@@ -289,6 +289,8 @@ fonok:      ld a, (fo)
             cp 8
             jr nz, .sor
             di
+            xor a
+            ld (r_spr), a
             ld hl, .lap0
             call regs
             ei

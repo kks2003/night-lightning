@@ -5,8 +5,9 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 
 ![Night Lightning](bemutato/thumbnail.png)
 
-- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `night.cas`, az öt pálya és a befejezés. Mind egy könyvtárba kell a kártya
+- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `night.cas`, az öt pálya, a befejezés és a zenék. Mind egy könyvtárba kell a kártya
   meghajtóján, indítás: `LOAD "NIGHT"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
+  A változatok fájljai nem keverhetők: mindig az egész készletet kell fölmásolni. Az előző változat: [`jatek/korabbi`](jatek/korabbi/).
 - **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
   - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
   - [`film.py`](bemutato/program/film.py): jelenetek, feliratok, átmenetek és az idővonal (`Q`); [`rajz.py`](bemutato/program/rajz.py): betűk, villám, COMING SOON logó;
@@ -48,10 +49,10 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 ## Görgetős próba (`proba/`)
 
 Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
-[`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), és a befejezés: [`nlending.lvl`](proba/nlending.lvl). A ranglistát a program maga írja ide: `NLSCORES.DAT`.
+[`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A ranglistát a program maga írja ide: `NLSCORES.DAT`.
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
 
-- Irányítás: botkormány vagy kurzorbillentyűk; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is); kilépés: ESC.
+- Irányítás: botkormány, kurzorbillentyűk (belső botkormány) vagy **W, A, S, D**; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is). **ESC** játék közben: szünet, benne CONTINUE és MAIN MENU; a címképen: QUIT GAME? kérdés, és csak a YES lép ki a BASIC-be.
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
@@ -78,8 +79,9 @@ TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `
 - **Befejezés** (`vegso.py`, `vegso.asm`): menekülés az aknában, a távolodó hold, az utolsó villám, a kolónia fényei, felúszó szöveg. A képek teljes
   képernyősek, a kártya a lassú memóriából másolja őket. EASY-n más a szöveg, HARD-on van benne egy mondattal több.
 - **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
-  meghajtójára kerül (`NLSCORES.DAT`). A címképről 20 másodperc tétlenség után is megjelenik. A programja a lassú memóriában vár (480000h).
-- **Több pálya:** LEVEL CLEAR után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
+  meghajtójára kerül (`NLSCORES.DAT`). Játék után gombnyomásra vár; a címképről 20 másodperc tétlenség után magától jön és megy, közben szól tovább a címkép zenéje. A programja a lassú memóriában vár (480000h).
+- **Szünet** (`szunet.asm`): a feliratok 12 sprite-ja a 3. gyors lap szabad felén kap helyet, a játék képe mögötte marad; a zene, a sziréna és a bemondás ott folytatódik, ahol megállt.
+- **Több pálya:** LEVEL CLEAR és egy villámcsapás után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
   kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A befejezés fájlja is ilyen. A fájlban benne van a
   pálya saját kódja és adata is (zene, hullámok, főellenség, kristályok): ez a program végén, az `OVL` címtől cserélődik (`-DRESZ=n`).
 - **Csempék** (`csempe.py`): a pályán kb. 2500-féle van, egyszerre 250 látszhat; a belépő sorokhoz kellőket a program menet közben

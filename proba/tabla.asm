@@ -4,7 +4,10 @@ SC_Y        equ 66
 SC_KOZ      equ 18
 tabla:      push af
             call mod4
-            call csill_be
+            pop af
+            push af
+            or a
+            call nz, csill_be       ; a címképről jövet már ott vannak
             ld a, 0B0h
             out (2), a
             ld a, 6
@@ -22,6 +25,7 @@ tabla:      push af
             ld a, 255
             ld (uj), a
             pop af
+            ld (jatek_v), a
             or a
             call nz, helyez
             ld hl, szin_kek
@@ -36,13 +40,12 @@ tabla:      push af
             inc a
             cp SC_DB
             jr nz, .s
-            ld hl, cim_reg
-            call regs
-            ld hl, cim_reg2
-            call regs
-            xor a
-            ld (r_scroll), a
-            ld (r_sx), a
+            call cim_kepre
+            ld hl, 0
+            ld (tetlen), hl
+            ld a, (jatek_v)
+            or a
+            jr z, .v                ; a címképről: szól tovább a címzene
             call zene_init
             ld hl, hz_tabla
             call hg_zene
@@ -53,28 +56,26 @@ tabla:      push af
             call nz, beiras
             ld hl, sz_fire
             call uzenet
-            ld hl, 0
-            ld (tetlen), hl
 .v:         call kocka
             call bemenet
-            bit 3, a
-            jp nz, kilep
-            and 20h
-            ld c, a
-            ld hl, vege_t           ; előbb fel kell engedni
-            jr nz, .le
-            ld (hl), 1
-            jr .t
-.le:        ld a, (hl)
+            ld a, (uj_gomb)
+            and 28h                 ; tűz vagy ESC
+            jr nz, .ki
+            ld a, (jatek_v)         ; játék után gombra vár
             or a
-            jp nz, ujcim
-.t:         ld hl, (tetlen)
+            jr nz, .v
+            ld hl, (tetlen)
             inc hl
             ld (tetlen), hl
             ld a, h
-            cp 3                    ; 15 mp után vissza
+            cp 3                    ; a címképről: 15 mp után magától vissza
             jr c, .v
-            jp ujcim
+.ki:        ld a, (jatek_v)
+            or a
+            jp nz, ujcim
+            call kep_el             ; a zene szól tovább
+            jp cim_vissza
+jatek_v:    db 0
 csill_be:   ld hl, 0
             call csill_pal
             ld a, 90h
