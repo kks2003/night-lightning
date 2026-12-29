@@ -148,7 +148,12 @@ with open(os.path.join(B, "kerdes.zx7"), "wb") as f:       # a címképen, ESC-r
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 with open(os.path.join(B, "szunet.zx7"), "wb") as f:       # a szünet feliratai: 12 sprite
     k = g.felirat("PAUSE", 2, 8, (15, 13, 5)) + g.felirat("CONTINUE", 1, 8, (15, 14, 6)) + g.felirat("MAIN MENU", 1, 5, (15, 14, 6))
-    f.write(zx7.compress(b"".join(csempe.negyes(x).ljust(256, b"\0") for x in k)))
+    ny = np.full((21, 24), 8)                               # a 13. a kijelölt sor nyila
+    for d, (dy, dx) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1), (0, 0))):
+        for y in range(13):
+            h = 2 * (6 - abs(y - 6)) + 2
+            ny[3 + y + dy, 6 + dx:6 + dx + h] = (15 if y < 3 else 14 if y < 9 else 6) if d == 4 else 0
+    f.write(zx7.compress(b"".join(csempe.negyes(x).ljust(256, b"\0") for x in k + [ny])))
 nevek, kepek = [], []
 for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
     nevek.append("            dw nev_n%d, nev_m%d\n" % (i, i))

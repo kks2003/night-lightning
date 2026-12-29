@@ -202,6 +202,10 @@ szunet:     ld a, (kesz)
             add hl, de
             ld de, 0E000h
             call dzx7_standard
+            ld hl, 0EC00h           ; a nyíl
+            ld de, 0F500h
+            ld bc, 256
+            ldir
             ld hl, 0E400h           ; a két választás halványan is
             ld de, 0EC00h
             ld bc, 800h
@@ -263,7 +267,7 @@ szunet:     ld a, (kesz)
             djnz .sor
             ld hl, s_elo
             ld de, s_be
-            ld b, 12
+            ld b, 13
             ld a, 1
 .be:        ld (hl), a
             ld (de), a
@@ -274,9 +278,11 @@ szunet:     ld a, (kesz)
             ld (hl), b
             inc hl
             ld (hl), b
-            inc hl
-            ld (hl), b
-            ld a, SZ_FAZ + 20
+            ld a, 50
+            ld (s_x + 2 * 12), a
+            ld a, SZ_FAZ + 21
+            ld (s_faz + 12), a
+            dec a
             ld (s_faz + 15), a
             xor a
 .v:         ld (valasz), a
@@ -293,7 +299,20 @@ szunet:     ld a, (kesz)
             jr z, .m
             ld c, SZ_FAZ + 8
 .m:         call .negy
-.k:         call varj
+            or a                    ; villogó nyíl a kijelölt sor előtt
+            ld a, 116
+            jr z, .ny
+            ld a, 148
+.ny:        ld (s_y + 2 * 12), a
+            xor a
+.k:         ld (valaszt_t), a
+            cpl
+            rlca
+            rlca
+            rlca
+            and 1
+            ld (s_be + 12), a
+            call varj
             ld a, 9Eh               ; (a kép alján vagyunk)
             ld b, 3
             call ki_reg
@@ -304,7 +323,11 @@ szunet:     ld a, (kesz)
             bit 5, a
             jr nz, .dont
             and 17h
-            jr z, .k
+            ld a, (valaszt_t)
+            jr nz, .masik
+            inc a
+            jr .k
+.masik:
             ld a, (valasz)
             xor 1
             jr .v
@@ -339,18 +362,16 @@ szunet:     ld a, (kesz)
             inc c
             djnz .n
             ret
-.szin:      and 0Fh
-            cp 15
-            jr nz, .s1
-            ld a, 11
-.s1:        cp 14
-            jr nz, .s2
-            ld a, 3
-.s2:        cp 6
+.szin:      and 0Fh                 ; a sárgából szürke
+            cp 14
+            jr c, .s1
+            ld a, 7
+.s1:        cp 6
             ret nz
-            ld a, 1
+            ld a, 3
             ret
 valasz:     db 0
+valaszt_t:  db 0
 bem_all:    db 0                    ; a szünet előtt szólt a bemondás
 
 ; ---- a címképről LOCK-ra: a zenehallgató; elsőre a fájlját is be kell tölteni

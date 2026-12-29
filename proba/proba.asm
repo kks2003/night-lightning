@@ -513,7 +513,7 @@ palya_be:   call ovl_cim
             call regs
             pop af
             jr z, .be
-            ld b, 3                 ; már bent van: csak a nevét mutatja, kb. 1,7 mp
+.mutat:     ld b, 3                 ; bent van: még kb. 1,7 mp-ig látszik a neve, gyors töltés után is
             ld hl, 0
 .v:         dec hl
             ld a, h
@@ -531,7 +531,16 @@ palya_be:   call ovl_cim
             ld hl, kell
             or (hl)
             ld (megvan), a
-            jp indul
+            ld a, 0B0h
+            out (2), a
+            ld a, 3                 ; a LOADING... már nem kell
+            call lap3
+            ld hl, 8000h + 201 * 128
+            ld de, 8001h + 201 * 128
+            ld bc, 21 * 128 - 1
+            ld (hl), 0
+            ldir
+            jr .mutat
 ; a rendszer megszakítása
 os_be:      ld hl, mentve
             ld de, 0038h
