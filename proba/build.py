@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """python3 build.py [-DMERES] -> night.cas és nllevel1.lvl, nllevel2.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
 import hashlib
+import lzma
 import os
 import pickle
 import subprocess
@@ -86,11 +87,12 @@ muszer = hud.panelra(vilag.muszer())
 def szamol(n):
     """az n. pálya rajza csempékre bontva: a szakaszok, a maszkok és a háttércserék; a főellenség adatai, a sprite-ok, a hátterek, a mozgó csempék"""
     v, f = PALYAK[n - 1][:2]
-    # a pálya számolása lassú: csak akkor fut újra, ha a rajza változott
+    # a pálya számolása lassú, és az összevont csempék a processzor kerekítésétől is függnek: a kész eredmény a repóban van
+    # (szamolt/), és csak akkor fut újra, ha a pálya rajza változott
     kulcs = hashlib.sha256(b"".join(open(os.path.join(HERE, x), "rb").read() for x in v.FORRAS)).hexdigest()
-    tarolt = os.path.join(B, "palya%d.pickle" % n)
+    tarolt = os.path.join(HERE, "szamolt", "palya%d.pickle.xz" % n)
     try:
-        with open(tarolt, "rb") as q:
+        with lzma.open(tarolt) as q:
             regi, szakaszok, maszk, valt = pickle.load(q)
     except FileNotFoundError:
         regi = None
@@ -99,7 +101,8 @@ def szamol(n):
         valt = hatter_valtas(lyuk[::-1], v.HATTEREK)
         szakaszok = csempe.keszlet(kep, ej, vedett, v.SZIKLA, v.SZIKLA_SULY, mozgo[0] if mozgo else None, getattr(v, "MOZGO", 0))
         maszk = np.packbits(felhok, axis=1), tomb
-        with open(tarolt, "wb") as q:
+        os.makedirs(os.path.dirname(tarolt), exist_ok=True)
+        with lzma.open(tarolt, "wb") as q:
             pickle.dump((kulcs, szakaszok, maszk, valt), q)
     kepek = b"".join(csempe.negyes(k).ljust(256, b"\0") for k in v.spriteok()) + b"".join(
         csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])).ljust(16384, b"\0") for i in range(3)) + (

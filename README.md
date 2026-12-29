@@ -50,7 +50,8 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
 [`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A ranglistát a program maga írja ide: `NLSCORES.DAT`.
-TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow).
+TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow). A pályák kiszámolt csempéi a [`szamolt`](proba/szamolt/) könyvtárban vannak,
+ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza változik, magától újraszámolja (pár perc).
 
 - Irányítás: botkormány, kurzorbillentyűk (belső botkormány) vagy **W, A, S, D**; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is). **ESC** játék közben: szünet, benne CONTINUE és MAIN MENU; a címképen: QUIT GAME? kérdés, és csak a YES lép ki a BASIC-be.
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
