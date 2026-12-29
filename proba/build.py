@@ -46,6 +46,7 @@ PALYAK = [(vilag, foellen, hullam.palya1, {"zene": dal.dal(), "fonok": dal.fonok
 KAPCSOLOK = [a for a in sys.argv[1:] if a.startswith("-D")]
 B = os.path.join(HERE, "build")
 os.makedirs(os.path.join(B, "build"), exist_ok=True)
+os.makedirs(os.path.join(B, "darab"), exist_ok=True)
 
 
 def ki(nev, adat):
@@ -78,6 +79,26 @@ def szakasz(b, csempek, hely, lista, maszk, valt):
     d = hely[::-1].tobytes() + b"".join(c.to_bytes(2, "little") for c in cim) + maszk
     assert len(d) == 0xF40 and len(d + listak) <= 8192, (b, len(listak))
     return csempe.tar_bajtok(csempek).ljust(32768, b"\0") + (d + listak).ljust(8192, b"\0")
+
+
+def tomor(d):
+    """egy 16 KB-os darab ZX7-tel; a kész tömörítések a build könyvtárban megmaradnak"""
+    nev = os.path.join(B, "darab", hashlib.sha256(d).hexdigest()[:24])
+    if not os.path.exists(nev):
+        with open(nev + str(os.getpid()), "wb") as q:
+            q.write(zx7.compress(d))
+        os.replace(q.name, nev)
+    return open(nev, "rb").read()
+
+
+def fajl(nev, adat, tobb):
+    """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
+    d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
+    assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
+    ki = b"NIGHT LIGHTNINGA" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
+        q.write(ki)
+    return len(ki)
 
 
 S = csempe.SZAK
@@ -222,33 +243,28 @@ assert kozos == kozos_t
 k, o, _ = fordit(8)
 assert k == kozos
 assert len(o) <= ZN_ITT and len(dalok) <= 16384 - ZN_ITT
-adat = b"NIGHT LIGHTNING9" + (o.ljust(ZN_ITT, b"\0") + dalok).ljust(16384, b"\0")
-with open(os.path.join(B if KAPCSOLOK else HERE, "nlmusics.lvl"), "wb") as f:
-    f.write(adat)
-print("nlmusics.lvl: %d bájt, a program %d, a dalok %d" % (len(adat), len(o), len(dalok)))
+radio = o.ljust(ZN_ITT, b"\0") + dalok
+print("nlmusics.lvl: a program %d, a dalok %d" % (len(o), len(dalok)))
 with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
     f.write(cas)
 print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
 with ProcessPoolExecutor(4) as tobb:
     rajzok = list(tobb.map(szamol, range(1, len(PALYAK) + 1)))
-for n, (v, f, h, z, _) in enumerate(PALYAK, 1):
-    ki("palya.inc", rajzok[n - 1][3][1] + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in h()) + "\n".join(d.asm(k) for k, d in z.items()) + "\n")
-    tar, veg = palyafajl(rajzok[n - 1], v, f)
-    k, o, _ = fordit(n)
-    assert k == kozos, "a közös rész eltér"
-    adat = b"NIGHT LIGHTNING9" + tar + o.ljust(8192, b"\0") + veg      # a szám a fájl változata: a programéval egyeznie kell
-    assert len(adat) == 16 + 32 * 16384, len(adat)
-    nev = "nllevel%d.lvl" % n
-    with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
-        q.write(adat)
-    print("%s: %d bájt, a saját programja %d" % (nev, len(adat), len(o)))
-ki("vegso.inc", vegso.szoveg_asm())
-ki("vegso_zene.inc", dal.szokes().asm("szokes") + "\n" + dal.befejezes().asm("vege_z") + "\n")
-k, o, _ = fordit(len(PALYAK) + 1)
-assert k == kozos
-assert len(o) <= 8192, len(o)
-adat = b"NIGHT LIGHTNING9" + vegso.fajl(o)
-assert len(adat) == 16 + 32 * 16384, len(adat)
-with open(os.path.join(B if KAPCSOLOK else HERE, "nlending.lvl"), "wb") as q:
-    q.write(adat)
-print("nlending.lvl: %d bájt, a saját programja %d" % (len(adat), len(o)))
+    print("nlmusics.lvl: %d bájt" % fajl("nlmusics.lvl", radio.ljust(16384, b"\0"), tobb))
+    for n, (v, f, h, z, _) in enumerate(PALYAK, 1):
+        ki("palya.inc", rajzok[n - 1][3][1] + "hullam:\n" + "".join("            db %d, %d, %d\n" % q for q in h()) + "\n".join(d.asm(k) for k, d in z.items()) + "\n")
+        tar, veg = palyafajl(rajzok[n - 1], v, f)
+        k, o, _ = fordit(n)
+        assert k == kozos, "a közös rész eltér"
+        adat = tar + o.ljust(8192, b"\0") + veg
+        assert len(adat) == 32 * 16384, len(adat)
+        nev = "nllevel%d.lvl" % n
+        print("%s: %d bájt, a saját programja %d" % (nev, fajl(nev, adat, tobb), len(o)))
+    ki("vegso.inc", vegso.szoveg_asm())
+    ki("vegso_zene.inc", dal.szokes().asm("szokes") + "\n" + dal.befejezes().asm("vege_z") + "\n")
+    k, o, _ = fordit(len(PALYAK) + 1)
+    assert k == kozos
+    assert len(o) <= 8192, len(o)
+    adat = vegso.fajl(o)
+    assert len(adat) == 32 * 16384, len(adat)
+    print("nlending.lvl: %d bájt, a saját programja %d" % (fajl("nlending.lvl", adat, tobb), len(o)))

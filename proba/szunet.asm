@@ -409,8 +409,6 @@ zenek:      ld a, 1
             ldir
             ld a, 'S'
             ld (de), a
-            ld a, Z_DARAB
-            ld (t_db), a
             ld a, (lassu)
             ld (kell), a
             ld a, L_ZENEK
@@ -421,8 +419,6 @@ zenek:      ld a, 1
             di
             ld sp, verem
             push af
-            ld a, DARAB
-            ld (t_db), a
             ld a, (kell)
             ld (lassu), a
             call fekete             ; az operációs rendszer írhatott a képre

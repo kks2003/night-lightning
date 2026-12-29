@@ -32,7 +32,6 @@ L_CSERE     equ PALYA + 0C00h       ; soronként a cserelista címe
 L_MASZK     equ PALYA + 0D00h       ; soronként 24 bit: felhő
 L_EXTRA     equ 48h                 ; a lassú memóriában a ranglista programja
 L_ZENEK     equ 49h                 ; a zenehallgató fájlja (NLMUSICS.LVL)
-Z_DARAB     equ 1                   ; 16 KB-os darabjai
 LASSU       equ 78h                 ; az első pálya helye a lassú memóriában: 780000h; a többié 80000h-val lejjebb
 ; a fájl részei a lassú memóriában, 256 bájtban: szakaszok, a főellenség (32 KB), bemondás (32 KB), OVL, sprite-ok, hátterek
 FO_TAR      equ SZAKASZOK * 0A0h
@@ -886,13 +885,17 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
 .pj:        ld (palya), a
             jp ujra
 
-; ---- a pályafájl: 16 bájt fej, aztán DARAB * 16 KB, a 0. lapon át a lassú memóriába. -> NZ: hiba ------
+; ---- a pályafájl: 16 bájt fej, a darabok hossza (2 bájt, a végén 0), aztán a darabok: 16 KB-onként ZX7-tel tömörítve ----
+;      Egy darab a T_LAP lapra töltődik, a kártya kibontja a 0. lapra, onnan megy a lassú memóriába. -> NZ: hiba
 ;      Ha a fájl a kártya meghajtóján van, a kártya saját függvényei töltik, egyenesen a gyors RAM-ba:
 ;      felirat nélkül. Különben (más fájlkezelőnél) a rendszer kazettahívásai.
+T_LAP       equ 13
+FEJ_H       equ 16 + 2 * (DARAB + 1)
 FV_NYIT     equ 81h
 FV_ZAR      equ 82h
 FV_OLVAS    equ 89h                 ; olvasás a gyors RAM-ba
 FV_IR       equ 88h                 ; írás a gyors RAM-ból
+FV_ZX7      equ 14h                 ; ZX7 kibontása
 FV_PAR      equ 8000h               ; a 4. lap: a függvények paraméterei
 FV_PAR2     equ FV_PAR + 128
 FV_FEJ      equ 100h                ; itt a 4. lapon: a fájl feje
@@ -901,35 +904,25 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             ld a, 1
             call fajl_nyit
             jr nz, .nincs
-            ld hl, 16               ; a fej
+            ld hl, FEJ_H
             ld de, FV_FEJ
             ld a, 1                 ; a 4. lap: 10000h
             call olvas
             jr nz, .zar
-            ld hl, fej
-            ld de, FV_PAR + FV_FEJ
-            ld b, 16
-.fej:       ld a, (de)
-            cp (hl)
+            ld hl, FV_PAR + FV_FEJ
+            ld de, puffer
+            ld bc, FEJ_H
+            ldir
+            call fej_jo
             jr nz, .zar
-            inc hl
-            inc de
-            djnz .fej
-            xor a
-.l:         ld (t_lap), a
-            ld hl, 4000h
-            ld de, 0
-            ld a, d
+.l:         call kov_db
+            jr z, .zar              ; a végén: kész (Z)
+            ld de, (T_LAP & 3) << 14
+            ld a, T_LAP >> 2
             call olvas
             jr nz, .zar
-            ld a, (t_lap)
-            call lassuba
-            jr nz, .zar
-            ld a, (t_lap)
-            inc a
-            ld hl, t_db
-            cp (hl)
-            jr nz, .l               ; a végén: kész (Z)
+            call kibont
+            jr z, .l
 .zar:       push af
             ld a, FV_ZAR
             call fv
@@ -944,27 +937,52 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNING9"
-t_db:       db DARAB                ; ennyi 16 KB-os darab van a fájlban
-; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
-olvas:      ld (.f + 1), a
-            ld a, FV_OLVAS
-.k:         ld (.g + 1), a          ; (írásnál FV_IR: ugyanezek a paraméterei)
-            ld (FV_PAR + 4), hl
-            ld (FV_PAR + 7), de
-.f:         ld a, 0
-            ld (FV_PAR + 9), a
-            xor a
-            ld (FV_PAR + 6), a
-            push hl
-.g:         ld a, 0
-            call fv
-            pop de
+fej:        db "NIGHT LIGHTNINGA"
+; a pufferben a fej -> Z: ehhez a programhoz való
+fej_jo:     xor a
+            ld (t_lap), a
+            ld hl, fej
+            ld de, puffer
+            ld b, 16
+.f:         ld a, (de)
+            cp (hl)
             ret nz
-            ld hl, (FV_PAR + 4)     ; ennyi jött meg
-            or a
-            sbc hl, de
+            inc hl
+            inc de
+            djnz .f
             ret
+; -> HL: a következő darab hossza; Z: nincs több
+kov_db:     ld a, (t_lap)
+            add a, a
+            add a, 16
+            ld l, a
+            ld h, puffer >> 8
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            or h
+            ret
+; a T_LAP lapról a 0.-ra, onnan a lassú memória következő 16 KB-jába -> Z: jó; a 8000h-n a 4. lap látszik
+kibont:     ld hl, 0                ; cél (3), forrás (3), aztán a kártya ideírja a kibontott hosszt
+            ld (FV_PAR2), hl
+            ld h, (T_LAP & 3) << 6
+            ld (FV_PAR2 + 3), hl
+            xor a
+            ld (FV_PAR2 + 2), a
+            ld a, T_LAP >> 2
+            ld (FV_PAR2 + 5), a
+            ld a, 1
+            call fv_hely
+            ld a, FV_ZX7
+            call fv
+            ret nz
+            ld a, (FV_PAR2 + 7)
+            cp 40h
+            ret nz
+            ld hl, t_lap
+            ld a, (hl)
+            inc (hl)
 ; a 0. lap a lassú memória A. 16 KB-jába (LASSU-tól) -> Z: jó; a 8000h-n a 4. lap látszik
 lassuba:    ld l, a
             ld h, 0                 ; A * 4000h = (A * 64) * 100h
@@ -992,6 +1010,25 @@ lassuba:    ld l, a
             xor a
             call fv_hely
             pop af
+            ret
+; HL = hossz, A:DE = cél a gyors RAM-ban -> Z: mind megjött
+olvas:      ld (.f + 1), a
+            ld a, FV_OLVAS
+.k:         ld (.g + 1), a          ; (írásnál FV_IR: ugyanezek a paraméterei)
+            ld (FV_PAR + 4), hl
+            ld (FV_PAR + 7), de
+.f:         ld a, 0
+            ld (FV_PAR + 9), a
+            xor a
+            ld (FV_PAR + 6), a
+            push hl
+.g:         ld a, 0
+            call fv
+            pop de
+            ret nz
+            ld hl, (FV_PAR + 4)     ; ennyi jött meg
+            or a
+            sbc hl, de
             ret
 ; a függvények paraméterei A * 128-tól
 fv_hely:    ld b, a
@@ -1040,40 +1077,42 @@ tolt_os:    ld de, fajlnev
             or a
             ret nz
             ld de, puffer
-            ld bc, 16
+            ld bc, FEJ_H
             rst 30h
             db 0D2h
             or a
-            jp nz, .hiba
-            ld hl, fej
-            ld de, puffer
-            ld b, 16
-.f:         ld a, (de)
-            cp (hl)
-            jp nz, .hiba
-            inc hl
-            inc de
-            djnz .f
-            xor a
-.l:         ld (t_lap), a
+            jr nz, .hiba
+            call fej_jo
+            jr nz, .hiba
+.l:         call kov_db
+            jr z, .kesz
             ld de, 0C000h
-            ld b, 16 / PUFFER_KB
-.d:         push bc
+.d:         push hl
             push de
-            ld de, puffer
-            ld bc, PUFFER_KB * 1024
+            ld bc, PUFFER_H
+            or a
+            sbc hl, bc
+            jr nc, .t
+            add hl, bc
+            ld b, h
+            ld c, l
+.t:         push bc                 ; ennyi jön most
+            ld de, puffer + PUFFER_E
             rst 30h
             db 0D2h
+            pop bc
             pop de
             or a
-            jp nz, .hiba2
+            jr nz, .hiba2
             di                      ; a rendszer a 3. lapon a saját ROM-ját látja: csak a másolás idejére U3
             ld a, 0B0h
             out (2), a
-            xor a
+            push bc
+            ld a, T_LAP
             call lap3
-            ld hl, puffer
-            ld bc, PUFFER_KB * 1024
+            pop bc
+            push bc
+            ld hl, puffer + PUFFER_E
             ldir
             ld a, 5
             call lap3
@@ -1081,31 +1120,28 @@ tolt_os:    ld de, fajlnev
             out (2), a
             ei
             pop bc
-            djnz .d
+            pop hl
+            or a
+            sbc hl, bc
+            jr nz, .d
             di
             ld a, 0B0h
             out (2), a
             ld a, 4                 ; a függvény paraméterei
             call lap
-            ld a, (t_lap)
-            call lassuba
+            call kibont
             ld b, a
             ld a, (P_SAVE)
             out (2), a
             ei
             ld a, b
-            or a
-            jr nz, .hiba
-            ld a, (t_lap)
-            inc a
-            ld hl, t_db
-            cp (hl)
-            jr nz, .l
+            jr z, .l
+            jr .hiba
 .kesz:      rst 30h
             db 0D4h
             xor a
             ret
-.hiba2:     pop bc
+.hiba2:     pop hl
 .hiba:      push af
             rst 30h
             db 0D4h
@@ -4240,8 +4276,9 @@ puffer      equ 7800h
             ELSE
             assert ovl_end - OVL <= 2000h
             ENDIF
-PUFFER_KB   equ 2
+PUFFER_E    equ 400h                ; előtte a fájl feje van
+PUFFER_H    equ 400h                ; és ennyi jön egyszerre
 verem       equ puffer + 512
-            assert puffer + PUFFER_KB * 1024 <= 8000h
+            assert puffer + PUFFER_E + PUFFER_H <= 8000h && (puffer & 255) == 0
             assert verem < 8000h
 fo_kep      equ puffer + 512        ; a főellenség összerakott térképe, 16 x 12

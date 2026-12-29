@@ -49,7 +49,7 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 ## Görgetős próba (`proba/`)
 
 Egy könyvtárba kell a [`night.cas`](proba/night.cas) (`LOAD "NIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
-[`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A ranglistát a program maga írja ide: `NLSCORES.DAT`.
+[`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A pályafájlok ZX7-tel tömörítettek, a kártya bontja ki őket. A ranglistát a program maga írja ide: `NLSCORES.DAT`.
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow). A pályák kiszámolt csempéi a [`szamolt`](proba/szamolt/) könyvtárban vannak,
 ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza változik, magától újraszámolja (pár perc).
 
