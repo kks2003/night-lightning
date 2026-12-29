@@ -1,6 +1,6 @@
 ; ---- USB-egér a kártyán: bármikor bedugható. Bal gomb: tűz, jobb: Arc, középső: szünet -----------------------------
 EG_KUSZ     equ 40                  ; ennyi elmozdulás egy lépés a menükben
-EG_MAX      equ 4                   ; a hajó legfeljebb ennyi képpontot lép egy képkocka alatt (a billentyűkkel 2); játék közben az 1-5: 2-6
+EG_MAX      equ 5                   ; a hajó legfeljebb ennyi képpontot lép egy képkocka alatt (a billentyűkkel 2); játék közben az 1-5: 2-6
 ; A = a kártya regisztere -> A = az értéke; indulás előtt tiltva hagyja a megszakítást
 kreg:       push bc
             ld b, a
