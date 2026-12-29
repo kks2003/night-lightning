@@ -24,15 +24,69 @@ bem_tolt:   ld hl, bem_db
             res 7, l
             ld h, 0
             ld de, FO_TAR + 80h
-            add hl, de
             ld a, (lassu)
+.be:        add hl, de
             add a, h
             ld h, a
             ld (foly_par + 4), hl
             jp foly_kuld
             assert low (BEM_LAP * 64) == 80h
 
-; A = 0, 2: a mondandó
+; GAME OVER: a hang és a záró zene az 1. pálya fájljában utazik (a mozgó csempék ott üres helyén), a WARNING helyére kerül
+go_tolt:    ld hl, bem_db
+            ld a, (hl)
+            inc (hl)
+            add a, a
+            add a, a
+            add a, a
+            ld l, a
+            ld h, high (BEM_LAP * 64)
+            set 7, l
+            ld (foly_par + 1), hl
+            res 7, l
+            ld h, 0
+            ld de, H_MOZGO
+            ld a, LASSU
+            jr bem_tolt.be
+; az első darab elején a zene: a pálya zenéjének a helyére, az már nem kell
+go_kezd:    di
+            call bem_allj
+            ld hl, hz_csend
+            call hg_zene            ; (engedélyezve jön vissza, vagy a go_tolt engedélyezi)
+            xor a
+            ld (bem_db), a
+            call go_tolt
+            ld a, BEM_LAP
+            call lap
+            ld hl, 8000h
+            ld de, VEGE_ITT
+            ld bc, VEGE_H
+            ldir
+            ld a, 3
+            call lap
+            ld hl, VEGE_ITT
+            ret
+; képkockánként a GAME OVER alatt
+go_mond:    ld a, (bem_db)
+            cp 8
+            jr c, go_tolt
+            jp nz, bem_potol
+            ld a, 9
+            ld (bem_db), a
+            ld a, 4
+            jr bem_kerj
+; a beszéd mellett nem mindig jut egy képkocka alatt mindenre idő: ilyenkor minden kör pontosan kettőig tart (lassítva mozog a kép)
+go_var:     ld a, (allapot)
+            cp 2
+            ret nz
+.v:         call bem_potol
+            ld a, (bem_k)
+            or a
+            ret z
+            rrca
+            jr nc, .v
+            ret
+; A = 0, 2, 4: a mondandó
 bem_kerj:   ld l, a
             ld h, 0
             ld de, bem_reszek
@@ -138,6 +192,7 @@ bem_irq:    push af
 ; (letiltott megszakítással)
 bem_allj:   xor a
             ld (bem_ker), a
+            ld (bem_k), a
             ld a, (0039h)
             cp low irq
             ret z                   ; most nem szól

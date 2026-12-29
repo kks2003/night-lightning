@@ -131,3 +131,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   kártya 14-15. lapjáról folyamatosan töltődik. A vSID közben a sziréna kottáját játssza (`dal.riado`), utána indul a
   főellenség rövid, körbejáró zenéje (`dal.fonok`). A minta (`zene/beszed.bin`) egy kapott felvételből készült; nyilvános
   kiadás előtt a felvétel felhasználási feltételeit meg kell nézni.
+- **GAME OVER bemondás** (`zene/gameover.bin`; `beszed.asm`: `go_kezd`, `go_mond`): ugyanaz a lejátszó, alatta a záró zene (`dal.vege`) első üteme, egy lefelé
+  lépkedő basszus. A hang és a zene 16 KB-ja az első pálya fájljában utazik, és az utolsó hajó után a WARNING, illetve a pálya zenéjének a helyére kerül. A beszéd
+  mellett nem jutna minden kép elkészítésére idő, ezért közben minden pontosan fele sebességgel mozog (`go_var`). A felvétel: Universfield, "Game Over, deep male
+  voice clip"; a felhasználási feltételeit nyilvános kiadás előtt ennek is meg kell nézni.

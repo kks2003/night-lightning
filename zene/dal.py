@@ -174,7 +174,10 @@ def vege():
                    "@2 %s/16" % nev(b) if i == 6 else "-/16")
     m = {"d": "@0 " + " ".join(VEGE), "k": " ".join(ives), "b": " ".join(bas),
          "sz": "0/2 0/6 0/2 0/6", "u": "0/2 0/14", "cs": "-/16"}
-    return hang.Dal(38, m, ("d .", "k .", "b .", "sz sz sz sz sz sz u cs ."))
+    # egy ütem a bemondás alá: lefelé lépkedő basszus, egyre sűrűbb dob
+    m.update(ed="-/16", ek="@1 D3/2 C#3/2 C3/2 B2/2 Bb2/2 A2/2 A2/4", eb="@2 D2/2 C#2/2 C2/2 B1/2 Bb1/2 A1/6",
+             es="0/2 0/2 0/2 0/2 0/2 1/1 1/1 1/1 1/1 1/1 1/1")
+    return hang.Dal(38, m, ("ed d .", "ek k .", "eb b .", "es sz sz sz sz sz sz u cs ."))
 
 
 # A pálya teljesítve: ugyanaz a téma dúrban, felfelé kinyílva. Egyszer szól.

@@ -88,7 +88,7 @@ HAJOK       equ 3
 VEDETT      equ 120                 ; az új hajó ennyi képkockáig sérthetetlen
 TOLTES_MAX  equ 96
 TOLTES_KELL equ 28
-VEGE_IDO    equ 1024                ; 20 mp, a záró zene 17
+VEGE_IDO    equ 1024                ; 20 mp, a záró zene 19
 
 start:      push ix
             push iy
@@ -937,7 +937,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGE"
+fej:        db "NIGHT LIGHTNINGF"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1184,6 +1184,9 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             IFDEF MERES
             call meres
             ENDIF
+            ld a, (allapot)
+            cp 2
+            call z, go_mond
             ld a, (fo)
             cp 2
             push af
@@ -1209,6 +1212,7 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call targy
             call villam
             call vege
+            call go_var
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
@@ -2005,7 +2009,7 @@ hajo_vege:  ld hl, ido
 .a:         ld (allapot), a
             or a
             ret z
-            ld hl, hz_vege
+            call go_kezd
 ; HL = záró zene, teljes hangerővel (a hajó a felhőben is lehetett)
 zaro_zene:  push hl
             ld a, HANGERO
@@ -4031,41 +4035,9 @@ kijelzo_frissit:
             out (2), a
             ret
 
-            IFDEF MERES
-; 128 képkocka után: a legkisebb szabad idő, az összeg és a darab
-meres:      ld a, (m_var)
-            or a
-            jr z, .m
-            dec a
-            ld (m_var), a
-            ld de, 0
-            ld (kicsuszott), de
-            ret
-.m:         ld de, (m_min)
-            ld hl, (szabad)
-            or a
-            sbc hl, de
-            jr nc, .o
-            ld hl, (szabad)
-            ld (m_min), hl
-.o:         ld hl, (szabad)
-            ld de, (m_ossz)
-            add hl, de
-            ld (m_ossz), hl
-            jr nc, .d
-            ld hl, m_ossz + 2
-            inc (hl)
-.d:         ld hl, (m_db)
-            inc hl
-            ld (m_db), hl
-            ret
-m_var:      db 128
-m_adat:
-m_min:      dw 0FFFFh
-m_ossz:     dw 0, 0
-m_db:       dw 0
-            ENDIF
+            IFNDEF MERES
 kicsuszott: dw 0
+            ENDIF
 
 ; ---- adatok ----------------------------------------------------------------------------------------------
 sz_nincs:   db "TVC256k++ card needed!", 0Dh, 0Ah
@@ -4198,6 +4170,8 @@ sc:         db "KKS2003 ", "0500000", 5, 1
 basic_sp:   dw 0
 csalas:     db 0                    ; IDEIGLENES: nem 0: sérthetetlen
             include "build/hud.inc"
+            db 4, GO_KEP            ; (a bem_reszek folytatása)
+            include "build/vegezene.inc"
 palya:      db 0
 lassu:      db LASSU
 megvan:     db 0                    ; bitenként: melyik pálya van már a lassú memóriában
@@ -4206,6 +4180,41 @@ cim_gomb:   db 0
 zene_el:    db 0                    ; nem 0: a címkép zenéje a képváltás alatt is szól
 atvitt:     ds 3                    ; fegyver, szint, hajók
             include "build/szinusz.inc"
+            IFDEF MERES
+; 128 képkocka után: a legkisebb szabad idő, az összeg és a darab
+meres:      ld a, (m_var)
+            or a
+            jr z, .m
+            dec a
+            ld (m_var), a
+            ld de, 0
+            ld (kicsuszott), de
+            ret
+.m:         ld de, (m_min)
+            ld hl, (szabad)
+            or a
+            sbc hl, de
+            jr nc, .o
+            ld hl, (szabad)
+            ld (m_min), hl
+.o:         ld hl, (szabad)
+            ld de, (m_ossz)
+            add hl, de
+            ld (m_ossz), hl
+            jr nc, .d
+            ld hl, m_ossz + 2
+            inc (hl)
+.d:         ld hl, (m_db)
+            inc hl
+            ld (m_db), hl
+            ret
+m_var:      db 128
+m_adat:
+m_min:      dw 0FFFFh
+m_ossz:     dw 0, 0
+m_db:       dw 0
+kicsuszott: dw 0
+            ENDIF
             include "../lib/zx7.inc"
             include "beszed.asm"
             include "bejon.asm"
@@ -4257,6 +4266,7 @@ sz_kep:     incbin "build/szunet.zx7"
             jp kezdet
             dw 0, 0                 ; ov_ossz, ov_lott
             include "build/palya.inc"
+            assert hz_zene <= VEGE_ITT && VEGE_ITT + VEGE_H <= hz_fonok
             include "ertekel.asm"
             include "fonok.asm"
             IF RESZ == 2

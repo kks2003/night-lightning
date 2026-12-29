@@ -95,7 +95,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGE" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGF" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -193,10 +193,22 @@ szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
 ki("hud.inc", "KEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % ((vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
    + "GYOZ_IDO    equ 420\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka; utána az értékelés még látszik
-hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"vege": dal.vege(), "gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
+hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)
 ki("intro.inc", dal.intro().asm("intro") + "\n")
 ki("title.bin", tvc_text("Night Lightning")[:32].ljust(32))
+
+
+def dal_bajtok(z, org):
+    """egy dal a megadott címre fordítva"""
+    ki("dal.asm", "            org %d\n%s\n" % (org, z.asm("dal")))
+    subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "build", "dal.asm")])
+    with open(os.path.join(B, "dal.bin"), "rb") as q:
+        return q.read()
+
+
+# a záró zene a GAME OVER-kor kerül a pálya zenéjének a helyére (beszed.asm: go_kezd)
+ki("vegezene.inc", "VEGE_ITT    equ OVL + 600h\nVEGE_H      equ %d\n" % len(dal_bajtok(dal.vege(), 0x6000)) + beszed.gameover(b"")[1])
 
 
 def fordit(n):
@@ -227,15 +239,14 @@ kozos_t, ranglista, _ = fordit(9)
 ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYAK] + [
     ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [
     (n, p[3]["fonok"]) for n, p in zip(("THE WARDEN", "THE OREBREAKER", "THE LEVIATHAN", "THE HAMMERWORKS", "HEART OF STORM"), PALYAK)] + [
-    ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", "hz_vege")]
+    ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", dal.vege())]
 ZN_ITT = 0xC00                                              # a fájlban a program után jönnek a tömörített dalok, 256 bájtos határon
 OVL_CIM = [int(q.split("EQU")[1], 16) for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "9.sym")) if q.startswith("OVL:")][0]
+GAMEOVER = beszed.gameover(dal_bajtok(dal.vege(), OVL_CIM + 0x600))[0]
 dalok = b""
 for i, (n, z) in enumerate(ZENEK):
     if not isinstance(z, str):
-        ki("dal.asm", "            org %d\n%s\n" % (OVL_CIM + 0x1800, z.asm("dal")))
-        subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "build", "dal.asm")])
-        d = open(os.path.join(B, "dal.bin"), "rb").read()
+        d = dal_bajtok(z, OVL_CIM + 0x1800)
         c = zx7.compress(d)
         assert len(d) <= 2048 and len(c) <= 2048
         ZENEK[i] = n, (ZN_ITT + len(dalok)) // 256
@@ -266,6 +277,9 @@ with ProcessPoolExecutor(4) as tobb:
         k, o, _ = fordit(n)
         assert k == kozos, "a közös rész eltér"
         adat = tar + o.ljust(8192, b"\0") + veg
+        if n == 1:                              # a mozgó csempék helye itt üres: ez a fájl mindig betöltődik
+            assert not any(adat[-16384:])
+            adat = adat[:-16384] + GAMEOVER
         assert len(adat) == 32 * 16384, len(adat)
         nev = "nllevel%d.lvl" % n
         print("%s: %d bájt, a saját programja %d" % (nev, fajl(nev, adat, tobb), len(o)))
