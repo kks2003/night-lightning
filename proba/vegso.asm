@@ -116,39 +116,18 @@ vegso_k:    call sprite_be
 ; a paletta lép: egy szín világít, a fölötte lévő a csóvája, a harmadik fekete, így a csík lefelé fut. Ahol hosszabb a szakasz,
 ; ott ugyanaz a lépés gyorsabb: ettől van mélysége
 CS_LEP      equ 12                  ; ennyi képpontnyi út után lép
-csik_rajz:  ld hl, 8010h
-.o:         push hl
-            call veletlen
-            ld a, (mag)
-            and 15
-            ld e, a
-            ld d, 0
-            ld hl, cs_hossz
-            add hl, de
-            ld a, (hl)
-            pop hl
+csik_rajz:  ld ix, cs_hely          ; rögzített elrendezés: minden gépen ugyanaz
+.o:         ld a, (ix)
             or a
-            jr z, .kov              ; üres oszlop
+            ret z
+            ld l, a
+            ld h, 80h
+            ld c, (ix + 1)          ; C = a képpont mindkét bitje
+            ld a, (ix + 2)
             ld (cs_h), a
-            push hl
-            call veletlen
-            ld a, (mag)
-            and 3
-            ld b, a
-            inc b
-            ld a, 88h
-.px:        rrca
-            djnz .px
-            ld c, a                 ; C = a képpont mindkét bitje
-            ld a, (mag + 1)         ; az első szakasz csonka: az oszlopok nem egyszerre lépnek
-            and 3Fh
-            ld b, a
-            ld a, (cs_h)
-.cs:        cp b
-            jr nc, .cs1
-            srl b
-            jr .cs
-.cs1:       inc b
+            ld b, (ix + 3)          ; az első szakasz csonka: az oszlopok nem egyszerre lépnek
+            ld de, 4
+            add ix, de
             ld d, 0F0h              ; a szín: F0h, 0Fh, FFh
 .sor:       ld a, c
             and d
@@ -160,7 +139,7 @@ csik_rajz:  ld hl, 8010h
             inc h
             ld a, h
             cp 0BCh
-            jr nc, .oszl
+            jr nc, .o
 .n:         djnz .sor
             ld a, (cs_h)
             ld b, a
@@ -173,13 +152,13 @@ csik_rajz:  ld hl, 8010h
             jr z, .sor
             ld d, 0F0h
             jr .sor
-.oszl:      pop hl
-.kov:       inc l
-            ld a, l
-            cp 30h
-            jr nz, .o
-            ret
-cs_hossz:   db 0, 16, 0, 40, 0, 0, 24, 0, 56, 0, 20, 0, 32, 0, 0, 48
+; bájt a sorban, képpont, a szakasz hossza, az elsőé
+cs_hely:
+            db 16, 044h, 40, 10,  18, 088h, 20, 2,  20, 011h, 56, 53,  23, 011h, 28, 12
+            db 25, 011h, 16, 7,  27, 011h, 48, 6,  29, 088h, 24, 14,  32, 011h, 36, 16
+            db 34, 011h, 18, 18,  36, 088h, 52, 4,  38, 011h, 32, 15,  40, 011h, 22, 19
+            db 43, 088h, 44, 4,  45, 022h, 26, 2,  47, 022h, 60, 19
+            db 0
 cs_h:       db 0
 cs_ut:      dw 0
 cs_f:       db 0
