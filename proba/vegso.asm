@@ -5,42 +5,9 @@ VS_TERKEP   equ 640h
 AK_IDO      equ 470                 ; a menekülés hossza
 vegso_k:    call sprite_be
             call mod4
-            ld a, 90h               ; az akna közepén, a kártya képe mögött: csíkok, a palettájuk fut
+            ld a, 90h               ; az akna közepén, a kártya képe mögött: futó csíkok
             out (2), a
-            ld b, 90
-.cs:        push bc
-            call veletlen
-            ld a, (mag)
-            and 31
-            add a, 16
-            ld l, a
-            ld a, (mag + 1)
-            and 63
-            or 80h
-            ld h, a
-            ld a, b
-            and 3
-            jr z, .cs0
-            ld de, csillagok - 1
-            add a, e
-            ld e, a
-            jr nc, .cs1
-            inc d
-.cs1:       ld a, (de)
-            ld c, a
-            ld a, b
-            and 15
-            add a, 14
-            ld b, a
-            ld de, 64
-.cs2:       ld (hl), c
-            add hl, de
-            ld a, h
-            cp 0BCh
-            jr nc, .cs0
-            djnz .cs2
-.cs0:       pop bc
-            djnz .cs
+            call csik_rajz
             ld a, 0B0h
             out (2), a
             ld de, VS_CSEMPE
@@ -145,33 +112,119 @@ vegso_k:    call sprite_be
             ld (s_y + 30), a
             call varj
             jp .k
-; a csíkok palettája: három csoport, felváltva; néha felvillan az egész
-csikok:     xor a
-            out (60h), a
-            ld a, (ido)
+; a csíkok: minden oszlop egyforma szakaszokra oszlik, a színük fentről lefelé 1, 2, 3, 1, 2, 3...; a képet nem kell újrarajzolni,
+; a paletta lép: egy szín világít, a fölötte lévő a csóvája, a harmadik fekete, így a csík lefelé fut. Ahol hosszabb a szakasz,
+; ott ugyanaz a lépés gyorsabb: ettől van mélysége
+CS_LEP      equ 12                  ; ennyi képpontnyi út után lép
+csik_rajz:  ld hl, 8010h
+.o:         push hl
+            call veletlen
+            ld a, (mag)
+            and 15
+            ld e, a
+            ld d, 0
+            ld hl, cs_hossz
+            add hl, de
+            ld a, (hl)
+            pop hl
+            or a
+            jr z, .kov              ; üres oszlop
+            ld (cs_h), a
+            push hl
+            call veletlen
+            ld a, (mag)
+            and 3
             ld b, a
+            inc b
+            ld a, 88h
+.px:        rrca
+            djnz .px
+            ld c, a                 ; C = a képpont mindkét bitje
+            ld a, (mag + 1)         ; az első szakasz csonka: az oszlopok nem egyszerre lépnek
+            and 3Fh
+            ld b, a
+            ld a, (cs_h)
+.cs:        cp b
+            jr nc, .cs1
+            srl b
+            jr .cs
+.cs1:       inc b
+            ld d, 0F0h              ; a szín: F0h, 0Fh, FFh
+.sor:       ld a, c
+            and d
+            ld (hl), a
+            ld a, l
+            add a, 64
+            ld l, a
+            jr nc, .n
+            inc h
+            ld a, h
+            cp 0BCh
+            jr nc, .oszl
+.n:         djnz .sor
+            ld a, (cs_h)
+            ld b, a
+            ld a, d
+            ld d, 0Fh
+            cp 0F0h
+            jr z, .sor
+            ld d, 0FFh
+            cp 0Fh
+            jr z, .sor
+            ld d, 0F0h
+            jr .sor
+.oszl:      pop hl
+.kov:       inc l
+            ld a, l
+            cp 30h
+            jr nz, .o
+            ret
+cs_hossz:   db 0, 16, 0, 40, 0, 0, 24, 0, 56, 0, 20, 0, 32, 0, 0, 48
+cs_h:       db 0
+cs_ut:      dw 0
+cs_f:       db 0
+csikok:     ld a, (ido)
             and 7Fh
             cp 3
-            jr c, .fel
-            ld a, b
-            rrca
-            and 3
+            ld a, 0
+            jr nc, .nf
+            ld a, 51h               ; néha felvillan az egész
+.nf:        out (60h), a
+            ld (cs_t + 1), a        ; a sötét szakasz az ég színe
+            ld (cs_t + 4), a
+            ld hl, (ora)            ; ugyanaz a sebesség, mint a falaké
+            add hl, hl
+            add hl, hl
+            ld de, (cs_ut)
+            add hl, de
+            ld de, 512
+            add hl, de
+            ld a, h
+            sub CS_LEP
+            jr c, .nl
+            ld h, a
+            ld a, (cs_f)
+            dec a
+            jp p, .f
+            ld a, 2
+.f:         ld (cs_f), a
+.nl:        ld (cs_ut), hl
+            ld a, (cs_f)
             ld l, a
             ld h, 0
             ld de, cs_t
             add hl, de
-            ld c, 61h
-            ld b, 3
+            ld bc, 361h
 .k:         ld a, (hl)
             inc hl
             out (c), a
             inc c
             djnz .k
             ret
-.fel:       ld a, 51h
-            out (60h), a
-            ret
-cs_t:       db 55h, 51h, 1, 1, 55h, 51h     ; (fehér, bíbor, kék)
+cs_t:       db CS_FENY, CS_SOTET, CS_CSOVA, CS_FENY, CS_SOTET
+CS_FENY     equ 55h
+CS_CSOVA    equ 01h
+CS_SOTET    equ 0
 ; robbanások: tíz sprite, alulról egyre följebb
 tuzek:      ld ix, vs_tuz
             ld iy, s_x

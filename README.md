@@ -80,7 +80,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **Az ötödik pálya (The Core)** (`vilag5.py`, `sziv.asm`): az építők obszidián és arany csarnokai a plazmamag körül. Villámkapuk zárnak és nyílnak; az Arc négy
   másodpercre kioltja őket. Az őrszemek eltűnnek, és máshol bukkannak elő. A főellenség **THE HEART OF THE STORM** (`foellen5.py`): három őrszem kering
   körülötte, a gömb csak akkor nyílik ki, ha mind elpusztult; közben villámoszloppal csap le.
-- **Befejezés** (`vegso.py`, `vegso.asm`): menekülés az aknában, a távolodó hold, az utolsó villám, a kolónia fényei, felúszó szöveg. A képek teljes
+- **Befejezés** (`vegso.py`, `vegso.asm`): menekülés az aknában (a háttér csíkjai állnak: háromszínű szakaszokból épülnek, és a TVC palettájának léptetésétől futnak lefelé, a falakkal együtt gyorsulva), a távolodó hold, az utolsó villám, a kolónia fényei, felúszó szöveg. A képek teljes
   képernyősek, a kártya a lassú memóriából másolja őket. EASY-n más a szöveg, HARD-on van benne egy mondattal több.
 - **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
   meghajtójára kerül (`NLSCORES.DAT`). Játék után gombnyomásra vár; a címképről 20 másodperc tétlenség után magától jön és megy, közben szól tovább a címkép zenéje. A programja a lassú memóriában vár (480000h).
