@@ -85,6 +85,9 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
   meghajtójára kerül (`NLSCORES.DAT`). Játék után gombnyomásra vár; a címképről 20 másodperc tétlenség után magától jön és megy, közben szól tovább a címkép zenéje. A programja a lassú memóriában vár (480000h).
 - **Szünet** (`szunet.asm`): a feliratok 12 sprite-ja a 3. gyors lap szabad felén kap helyet, a játék képe mögötte marad; a zene, a sziréna és a bemondás ott folytatódik, ahol megállt.
+- **Értékelés a pálya végén** (`ertekel.asm`, a pályák saját részében): a LEVEL CLEAR alatt felpörög, a megjelent gépek hány százaléka robbant fel, aztán egy szöveg: PERFECT! (100),
+  STORM ACE! (90), WELL DONE, WISP (75), NOT BAD, PILOT (55), THEY GOT AWAY (35), WAKE UP, PILOT! A 100% bónusza 10 000, 15 000 vagy 20 000 pont a fokozat szerint. A főellenség
+  kísérői nem számítanak. A határok és a szövegek: `ERTEKEL` a `build.py`-ban.
 - **Több pálya:** LEVEL CLEAR és egy villámcsapás után jön a következő; a fegyver, a szint, a hajók és a pontok megmaradnak. Minden pályafájl egészben a lassú memóriába
   kerül (780000h, a továbbiak 80000h-val lejjebb), és ott is marad, ezért egy pályát csak egyszer kell a meghajtóról tölteni. A befejezés fájlja is ilyen. A fájlban benne van a
   pálya saját kódja és adata is (zene, hullámok, főellenség, kristályok): ez a program végén, az `OVL` címtől cserélődik (`-DRESZ=n`).

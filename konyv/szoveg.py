@@ -45,7 +45,8 @@ HU = dict(
     bon_cim="Zsákmány és veszteség",
     bon=[("Core.", "Egy szinttel erősíti a fegyvert. A negyedik szinten az Arcot tölti fel."), ("Kapszulák.", "Fegyvert váltanak: Pulse, Scatter vagy Seeker."),
          ("Találat.", "Egy találat egy hajó. A fegyvered az első szintre esik, és a fejlesztéseidből pár Core szétrepül: ha gyors vagy, összeszedheted."),
-         ("Új hajó.", "Pontokért jár, NORMAL fokozaton először 30 000-nél. Háromnál több sosem lehet.")],
+         ("Új hajó.", "Pontokért jár, NORMAL fokozaton először 30 000-nél. Háromnál több sosem lehet."),
+         ("Értékelés.", "A pálya végén kiderül, a gépek hány százalékát lőtted le. A hibátlan pálya 10 000 pontot ér, a fokozat szorzójával.")],
     rang_cim="A ranglista",
     rang=["A nyolc legjobb eredmény marad meg. Írd be a neved a billentyűzeten, vagy botkormánnyal: fel és le a betűk, jobbra a következő hely; a tűz vagy a RETURN "
           "fejezi be. A játék a listát a pendrive-ra menti, a táblázat pedig gombnyomásra vár."],
@@ -125,7 +126,8 @@ EN = dict(
     bon_cim="Gains and losses",
     bon=[("Core.", "Raises your weapon by one level. At level four it charges the Arc."), ("Capsules.", "They change your weapon: Pulse, Scatter or Seeker."),
          ("A hit.", "One hit costs one ship. Your weapon drops to level one and a few Cores fly out of the wreck: be quick and you can catch them."),
-         ("Extra ship.", "Earned with points, on NORMAL first at 30,000. You can never have more than three.")],
+         ("Extra ship.", "Earned with points, on NORMAL first at 30,000. You can never have more than three."),
+         ("Debriefing.", "At the end of a level you see what percentage of the machines you destroyed. A perfect level is worth 10,000 points, times the difficulty.")],
     rang_cim="High scores",
     rang=["The eight best results are kept. Type your name on the keyboard, or use the joystick: up and down for letters, right for the next place; fire or RETURN ends it. "
           "The game saves the list to the USB drive, and the table stays until you press fire."],

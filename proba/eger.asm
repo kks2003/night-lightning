@@ -20,16 +20,31 @@ kreg:       push bc
             ret
 ; D: a gombok bitjeihez hozzáveszi az egér gombjait; (eg_dx, eg_dy): elmozdulás, (eg_lep): lépés a menükben
 eger_be:    xor a
+            ld (eg_lep), a
             ld h, a
             ld l, a
-            ld (eg_dx), hl
-            ld (eg_lep), a
+            ld a, (gfx)
+            ld c, a
             ld a, 0D0h
-            call kreg
+            di
+            out (c), a
+            inc c
+            in a, (c)               ; 1: egér; a regiszter száma minden olvasás után magától lép
             dec a
+            jr nz, .n
+            in b, (c)               ; gombok
+            in l, (c)               ; X
+            in h, (c)               ; Y
+.n:         ld c, a
+            ld (eg_dx), hl
+            ld a, (irq_be)
+            or a
+            jr z, .d
+            ei
+.d:         ld a, c
+            or a
             ret nz
-            ld a, 0D1h
-            call kreg
+            ld a, b
             rra
             jr nc, .b
             set 5, d
@@ -39,15 +54,16 @@ eger_be:    xor a
 .k:         rra
             jr nc, .j
             set 6, d
-.j:         ld a, 0D2h
-            call kreg
-            ld (eg_dx), a
+.j:         ld a, h
+            or l
+            ret z                   ; áll
+            push hl
+            ld a, l
             ld bc, 0201h            ; balra, jobbra
             ld hl, eg_mx
             call .gyujt
-            ld a, 0D3h
-            call kreg
-            ld (eg_dy), a
+            pop hl
+            ld a, h
             ld bc, 0410h            ; fel, le
             ld hl, eg_my
 .gyujt:     call eg_hozza

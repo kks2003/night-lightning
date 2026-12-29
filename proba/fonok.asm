@@ -268,10 +268,14 @@ fonok:      ld a, (fo)
             jp z, fo_harc
             dec a
             jp z, fo_robban
-            ret
+            jp ertekel
 
 ; 1: kifut a táj; 8 képkocka alatt megjön a második sprite-készlet, aztán WARNING
-.figy:      ld a, (allapot)
+.figy:      ld hl, (ov_ossz)        ; a kísérők már nem számítanak az értékelésbe
+            ld (er_ossz), hl
+            ld hl, (ov_lott)
+            ld (er_lott), hl
+            ld a, (allapot)
             cp 2
             jp nc, .sor
             call bem_potol

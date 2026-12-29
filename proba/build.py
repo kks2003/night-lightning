@@ -95,7 +95,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGB" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGC" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -192,7 +192,7 @@ ki("nevek.inc", "".join(nevek + kepek))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
 ki("hud.inc", "KEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % ((vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
-   + "GYOZ_IDO    equ 330\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka
+   + "GYOZ_IDO    equ 420\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka; utána az értékelés még látszik
 hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"vege": dal.vege(), "gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)
 ki("intro.inc", dal.intro().asm("intro") + "\n")
@@ -211,6 +211,14 @@ def fordit(n):
     return d[k:k + o - a], d[k + o - a:], d
 
 
+ERTEKEL = [(100, "PERFECT! +10000", 14), (90, "STORM ACE!", 14), (75, "WELL DONE, WISP", 10), (55, "NOT BAD, PILOT", 11), (35, "THEY GOT AWAY", 13), (0, "WAKE UP, PILOT!", 15)]
+ej = "0123456789% " + "".join(sorted(set("".join(q[1] for q in ERTEKEL) + "DESTROYED") - set("0123456789% ")))
+szazalek = np.array([[c == "#" for c in q] for q in "....... ##...#. ##..##. ...##.. ...##.. ..##... .##.... .##.... ##..##. #...##. .......".split()])
+be = lambda s: ", ".join(str(ej.index(c)) for c in s)
+ki("ertekel.inc", "er_cim:     db %s\ner_t2:\n" % be("DESTROYED    %") + "".join(        # határ, első hely, X, színek, szöveg
+    "            db %d, %d, %d, 255, %d, %d\n%s            db %s, 255\n" % (
+        h, 15 + (15 - len(s)) // 2, 60 + 4 * ((15 - len(s)) % 2), c * 17, {14: 6, 10: 2, 11: 3, 13: 5, 15: 7}[c] * 17, "er_100:\n" if h == 100 else "", be(s))
+    for h, s, c in ERTEKEL) + "er_betuk:\n" + "".join("            db %s\n" % ", ".join(map(str, np.packbits(szazalek if c == "%" else betu.BETU[c], axis=1).ravel())) for c in ej))
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")

@@ -50,6 +50,8 @@ ovl_arc     equ OVL + 13
 ovl_kris    equ OVL + 16            ; képkockánként, a lövések után
 ovl_mozg    equ OVL + 19            ; a 6-7. mozgásfajta, mint a mozgas
 ovl_kezd    equ OVL + 22            ; a pálya elején egyszer
+ov_ossz     equ OVL + 25            ; az értékeléshez: a pályán eddig ennyi gép jött,
+ov_lott     equ OVL + 27            ; és ennyi robbant fel
 CIM_ITT     equ 8000h + 2400h       ; a 4. lapon: a címképernyő adatai
 CIM_HOSSZ   equ 1C00h
 OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
@@ -935,7 +937,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGB"
+fej:        db "NIGHT LIGHTNINGC"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -3241,7 +3243,10 @@ hull_egy:   cp 0FCh
             add ix, de
             djnz .ker
             ret                     ; nincs hely: ez kimarad
-.uj:        ld (ix + 2), c
+.uj:        ld de, (ov_ossz)
+            inc de
+            ld (ov_ossz), de
+            ld (ix + 2), c
             ld (ix + 4), c
             ld (ix + 7), a
             ld (ix + 9), a
@@ -3359,6 +3364,9 @@ talalat:    bit 3, (ix + 1)
             push hl
             push de
             push bc
+            ld hl, (ov_lott)
+            inc hl
+            ld (ov_lott), hl
             ld a, EFF_ROBBAN
             call hg_effekt
             ld b, (ix + 1)          ; szilánk 100, gyűrű 300
@@ -4241,7 +4249,9 @@ sz_kep:     incbin "build/szunet.zx7"
             jp kristalyok
             jp sajat_mozg
             jp kezdet
+            dw 0, 0                 ; ov_ossz, ov_lott
             include "build/palya.inc"
+            include "ertekel.asm"
             include "fonok.asm"
             IF RESZ == 2
             include "cella.asm"
