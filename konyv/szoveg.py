@@ -34,7 +34,7 @@ HU = dict(
          "<b>A hajóid</b>, a mostanival együtt.", "<b>Ionfelhő</b>: benne nem látnak, tehát nem is lőnek rád. A zene tompábban szól.", "<b>A Wisp</b>: ez vagy te."],
     fegy_cim="Fegyverek",
     fegy_be=["Három fegyver van, mindegyiknek négy szintje. Váltáskor a szint megmarad."],
-    fegy=[("PULSE", "Egyenes, gyors, erős. Ha tudod, hol lesz az ellenfél, ezzel nincs sok dolga."),
+    fegy=[("PULSE", "Egyenes, gyors, erős. Ha tudod, hol lesz az ellenfél, a többit elintézi."),
           ("SCATTER", "Legyezőben szór, a negyedik szinten ötfelé. Rajok és szűk helyek ellen."),
           ("SEEKER", "Célkövető rakéták. Lassabbak, de te közben a kitéréssel foglalkozhatsz.")],
     arc="A gépek lelövése tölti. Kisütéskor a villám egyik gépről a másikra ugrik, elsöpri a lövedékeket, összetöri a kék kristályokat, kioltja a villámkapukat, "
