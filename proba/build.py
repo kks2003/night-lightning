@@ -14,6 +14,7 @@ LIB = os.path.join(HERE, "..", "lib")
 sys.path[:0] = [HERE, LIB, os.path.join(HERE, "..", "zene")]
 import dal  # noqa: E402
 import csempe  # noqa: E402
+import grafika  # noqa: E402
 import beszed  # noqa: E402
 import betu  # noqa: E402
 import tabla  # noqa: E402
@@ -95,7 +96,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGG" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGH" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -233,6 +234,7 @@ ki("ertekel.inc", "er_cim:     db %s\ner_t2:\n" % be("DESTROYED    %") + "".join
     for h, s, c in ERTEKEL) + "er_betuk:\n" + "".join("            db %s\n" % ", ".join(map(str, np.packbits(szazalek if c == "%" else betu.BETU[c], axis=1).ravel())) for c in ej))
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
+ki("demo.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in grafika.kis_felirat("DEMO MODE", betu.BETU, (15, 14, 6)))))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
 kozos_t, ranglista, _ = fordit(9)
 jel = dict(q.split(": EQU ") for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "9.sym")).read().splitlines() if ": EQU " in q)

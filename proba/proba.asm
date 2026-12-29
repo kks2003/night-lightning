@@ -52,6 +52,8 @@ ovl_mozg    equ OVL + 19            ; a 6-7. mozgásfajta, mint a mozgas
 ovl_kezd    equ OVL + 22            ; a pálya elején egyszer
 ov_ossz     equ OVL + 25            ; az értékeléshez: a pályán eddig ennyi gép jött,
 ov_lott     equ OVL + 27            ; és ennyi robbant fel
+ovl_demo    equ OVL + 29            ; csak az első pályán: a bemutató irányítása
+ovl_demoir  equ OVL + 32            ; és a felirata
 CIM_ITT     equ 8000h + 2400h       ; a 4. lapon: a címképernyő adatai
 CIM_HOSSZ   equ 1C00h
 OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
@@ -883,6 +885,8 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             jr z, .pj
             ld a, PALYAK
 .pj:        ld (palya), a
+            xor a
+            ld (demo), a
             jp ujra
 
 ; ---- a pályafájl: 16 bájt fej, a darabok hossza (2 bájt, a végén 0), aztán a darabok: 16 KB-onként ZX7-tel tömörítve ----
@@ -937,7 +941,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGG"
+fej:        db "NIGHT LIGHTNINGH"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1195,6 +1199,9 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call nc, ovl_gorget
             call bemenet
             ld (nyers), a
+            ld a, (demo)
+            rlca
+            call c, ovl_demo
             ld a, (allapot)
             or a
             jr z, .j
@@ -1213,6 +1220,9 @@ kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körö
             call villam
             call vege
             call go_var
+            ld a, (demo)
+            rlca
+            call c, ovl_demoir
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
@@ -1254,6 +1264,15 @@ cim_vissza: xor a
 ujcim:      ld hl, cim
             jr ujra.k
 cim_tabla:  ld sp, verem            ; közben végig szól a címkép zenéje
+            ld hl, demo             ; minden negyedik alkalommal bemutató
+            inc (hl)
+            bit 2, (hl)
+            jr z, .t
+            ld (hl), 80h
+            xor a
+            ld (palya), a
+            jr ujra
+.t:
             ld a, 1
             ld (zene_el), a
             call kep_el
@@ -4179,6 +4198,7 @@ kell:       db 0
 cim_gomb:   db 0
 zene_el:    db 0                    ; nem 0: a címkép zenéje a képváltás alatt is szól
 atvitt:     ds 3                    ; fegyver, szint, hajók
+demo:       db 0                    ; ennyi ranglista volt már gombnyomás nélkül; 80h: megy a bemutató
             include "build/szinusz.inc"
             IFDEF MERES
 ; 128 képkocka után: a legkisebb szabad idő, az összeg és a darab
@@ -4268,6 +4288,12 @@ sz_kep:     incbin "build/szunet.zx7"
             jp sajat_mozg
             jp kezdet
             dw 0, 0                 ; ov_ossz, ov_lott
+            IF RESZ == 1
+            jp demo_jatek
+            jp demo_ir
+            ELSE
+            ds 6
+            ENDIF
             include "build/palya.inc"
             assert hz_zene <= VEGE_ITT && VEGE_ITT + VEGE_H <= hz_fonok
             include "ertekel.asm"
@@ -4296,9 +4322,12 @@ kezdet      equ elo_kezd
             ELSE
 sajat_mozg: scf
             IF RESZ == 1
-kristalyok:
-            ENDIF
+kristalyok: ret
+kezdet      equ demo_kezd
+            include "demo.asm"
+            ELSE
 kezdet:     ret
+            ENDIF
             ENDIF
 cim_kep     equ OVL
 cim_load    equ OVL + 2

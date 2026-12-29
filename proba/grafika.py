@@ -234,6 +234,18 @@ def felirat(s, res, szo, szin, szel=96):
     return [k[:, i:i + 24] for i in range(0, szel, 24)]
 
 
+def kis_felirat(s, betuk, szin, szel=72):
+    """mint a felirat, a ranglista 8 x 11-es betűivel; szel képpont szélesen"""
+    k, x = np.full((21, szel), T, np.uint8), (szel - sum(4 if c == " " else 8 for c in s) + 1) // 2
+    for c in s:
+        for y, i in np.argwhere(betuk[c]) if c != " " else ():
+            k[5 + y, x + i] = szin[0] if y < 4 else szin[1] if y < 7 else szin[2]
+        x += 4 if c == " " else 8
+    be = np.pad(k != T, 1)
+    k[(be[:-2, 1:-1] | be[2:, 1:-1] | be[1:-1, :-2] | be[1:-1, 2:]) & (k == T)] = 0
+    return [k[:, i:i + 24] for i in range(0, szel, 24)]
+
+
 def villam(irany, f):
     k = np.full((21, 24), T, np.uint8)
     n = 7

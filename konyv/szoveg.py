@@ -20,7 +20,7 @@ HU = dict(
     load='LOAD "NIGHTLIGHTNING"',
     ind2=["A program magától elindul. Amíg a LOADING… felirat látszik, az első pálya töltődik; a többit akkor olvassa be, amikor odaérsz.",
           "Egy pályát csak egyszer kell betölteni: a kártya memóriájában marad, amíg ki nem lépsz. Az újrakezdés ezért azonnali.",
-          "A címképen a <b>tűz</b> indítja a játékot. Ha nem nyúlsz semmihez, húsz másodperc után a ranglista jön elő egy kis időre.",
+          "A címképen a <b>tűz</b> indítja a játékot. Ha nem nyúlsz semmihez, húsz másodperc után a ranglista jön elő egy kis időre. Ha sokáig magára hagyod, a Wisp egyedül is felszáll.",
           "<b>USB-egér:</b> induláskor a USE MOUSE? kérdésre válaszd a YES-t. A játék mindent előre betölt, aztán kéri, hogy a pendrive helyére dugd be az egeret. "
           "Kilépéskor, ha van új eredményed, visszakéri a pendrive-ot, hogy elmenthesse."],
     ir_cim="Irányítás",
@@ -102,7 +102,7 @@ EN = dict(
     load='LOAD "NIGHTLIGHTNING"',
     ind2=["The program starts by itself. While LOADING… is on the screen, the first level is being read; the others are loaded when you reach them.",
           "Each level is loaded only once: it stays in the card's memory until you quit, so a new game starts at once.",
-          "On the title screen, <b>fire</b> starts the game. Leave it alone for twenty seconds and the high scores appear for a while.",
+          "On the title screen, <b>fire</b> starts the game. Leave it alone for twenty seconds and the high scores appear for a while. Wait longer, and the Wisp flies itself.",
           "<b>USB mouse:</b> answer YES to USE MOUSE? at the start. The game loads everything in advance, then asks you to swap the USB drive for the mouse. "
           "When you quit with a new high score, it asks for the drive again so that it can save."],
     ir_cim="Controls",
