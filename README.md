@@ -8,6 +8,9 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 - **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `night.cas`, az öt pálya és a befejezés. Mind egy könyvtárba kell a kártya
   meghajtóján, indítás: `LOAD "NIGHT"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
 - **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
+  - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
+  - [`film.py`](bemutato/program/film.py): jelenetek, feliratok, átmenetek és az idővonal (`Q`); [`rajz.py`](bemutato/program/rajz.py): betűk, villám, COMING SOON logó;
+    [`hangk.py`](bemutato/program/hangk.py): hang; [`borito.py`](bemutato/program/borito.py): borítókép. A felhasznált játékjelenetek és hangok a `klip` és a `hang` könyvtárban vannak.
 
 ## Zene: Dead Colony (első pálya, vázlat)
 
