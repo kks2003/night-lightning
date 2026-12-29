@@ -470,9 +470,9 @@ jelenet:    ld ix, (an_p)
             ld hl, s_faz
             add hl, de
             ld (hl), b
-            ld hl, s_elo
+            ld hl, s_elo            ; a betűk mögött
             add hl, de
-            ld (hl), 1
+            ld (hl), d
             ld hl, s_be
             add hl, de
             ld (hl), 1
