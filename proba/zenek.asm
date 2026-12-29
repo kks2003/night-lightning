@@ -1,5 +1,5 @@
 ; ---- WISP RADIO: a titkos zenehallgató (a címképről LOCK). Saját programrész az OVL helyén; a fájlja (NLMUSICS.LVL):
-;      0-7 KB ez a program, utána 2 KB-onként a dalok, mind a DAL_ITT címre fordítva
+;      16 KB: ez a program, 0C00h-tól a dalok ZX7-tel tömörítve, 256 bájtos határon, mind a DAL_ITT címre fordítva
 DAL_ITT     equ OVL + 1800h
 ZN_DB       equ 17
 ZN_BAL      equ 9                   ; ennyi van a bal oszlopban
@@ -131,12 +131,7 @@ lejatsz:    add a, a
             ld a, h
             or a
             jr nz, .itt
-            ld a, l                 ; hányadik a fájlban
-            add a, a
-            add a, a
-            add a, a
-            add a, 20h
-            ld e, a
+            ld e, l                 ; helye a fájlban, 256 bájtokban
             ld d, 0
             ld a, (lassu)
             push af
@@ -151,8 +146,7 @@ lejatsz:    add a, a
             call lap
             ld hl, OVL_ITT
             ld de, DAL_ITT
-            ld bc, 800h
-            ldir
+            call dzx7_standard
             call cim_lapok
             ld hl, DAL_ITT
 .itt:       ld a, 0Fh               ; ha az M kikapcsolta, itt akkor is szól

@@ -190,16 +190,27 @@ def fordit(n):
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
+kozos_t, ranglista, _ = fordit(9)
 # a titkos zenehallgató: név, zene (a közös programban lévőnek a címkéje)
 ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYAK] + [
     ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [
     (n, p[3]["fonok"]) for n, p in zip(("THE WARDEN", "THE OREBREAKER", "THE LEVIATHAN", "THE HAMMERWORKS", "HEART OF STORM"), PALYAK)] + [
     ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", "hz_vege")]
-dalok = [z for _, z in ZENEK if not isinstance(z, str)]
+ZN_ITT = 0xC00                                              # a fájlban a program után jönnek a tömörített dalok, 256 bájtos határon
+OVL_CIM = [int(q.split("EQU")[1], 16) for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "9.sym")) if q.startswith("OVL:")][0]
+dalok = b""
+for i, (n, z) in enumerate(ZENEK):
+    if not isinstance(z, str):
+        ki("dal.asm", "            org %d\n%s\n" % (OVL_CIM + 0x1800, z.asm("dal")))
+        subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "build", "dal.asm")])
+        d = open(os.path.join(B, "dal.bin"), "rb").read()
+        c = zx7.compress(d)
+        assert len(d) <= 2048 and len(c) <= 2048
+        ZENEK[i] = n, (ZN_ITT + len(dalok)) // 256
+        dalok += c.ljust(-(-len(c) // 256) * 256, b"\0")
 ki("zenek.inc", "".join('            db " %s", 0\n' % n.ljust(15) for n, _ in ZENEK) + "zn_dalok:\n" + "".join(
-    "            dw %s\n" % (z if isinstance(z, str) else dalok.index(z)) for _, z in ZENEK))
+    "            dw %s\n" % (z) for _, z in ZENEK))
 ki("radio.zx7", zx7.compress(tabla.fejlec("WISP RADIO")))
-kozos_t, ranglista, _ = fordit(9)
 with open(os.path.join(B, "tabla.bin"), "wb") as f:
     f.write(ranglista)
 print("ranglista: %d bájt" % len(ranglista))
@@ -207,19 +218,11 @@ kozos, _, cas = fordit(0)
 assert kozos == kozos_t
 k, o, _ = fordit(8)
 assert k == kozos
-jel = dict(q.split(": EQU ") for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "8.sym")).read().splitlines() if ": EQU " in q)
-adat = o.ljust(8192, b"\0")
-for i, d in enumerate(dalok):
-    ki("dal.asm", "            org %s\n%s\n" % (jel["DAL_ITT"], d.asm("dal")))
-    subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "build", "dal.asm")])
-    d = open(os.path.join(B, "dal.bin"), "rb").read()
-    assert len(d) <= 2048
-    adat += d.ljust(2048, b"\0")
-adat = b"NIGHT LIGHTNING9" + adat.ljust(3 * 16384, b"\0")
-assert len(adat) == 16 + 3 * 16384
+assert len(o) <= ZN_ITT and len(dalok) <= 16384 - ZN_ITT
+adat = b"NIGHT LIGHTNING9" + (o.ljust(ZN_ITT, b"\0") + dalok).ljust(16384, b"\0")
 with open(os.path.join(B if KAPCSOLOK else HERE, "nlmusics.lvl"), "wb") as f:
     f.write(adat)
-print("nlmusics.lvl: %d bájt, a program %d" % (len(adat), len(o)))
+print("nlmusics.lvl: %d bájt, a program %d, a dalok %d" % (len(adat), len(o), len(dalok)))
 with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
     f.write(cas)
 print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))

@@ -32,7 +32,7 @@ L_CSERE     equ PALYA + 0C00h       ; soronként a cserelista címe
 L_MASZK     equ PALYA + 0D00h       ; soronként 24 bit: felhő
 L_EXTRA     equ 48h                 ; a lassú memóriában a ranglista programja
 L_ZENEK     equ 49h                 ; a zenehallgató fájlja (NLMUSICS.LVL)
-Z_DARAB     equ 3                   ; 16 KB-os darabjai
+Z_DARAB     equ 1                   ; 16 KB-os darabjai
 LASSU       equ 78h                 ; az első pálya helye a lassú memóriában: 780000h; a többié 80000h-val lejjebb
 ; a fájl részei a lassú memóriában, 256 bájtban: szakaszok, a főellenség (32 KB), bemondás (32 KB), OVL, sprite-ok, hátterek
 FO_TAR      equ SZAKASZOK * 0A0h
