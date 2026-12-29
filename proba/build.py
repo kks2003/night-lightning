@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 build.py [-DMERES] -> night.cas és nllevel1.lvl, nllevel2.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
+"""python3 build.py [-DMERES] -> nightlight.cas és nllevel1.lvl, nllevel2.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
 import hashlib
 import lzma
 import os
@@ -95,7 +95,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGA" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGB" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -237,6 +237,7 @@ ki("zenek.inc", "".join('            db " %s", 0\n' % n.ljust(15) for n, _ in ZE
 ki("radio.zx7", zx7.compress(tabla.fejlec("WISP RADIO")))
 with open(os.path.join(B, "tabla.bin"), "wb") as f:
     f.write(ranglista)
+ki("ranglista.zx7", zx7.compress(ranglista))
 print("ranglista: %d bájt" % len(ranglista))
 kozos, _, cas = fordit(0)
 assert kozos == kozos_t
@@ -245,9 +246,9 @@ assert k == kozos
 assert len(o) <= ZN_ITT and len(dalok) <= 16384 - ZN_ITT
 radio = o.ljust(ZN_ITT, b"\0") + dalok
 print("nlmusics.lvl: a program %d, a dalok %d" % (len(o), len(dalok)))
-with open(os.path.join(B if KAPCSOLOK else HERE, "night.cas"), "wb") as f:
+with open(os.path.join(B if KAPCSOLOK else HERE, "nightlight.cas"), "wb") as f:
     f.write(cas)
-print("night.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
+print("nightlight.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
 with ProcessPoolExecutor(4) as tobb:
     rajzok = list(tobb.map(szamol, range(1, len(PALYAK) + 1)))
     print("nlmusics.lvl: %d bájt" % fajl("nlmusics.lvl", radio.ljust(16384, b"\0"), tobb))

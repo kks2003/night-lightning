@@ -113,10 +113,15 @@ start:      push ix
             ld (card_type), a
             call cim_ki             ; LOADING, aztán a címkép is, már a töltés alatt
             call extra_el
+            call eger_ker           ; USE MOUSE?
+            ld a, (megvan)
+            or a
+            jr nz, .kesz
             call tolt
             jp nz, tolt_hiba
             ld a, 1
             ld (megvan), a
+.kesz:      ld a, 1
             ld (gomb_v), a
             di
             ld sp, verem
@@ -374,8 +379,7 @@ extra_el:   call kartya_be
             call lap
             ld hl, EXTRA
             ld de, 8000h
-            ld bc, 8000h - EXTRA
-            ldir
+            call dzx7_standard
             ld a, 4
             call lap
             ld a, L_EXTRA
@@ -618,7 +622,6 @@ cim_lapok:  ld a, 6
             call lap
             ld a, 7
             jp lap3
-neh_volt:   db 3
 tolt_felirat:
             ld hl, (cim_load)
             ld de, 8000h + 201 * 128 + 40
@@ -804,13 +807,8 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             ld c, a
             call lock_e
             jp nz, zenek
-            ld a, c
+            ld a, (uj_gomb)
             and 3
-            ld hl, neh_volt
-            cp (hl)
-            ld (hl), a
-            jr z, .nn
-            or a
             jr z, .nn
             ld hl, nehezseg
             rrca                    ; balra könnyebb, jobbra nehezebb
@@ -937,7 +935,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGA"
+fej:        db "NIGHT LIGHTNINGB"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1169,6 +1167,8 @@ fajl_v:     db "ENDIN"
 fajl_z:     db "MUSIC"
 sz_hiba:    db "Cannot load NLLEVEL1.LVL", 0Dh, 0Ah
 sz_hiba_v:
+sz_ment:    db "High scores saved", 0Dh, 0Ah
+sz_ment_v:
 
 ; ---- főciklus: 50 képkocka/s ------------------------------------------------------------
 kor:        ld hl, 0                ; HL méri a szabad időt (35 órajel körönként)
@@ -1294,6 +1294,13 @@ kilep:      di
             ld c, 1
             rst 30h
             db 04h
+            ld a, (mentett)
+            or a
+            jr z, .regi
+            ld de, sz_ment
+            ld bc, sz_ment_v - sz_ment
+            rst 30h
+            db 22h
 .regi:      exx
             pop hl
             pop de
@@ -1802,11 +1809,14 @@ bemenet:    ld a, (0B11h)
             xor 0Fh
             ld (hl), a
             ld (hg_reteg), a
-.t:         ld hl, gomb_v           ; (uj_gomb): ami az előző hívás óta lett lenyomva
+.t:         call eger_be
+            ld hl, gomb_v           ; (uj_gomb): ami az előző hívás óta lett lenyomva
             ld a, (hl)
             cpl
             and d
             ld (hl), d
+            ld hl, eg_lep
+            or (hl)
             ld (uj_gomb), a
             ld a, d
             ld (gombok), a
@@ -1865,8 +1875,20 @@ hajo:       ld a, (allapot)
             cp 193
             jr c, .x
             ld a, 192
-.x:         ld (haj_x), a
+.x:         push bc
+            ld bc, 24 * 256 + 193
+            ld hl, eg_px
+            call eg_told
+            pop bc
+            ld (haj_x), a
             ld (s_x + 30), a
+            ld a, d
+            or a
+            jr z, .xn
+            ld e, 8
+            jp p, .xn
+            ld e, 0
+.xn:
             ld a, (haj_y)
             bit 2, c
             jr z, .l
@@ -1880,7 +1902,10 @@ hajo:       ld a, (allapot)
             cp 231
             jr c, .y
             ld a, 230
-.y:         ld (haj_y), a
+.y:         ld bc, 48 * 256 + 231
+            ld hl, eg_py
+            call eg_told
+            ld (haj_y), a
             ld (s_y + 30), a
             ld a, (ido)
             inc a
@@ -4147,9 +4172,9 @@ SC_DB       equ 8
 SC_MERET    equ 17
 pontfajl:   db 12, "NLSCORES.DAT"
 sc_fej:     db "NIGHT LIGHTNING!"
-sc:         db "KESTREL ", "0500000", 5, 1
-            db "JUNO    ", "0350000", 5, 1
-            db "ORION   ", "0250000", 4, 1
+sc:         db "KKS2003 ", "0500000", 5, 1
+            db "BERY    ", "0350000", 5, 1
+            db "DOBERDO ", "0250000", 4, 1
             db "MAGPIE  ", "0180000", 3, 1
             db "VOLTA   ", "0120000", 3, 0
             db "TINKER  ", "0080000", 2, 1
@@ -4171,6 +4196,7 @@ atvitt:     ds 3                    ; fegyver, szint, hajók
             include "beszed.asm"
             include "bejon.asm"
             include "szunet.asm"
+            include "eger.asm"
             include "hang.inc"
             include "build/intro.inc"
 fo_kozos_v:
@@ -4185,6 +4211,7 @@ OVL:
             ENDIF
             IF RESZ == 9
             include "tabla.asm"
+            include "egerbe.asm"
             ENDIF
             ENDIF
             IF RESZ == 0
@@ -4263,7 +4290,7 @@ ovl_end:
 EXTRA       equ OVL + CIM_HOSSZ     ; a program fájljában a címképernyő után: a ranglista programja
             IF RESZ == 0
             ds EXTRA - ovl_end
-            incbin "tabla.bin"
+            incbin "build/ranglista.zx7"
             assert $ <= 8000h
             ENDIF
 prog_end:

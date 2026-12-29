@@ -2,7 +2,10 @@
 ; A = 1: játék után, ha a pont elég, be lehet írni a nevet; 0: a címképről
 SC_Y        equ 66
 SC_KOZ      equ 18
-tabla:      push af
+tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a mentés
+            jp z, eg_indul
+            jp nc, eg_ki
+            push af
             call mod4
             pop af
             push af
@@ -323,7 +326,14 @@ beiras:     ld hl, sz_nev
             ld a, b
             or 9
             call bemenet.sor
-            ld hl, botv
+            call eger_be
+            ld hl, botl
+            ld a, (eg_lep)
+            or a
+            jr z, .bill
+            ld d, a
+            jr .uj
+.bill:      ld hl, botv
             ld a, (hl)
             ld (hl), d
             cp d
@@ -402,24 +412,8 @@ ment:       ld a, (hangero)         ; amíg ír, a zene áll: ne zúgjon
             push af
             call hg_csend
             call hg_tick
-            call kartya_be
-            ld hl, pontfajl
-            ld a, 0Ah               ; írásra, a régi törlésével
-            call fajl_nyit
-            jr nz, .v
-            ld hl, sc_fej
-            ld de, FV_PAR + FV_FEJ
-            ld bc, 16 + SC_DB * SC_MERET
-            ldir
-            ld hl, 16 + SC_DB * SC_MERET
-            ld de, FV_FEJ
-            ld a, 1
-            ld (olvas.f + 1), a
-            ld a, FV_IR
-            call olvas.k
-            ld a, FV_ZAR
-            call fv
-.v:         ld a, 6
+            call pont_ir
+            ld a, 6
             call lap
             pop af
             call zene_init

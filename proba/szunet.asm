@@ -93,7 +93,7 @@ kerdes:     call sprite_el
             jr .v
 .dont:      ld a, (valasz)
             or a
-            jp nz, kilep
+            jp nz, eg_kilep
 .nem:       call kd_torol
             call neh_ir
 ; vissza a címkép ciklusába; a tüzet előbb fel kell engedni
