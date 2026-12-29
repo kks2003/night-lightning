@@ -32,10 +32,17 @@ def villam(k, x0, y0, x1, y1, mag, kitores=5, vast=1.6, szin=(15, 13, 5)):
     k[t < vast * .6] = szin[0]
 
 
-def fejlec(szoveg="HIGH SCORES"):
+def fejlec(szoveg="HIGH SCORES", feny=False):
+    """feny: a villámcsapás pillanatában"""
     k = np.full((44, 256), 8, int)
     villam(k, 0, 24, 256, 20, 4, 11)
     villam(k, 0, 14, 256, 30, 9, 9, 1.0, (13, 5, 1))
+    if feny:
+        k[:] = 8
+        for q in range(4):                      # szerteágazó, vastagabb villámok
+            villam(k, 0, 6 + 10 * q, 256, 34 - 8 * q, 20 + q, 12, 1.0, (15, 13, 5))
+        villam(k, 0, 24, 256, 20, 4, 11, 2.6, (15, 15, 13))
+        villam(k, 0, 14, 256, 30, 9, 9, 1.8, (15, 11, 3))
     m = np.kron(betuk(szoveg), np.ones((2, 2), bool)).astype(bool)
     m = np.pad(m, 3)
     y0, x0 = 4, (256 - m.shape[1]) // 2
@@ -50,5 +57,8 @@ def fejlec(szoveg="HIGH SCORES"):
     al, jobb = m & ~np.roll(m, -1, 0), m & ~np.roll(m, -1, 1)
     A[m] = np.broadcast_to(sav[:, None], m.shape)[m]
     A[al | jobb] = 6
+    if feny:
+        A[m] = 15
+        A[al | jobb] = 11
     A[fel | bal] = 15
     return (k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()

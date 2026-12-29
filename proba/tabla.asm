@@ -36,14 +36,40 @@ tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a
             ld hl, sz_oszlop
             ld de, 8000h + 47 * 128
             call szoveg
-            xor a
-.s:         push af
-            call sor_ki
-            pop af
+            ld hl, 104h             ; a mozgás programja
+            ld de, AN_TAR
+            ld a, 8
+            call an_masol
+            ld a, 4
+            call lap
+            ld hl, OVL_ITT
+            ld de, AN_ITT
+            ld bc, 800h
+            ldir
+            ld a, (jatek_v)
+            or a
+            ld hl, 2 * 40h          ; játék után a sprite-ok is
+            ld de, H_SPRITE
+            ld a, 40h
+            call nz, an_masol
+            call cim_lapok
+            ld a, (uj)
             inc a
-            cp SC_DB
-            jr nz, .s
-            call cim_kepre
+            jr nz, .regi
+            ld a, (jatek_v)         ; a sorok egy másik lapra készülnek, onnan repülnek be
+            or a
+            ld hl, sz_fire
+            call nz, uzenet
+            call an_masik
+            xor a
+            call lap
+            ld a, 1
+            call lap3
+            call sc_sorok
+            call cim_lapok
+            jr .kep
+.regi:      call sc_sorok
+.kep:       call cim_kepre
             ld hl, 0
             ld (tetlen), hl
             ld a, (jatek_v)
@@ -56,29 +82,58 @@ tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a
             call billentyuk         ; ami most le van nyomva, az nem számít
             ld a, (uj)
             inc a
-            call nz, beiras
+            jr z, .v
+            call beiras
             ld hl, sz_fire
             call uzenet
-.v:         call kocka
+            call an_masik
+            call cim_lapok
+            jr .k
+.v:         call an_sorok
+.k:         call an_kocka
             call bemenet
             ld a, (uj_gomb)
             and 28h                 ; tűz vagy ESC
             jr nz, .ki
             ld a, (jatek_v)         ; játék után gombra vár
             or a
-            jr nz, .v
+            jr nz, .k
             ld hl, (tetlen)
             inc hl
             ld (tetlen), hl
             ld a, h
             cp 3                    ; a címképről: 15 mp után magától vissza
-            jr c, .v
-.ki:        ld a, (jatek_v)
+            jr c, .k
+.ki:        xor a                   ; ha épp villámlott
+            out (0), a
+            ld a, (jatek_v)
             or a
             jp nz, ujcim
             call kep_el             ; a zene szól tovább
             jp cim_vissza
 jatek_v:    db 0
+sc_sorok:    xor a
+.s:         push af
+            call sor_ki
+            pop af
+            inc a
+            cp SC_DB
+            jr nz, .s
+            ret
+; az első pálya fájljából: HL = cél, DE = honnan, A = hossz (256 bájtban)
+an_masol:   push af
+            ld a, (lassu)
+            ld b, a
+            ld a, LASSU
+            ld (lassu), a
+            pop af
+            push bc
+            call masol
+            pop af
+            ld (lassu), a
+            ret
+AN_TAR      equ FO_TAR + 0E0h
+AN_ITT      equ OVL + 1800h
 csill_be:   ld hl, 0
             call csill_pal
             ld a, 90h

@@ -84,6 +84,9 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   képernyősek, a kártya a lassú memóriából másolja őket. EASY-n más a szöveg, HARD-on van benne egy mondattal több.
 - **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
   meghajtójára kerül (`NLSCORES.DAT`). Játék után gombnyomásra vár; a címképről 20 másodperc tétlenség után magától jön és megy, közben szól tovább a címkép zenéje. A programja a lassú memóriában vár (480000h).
+- **A ranglista mozgása** (`anim.asm`): a sorok felváltva balról és jobbról csúsznak be (tűzre azonnal a helyükre kerülnek; névbeíráskor nincs berepülés, rögtön lehet írni),
+  utána néhány másodpercenként villámlik, közben a Wisp repül át a képen, három jelenet váltakozik. A kész kép két példányban áll a gyors memóriában, a második fejléce villámfényes
+  (`tabla.py`: `fejlec(feny=True)`), és a kártya egy regiszterrel vált köztük; az ég a TVC palettájával villan. Ez a rész az első pálya fájljában utazik (a bemondás előtti üres 8 KB-ban).
 - **Szünet** (`szunet.asm`): a feliratok 12 sprite-ja a 3. gyors lap szabad felén kap helyet, a játék képe mögötte marad; a zene, a sziréna és a bemondás ott folytatódik, ahol megállt.
 - **Értékelés a pálya végén** (`ertekel.asm`, a pályák saját részében): a LEVEL CLEAR alatt felpörög, a megjelent gépek hány százaléka robbant fel, aztán egy szöveg: PERFECT! (100),
   STORM ACE! (90), WELL DONE, WISP (75), NOT BAD, PILOT (55), THEY GOT AWAY (35), WAKE UP, PILOT! A 100% bónusza 10 000, 15 000 vagy 20 000 pont a fokozat szerint. A főellenség

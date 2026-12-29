@@ -937,7 +937,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGF"
+fej:        db "NIGHT LIGHTNINGG"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -4235,6 +4235,9 @@ OVL:
             IF RESZ == 9
             include "tabla.asm"
             include "egerbe.asm"
+tabla_v:
+            ds AN_ITT - $
+            include "anim.asm"
             ENDIF
             ENDIF
             IF RESZ == 0

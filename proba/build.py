@@ -95,7 +95,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGF" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGG" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -235,6 +235,11 @@ ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
 kozos_t, ranglista, _ = fordit(9)
+jel = dict(q.split(": EQU ") for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "9.sym")).read().splitlines() if ": EQU " in q)
+MOZGAS, ranglista = ranglista[0x1800:], ranglista[:int(jel["tabla_v"], 16) - int(jel["OVL"], 16)]      # (anim.asm: az első pálya fájljában)
+print("ranglista: a mozgása %d bájt" % len(MOZGAS))
+assert len(MOZGAS) <= 2048
+MOZGAS = MOZGAS.ljust(2048, b"\0") + tabla.fejlec(feny=True)
 # a titkos zenehallgató: név, zene (a közös programban lévőnek a címkéje)
 ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYAK] + [
     ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [
@@ -279,7 +284,9 @@ with ProcessPoolExecutor(4) as tobb:
         adat = tar + o.ljust(8192, b"\0") + veg
         if n == 1:                              # a mozgó csempék helye itt üres: ez a fájl mindig betöltődik
             assert not any(adat[-16384:])
-            adat = adat[:-16384] + GAMEOVER
+            i = vilag.SOR // S * 0xA000 + 32768 + 0x6000     # a bemondás előtt: a ranglista mozgása
+            assert not any(adat[i:i + 8192])
+            adat = adat[:i] + MOZGAS.ljust(8192, b"\0") + adat[i + 8192:-16384] + GAMEOVER
         assert len(adat) == 32 * 16384, len(adat)
         nev = "nllevel%d.lvl" % n
         print("%s: %d bájt, a saját programja %d" % (nev, fajl(nev, adat, tobb), len(o)))
