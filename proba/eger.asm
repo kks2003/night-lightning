@@ -1,7 +1,6 @@
 ; ---- USB-egér a kártyán: bármikor bedugható. Bal gomb: tűz, jobb: Arc, középső: szünet -----------------------------
 EG_KUSZ     equ 40                  ; ennyi elmozdulás egy lépés a menükben
-EG_SOR      equ 32                  ; ennyi elmozdulás várhat a hajóra (fél képpontok)
-EG_MAX      equ 2                   ; és legfeljebb ennyi képpontot lép egy képkocka alatt: ugyanannyit, mint a billentyűkkel
+EG_MAX      equ 4                   ; a hajó legfeljebb ennyi képpontot lép egy képkocka alatt (a billentyűkkel 2); játék közben az 1-5: 2-6
 ; A = a kártya regisztere -> A = az értéke; indulás előtt tiltva hagyja a megszakítást
 kreg:       push bc
             ld b, a
@@ -95,11 +94,21 @@ eg_told:    push af
             dec hl
             dec hl
             call eg_hozza
-            ld d, EG_SOR
+            push af
+            ld a, (eg_max)
+            add a, a                ; fél képpontokban 8 lépésnyi várhat
+            add a, a
+            add a, a
+            add a, a
+            ld d, a
+            pop af
             call .kozott
             ld (hl), a
             sra a
-            ld d, EG_MAX
+            push af
+            ld a, (eg_max)
+            ld d, a
+            pop af
             call .kozott
             ld d, a
             add a, a
@@ -130,6 +139,30 @@ eg_told:    push af
             ld a, d
 .m1:        neg
             ret
+; 1-5: az egér legnagyobb sebessége; A, B, HL elromlik
+eg_gyors:   ld a, (0B11h)
+            and 0F0h
+            out (3), a
+            in a, (58h)
+            cpl
+            and 0C7h
+            ret z
+            ld hl, eg_gomb - 1
+            ld b, a
+.k:         inc hl
+            ld a, (hl)
+            and b
+            jr z, .k
+            ld a, l
+            sub low eg_gomb - 2
+            ld hl, eg_max
+            cp (hl)
+            ret z
+            ld (hl), a
+            ld a, EFF_FEGYVER
+            jp hg_effekt
+eg_gomb:    db 40h, 04h, 02h, 80h, 01h
+eg_max:     db EG_MAX
 eg_px:      db 0                    ; ennyi vár még
 eg_py:      db 0
 eg_dx:      db 0

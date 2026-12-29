@@ -937,7 +937,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGC"
+fej:        db "NIGHT LIGHTNINGD"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1859,6 +1859,7 @@ nulla:      db 0
 hajo:       ld a, (allapot)
             or a
             jp nz, hajo_vege
+            call eg_gyors
             ld a, (gombok)
             ld c, a
             ld e, 4                 ; cél-dőlés * 2: 0 balra, 4 egyenes, 8 jobbra

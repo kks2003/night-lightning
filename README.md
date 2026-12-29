@@ -55,8 +55,8 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 
 - Irányítás: botkormány, kurzorbillentyűk (belső botkormány) vagy **W, A, S, D**; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is). **ESC** játék közben: szünet, benne CONTINUE és MAIN MENU; a címképen: QUIT GAME? kérdés, és csak a YES lép ki a BASIC-be.
 - **USB-egér:** induláskor `USE MOUSE?`. YES: minden fájl előre betöltődik a kártya lassú memóriájába, aztán a program kéri, hogy a pendrive helyére kerüljön
-  az egér. Mozgatás: repülés, legfeljebb a hajó rendes sebességével; bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. Kilépéskor, ha van
-  új eredmény a ranglistán, visszakéri a pendrive-ot a mentéshez. Az érzékenység és a sebesség: `EG_MAX`, `EG_SOR` az [`eger.asm`](proba/eger.asm) elején; a kérdés és a csere: [`egerbe.asm`](proba/egerbe.asm).
+  az egér. Mozgatás: repülés; a végsebesség játék közben az **1-5** gombokkal állítható (képkockánként 2-6 képpont, alapból a 3-as: 4; a billentyűkkel 2); bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. Kilépéskor, ha van
+  új eredmény a ranglistán, visszakéri a pendrive-ot a mentéshez. Az alapsebesség: `EG_MAX` az [`eger.asm`](proba/eger.asm) elején; a kérdés és a csere: [`egerbe.asm`](proba/egerbe.asm).
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
