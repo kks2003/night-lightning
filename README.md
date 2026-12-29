@@ -5,8 +5,8 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 
 ![Night Lightning](bemutato/thumbnail.png)
 
-- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `nightlight.cas`, az öt pálya, a befejezés és a zenék. Mind egy könyvtárba kell a kártya
-  meghajtóján, indítás: `LOAD "NIGHTLIGHT"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
+- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés és a zenék. Mind egy könyvtárba kell a kártya
+  meghajtóján, indítás: `LOAD "NIGHTLIGHTNING"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
   A változatok fájljai nem keverhetők: mindig az egész készletet kell fölmásolni. Az előző változat: [`jatek/korabbi`](jatek/korabbi/).
 - **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
   - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
@@ -48,7 +48,7 @@ GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
 ## Görgetős próba (`proba/`)
 
-Egy könyvtárba kell a [`nightlight.cas`](proba/nightlight.cas) (`LOAD "NIGHTLIGHT"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
+Egy könyvtárba kell a [`nightlightning.cas`](proba/nightlightning.cas) (`LOAD "NIGHTLIGHTNING"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
 [`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A pályafájlok ZX7-tel tömörítettek, a kártya bontja ki őket. A ranglistát a program maga írja ide: `NLSCORES.DAT`.
 TVC256k++ kártyával fut. Videó: [`night.mp4`](proba/night.mp4). Fordítás: `python3 proba/build.py` (kell: sjasmplus, numpy, scipy, pillow). A pályák kiszámolt csempéi a [`szamolt`](proba/szamolt/) könyvtárban vannak,
 ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza változik, magától újraszámolja (pár perc).

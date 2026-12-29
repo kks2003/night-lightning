@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""python3 build.py [-DMERES] -> nightlight.cas és nllevel1.lvl, nllevel2.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
+"""python3 build.py [-DMERES] -> nightlightning.cas és nllevel1.lvl, nllevel2.lvl (kell: sjasmplus, numpy, scipy, pillow)"""
 import hashlib
 import lzma
 import os
@@ -246,9 +246,9 @@ assert k == kozos
 assert len(o) <= ZN_ITT and len(dalok) <= 16384 - ZN_ITT
 radio = o.ljust(ZN_ITT, b"\0") + dalok
 print("nlmusics.lvl: a program %d, a dalok %d" % (len(o), len(dalok)))
-with open(os.path.join(B if KAPCSOLOK else HERE, "nightlight.cas"), "wb") as f:
+with open(os.path.join(B if KAPCSOLOK else HERE, "nightlightning.cas"), "wb") as f:
     f.write(cas)
-print("nightlight.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
+print("nightlightning.cas: %d bájt; a közös program %d, a címképernyő %d bájt" % (len(cas), len(kozos), len(_)))
 with ProcessPoolExecutor(4) as tobb:
     rajzok = list(tobb.map(szamol, range(1, len(PALYAK) + 1)))
     print("nlmusics.lvl: %d bájt" % fajl("nlmusics.lvl", radio.ljust(16384, b"\0"), tobb))
