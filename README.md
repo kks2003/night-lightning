@@ -65,6 +65,8 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   táblában van (`neh_t`).
 - **Két réteg:** elöl a kártya görgő csempés képe, mögötte a TVC saját 16 színű képe. A hasadékokon és aknákon át ez látszik; ha
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
+- **A pályák vége** (`zaro.py`): a táj a főellenség előtt letört peremmel ér véget. A belseje a bent lévő csempékből áll, csak a perem csempéi újak; soronként legfeljebb
+  hat töltődik be, mert ilyenkor már a sziréna és a bemondás is dolgozik.
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
 - **Az első pálya (Dead Colony)** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy

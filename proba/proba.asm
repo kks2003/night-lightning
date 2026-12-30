@@ -28,6 +28,8 @@ F_TERKEP    equ 48                  ; 0C000h / 1 KB
 TERKEP      equ 8000h
 ; a 13. lapon két 8 KB-os szakasz; a "sor" alsó bájtja 256 soros körben jár, a 7. bitje a szakasz fele
 PALYA       equ 0C000h              ; 128 x 24 bájt; a másik félé +2000h
+SOR_DB      equ SZAKASZOK * 128
+TAJ_VEGE    equ 928 + 6             ; az első üres sor (zaro.py: T0 + SOROK)
 L_CSERE     equ PALYA + 0C00h       ; soronként a cserelista címe
 L_MASZK     equ PALYA + 0D00h       ; soronként 24 bit: felhő
 L_EXTRA     equ 48h                 ; a lassú memóriában a ranglista programja
@@ -959,7 +961,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGO"
+fej:        db "NIGHT LIGHTNINGP"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -1548,7 +1550,7 @@ sorok:      push bc
             jr z, .kesz
             dec a
             ld (cel_db), a
-            ld hl, ures             ; a főellenség előtt: felül már üres sorok jönnek
+            ld hl, ures             ; a táj vége után: felül már üres sorok jönnek
             add a, (hl)
             cp 30
             jr c, .van
@@ -1584,14 +1586,21 @@ uj_cel:     ld a, (cel_lap)
             ld a, (sor)
             dec a
             ld (forras), a
-            ld c, a
-            ld a, (fo)
-            or a
-            ld a, c
-            jr z, csere_be
-            ld hl, ures
+            ld hl, ures             ; a táj vége: a pereme (zaro.py) után már csak üres sorok jönnek
             inc (hl)
-            xor a
+            dec (hl)
+            jr nz, .ur
+            cp low (SOR_DB - 1 - TAJ_VEGE)
+            jr nz, csere_be
+            ld c, a
+            ld a, (megtett + 1)
+            cp high (TAJ_VEGE - 31)
+            ld a, c
+            jr nz, csere_be
+.ur:        bit 7, (hl)
+            jr nz, .tele
+            inc (hl)
+.tele:      xor a
             ld (csere_db), a
             ret
 ; A = belépő sor: a cserelistája és a háttérváltása
@@ -1620,6 +1629,11 @@ csere_be:   add a, a
             inc hl
             ld (csere_db), a
             ld (csere_cim), hl
+            cp 7                    ; ha kevés van, képkockánként csak egy
+            ld a, 1
+            jr c, .kv
+            ld a, 3
+.kv:        ld (csere_b), a
             ret
 ; A = pályasor -> HL = a címe
 sor_cim:    ld l, a
@@ -1715,13 +1729,14 @@ foly_kuld:  ld a, 4
             jp lap                  ; (ez engedélyezi újra)
 foly_par:   db 0, 0, 0, 0, 0, 0, 0, 8, 0    ; cél, forrás, hossz
 
-; legfeljebb 3 csempe cseréje: 32 bájt az éjszakai, 32 a villámfényes készletbe
+; 1 vagy 3 csempe cseréje: 32 bájt az éjszakai, 32 a villámfényes készletbe
 cserel:     ld a, (csere_db)
             or a
             ret z
             ld a, 1
             call lap
-            ld b, 3
+            ld a, (csere_b)
+            ld b, a
 .k:         push bc
             ld hl, (csere_cim)
             ld a, (hl)              ; hely
@@ -4399,6 +4414,7 @@ irq_be:     db 0
 hangero:    db HANGERO
 cel_hang:   db HANGERO
 csere_db:   db 0
+csere_b:    db 3                    ; ennyi csere képkockánként
 csere_cim:  dw 0
 hatter_lap: db 0
 hatter_db:  db 0

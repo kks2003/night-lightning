@@ -33,6 +33,7 @@ import hullam  # noqa: E402
 import vilag  # noqa: E402
 import vilag2  # noqa: E402
 import vilag3  # noqa: E402
+import zaro  # noqa: E402
 import zx7  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
@@ -96,7 +97,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGO" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGP" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -126,6 +127,8 @@ def szamol(n):
         os.makedirs(os.path.dirname(tarolt), exist_ok=True)
         with lzma.open(tarolt, "wb") as q:
             pickle.dump((kulcs, szakaszok, maszk, valt), q)
+    szakaszok = zaro.lezar(n, szakaszok, getattr(v, "MOZGO", 0), zaro.elso_fazis(v if hasattr(v, "mozgo_csempek") else None))[0]
+    maszk[0][:vilag.SOR - zaro.T0] = 0          # a perem fölött nincs felhő
     kepek = b"".join(csempe.negyes(k).ljust(256, b"\0") for k in v.spriteok()) + b"".join(
         (csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])) + (hud.adatok()[1] if i == 0 else b"")).ljust(16384, b"\0") for i in range(3)) + (
         v.mozgo_csempek() if hasattr(v, "mozgo_csempek") else bytes(16384))
