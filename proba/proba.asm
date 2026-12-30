@@ -738,6 +738,8 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             jr .kozos
 .teljes:    call fekete             ; (a címkép eltakarja)
             call ovl_cim
+            ld a, LASSU             ; az első pálya sprite-jai: a ranglistán is ezek repülnek (a befejezésé törmelék)
+            ld (lassu), a
             call sprite_be
             ld hl, 0
             call csill_pal
@@ -953,7 +955,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGK"
+fej:        db "NIGHT LIGHTNINGL"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
