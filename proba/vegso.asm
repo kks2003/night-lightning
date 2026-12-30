@@ -111,6 +111,7 @@ vegso_k:    call sprite_be
 .yk:        ld a, (haj_y)
             ld (s_y + 30), a
             call varj
+            call bemenet            ; (az M miatt)
             jp .k
 ; a csíkok: minden oszlop egyforma szakaszokra oszlik, a színük fentről lefelé 1, 2, 3, 1, 2, 3...; a képet nem kell újrarajzolni,
 ; a paletta lép: egy szín világít, a fölötte lévő a csóvája, a harmadik fekete, így a csík lefelé fut. Ahol hosszabb a szakasz,
@@ -469,6 +470,7 @@ pihen:      push bc
             ld a, 1
             ld (s_be + 15), a
 .w:         call varj
+            call bemenet            ; (az M miatt)
             ld hl, villan
             ld a, (hl)
             or a
