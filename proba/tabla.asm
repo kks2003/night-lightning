@@ -102,8 +102,13 @@ tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a
             inc hl
             ld (tetlen), hl
             ld a, h
-            cp 3                    ; a címképről: 15 mp után magától vissza
+            cp 3                    ; a címképről: 15 mp után magától vissza, de a repülők még kiérnek
             jr c, .k
+            ld hl, (an_fut)
+            ld de, an_vart
+            or a
+            sbc hl, de
+            jr nz, .k
 .ki:        xor a                   ; ha épp villámlott
             out (0), a
             ld a, (jatek_v)
