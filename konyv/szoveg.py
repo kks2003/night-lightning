@@ -42,7 +42,7 @@ HU = dict(
     fegy=[("PULSE", "Gyors és erős, de csak egyenesen előre lő: állj az ellenfél alá."),
           ("SCATTER", "Legyezőben lő, a negyedik szinten ötfelé. Rajok ellen a legjobb."),
           ("SEEKER", "Célkövető rakéták. Ritkábban lő, de nem kell céloznod, elég kitérned.")],
-    arc="A gépek lelövése tölti. Amikor elsütöd, a villám gépről gépre ugrik, letörli a lövedékeket a képről, összetöri a kék kristályokat, kioltja a villámkapukat, "
+    arc="Az ionfelhőben töltődik, a negyedik szinten a Core is feltölti. Amikor elsütöd, a villám gépről gépre ugrik, letörli a lövedékeket a képről, összetöri a kék kristályokat, kioltja a villámkapukat, "
         "és a víz alá is lecsap. Éjjel kivilágítja a tájat.",
     bon_cim="Bónuszok és találatok",
     bon=[("Core.", "Egy szinttel erősíti a fegyvert. Ha már a negyediken vagy, az Arcot tölti."), ("Kapszulák.", "Másik fegyvert adnak: Pulse, Scatter vagy Seeker."),
@@ -125,7 +125,7 @@ EN = dict(
     fegy=[("PULSE", "Fast and strong, but it only fires straight ahead: get below your target."),
           ("SCATTER", "Fires in a fan, five ways at level four. Best against swarms."),
           ("SEEKER", "Homing missiles. Fires less often, but you need not aim, only dodge.")],
-    arc="Shooting machines charges it. The lightning jumps from machine to machine, clears all bullets, shatters blue crystals, switches off the lightning gates "
+    arc="Ion clouds charge it; at level four, so does a Core. The lightning jumps from machine to machine, clears all bullets, shatters blue crystals, switches off the lightning gates "
         "and strikes below the water. At night it lights up the land.",
     bon_cim="Bonuses and hits",
     bon=[("Core.", "Raises your weapon by one level. At level four it charges the Arc."), ("Capsules.", "They change your weapon: Pulse, Scatter or Seeker."),

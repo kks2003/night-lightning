@@ -32,11 +32,11 @@ SCATTER: egyszerre öt irányba lő.
 
 9
 00:01:13,700 --> 00:01:21,480
-SEEKER: megkeresi őket.
+SEEKER: megkeresi az ellenséget.
 
 10
 00:01:22,700 --> 00:01:27,880
-ARC: lövéssel töltődik.
+ARC: a felhőkben töltődik.
 
 11
 00:01:28,500 --> 00:01:37,380
