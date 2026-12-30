@@ -170,9 +170,9 @@ p{margin:0 0 2.4mm}b{color:#fff}h3{font-size:12pt;color:#ff8cff;margin:4.5mm 0 1
 .be>img:first-child{margin-bottom:5mm}
 .elso .be{padding:0}.cimlap{width:148mm;margin-top:12mm!important}.also{position:absolute;bottom:16mm;left:0;right:0;text-align:center}.also img{margin:0 auto 4mm}.also p{color:#9fb4d0;font-size:10.5pt}
 .holdkep{position:absolute;top:-6mm;left:0;width:148mm}.tort{position:absolute;left:13mm;right:13mm;bottom:15mm;background:#04060ee0;box-shadow:0 0 6mm 5mm #04060ee0}.tort img{margin-bottom:4mm}
-.foto{width:100%;border:.5mm solid #2f6f86}.foto.szeles{width:100%;margin:3mm 0 4mm}.foto.kozep{width:84%;margin:4mm auto}.foto.kicsi{width:42%;margin:2mm auto}.foto.cimfoto{width:36%}.foto.szunet{width:51%}.foto.rang{width:64%;margin:2mm auto}.foto.palyakep{height:58mm;object-fit:cover;object-position:50% 0}.foto.fokep{height:55mm;object-fit:cover;object-position:0 0}.alacsony{height:40mm;object-fit:cover;object-position:50% 62%}
-pre{font:bold 11pt/1.5 'JetBrains Mono';background:#0000aa;color:#ffff55;padding:3mm 4mm;margin:2mm 0 4mm;white-space:pre-line}
-.fajlok{list-style:none;margin:2mm 0 4mm}.fajlok li{display:flex;border-bottom:.2mm solid #274058;padding:1.1mm 0}.fajlok b{width:40mm;font-family:'JetBrains Mono';font-size:9pt;color:#7ff}
+.foto{width:100%;border:.5mm solid #2f6f86}.foto.szeles{width:100%;margin:3mm 0 4mm}.foto.kozep{width:84%;margin:4mm auto}.foto.kicsi{width:42%;margin:2mm auto}.foto.cimfoto{width:29%;margin:0 auto}.foto.szunet{width:51%}.foto.rang{width:64%;margin:2mm auto}.foto.palyakep{height:58mm;object-fit:cover;object-position:50% 0}.foto.fokep{height:55mm;object-fit:cover;object-position:0 0}.alacsony{height:40mm;object-fit:cover;object-position:50% 62%}
+pre{font:bold 11pt/1.5 'JetBrains Mono';background:#0000aa;color:#ffff55;padding:2mm 4mm;margin:2mm 0 3mm;white-space:pre-line}
+.fajlok{list-style:none;margin:1mm 0 3mm}.fajlok li{display:flex;border-bottom:.2mm solid #274058;padding:.6mm 0}.fajlok b{width:40mm;font-family:'JetBrains Mono';font-size:9pt;color:#7ff}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:1.3mm 0;border-bottom:.2mm solid #274058}
 .gomb td:first-child{width:47mm;white-space:nowrap}kbd{display:inline-block;font:bold 8.6pt/1 'JetBrains Mono';color:#111;background:#e8e8e0;border-bottom:.7mm solid #8a8a80;padding:1.1mm 1.7mm;margin-right:1mm}
 .neh th{width:30mm;color:#ffd83a;padding-right:3mm}

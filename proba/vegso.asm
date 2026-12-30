@@ -589,6 +589,7 @@ gorgo:      ld de, VS_CSEMPE        ; a kis hold képe közben a 6-7. lapon áll
             ld a, 2
             call modra
 .k:         call pisla
+            call hajo_v
             ld a, (ido)
             rrca
             jr c, .kk
@@ -631,13 +632,20 @@ gorgo:      ld de, VS_CSEMPE        ; a kis hold képe közben a 6-7. lapon áll
             rlca
             rlca
             and 1
-            ld hl, s_be
+            ld b, a
+            ld a, (vh_megy)         ; csak ha a Wisp már elment
+            or a
+            ld a, b
+            jr z, .pe
+            xor a
+.pe:        ld hl, s_be
             ld b, 4
 .pb:        ld (hl), a
             inc hl
             djnz .pb
             call varj
             call pisla
+            call hajo_v
             ld a, (uj_gomb)
             and 20h
             jr z, .v
@@ -657,6 +665,108 @@ pisla:      ld hl, ido
             bit 3, a                ; ESC: tovább a ranglistára
             jp nz, csapas
             ret
+; a Wisp a THE END előtt (hajout.py): vh_t visszafelé számol: 64-ig a szöveggel együtt emelkedik, 0-ig leng, -64-ig
+; középre áll, aztán gyorsulva kirepül
+hajo_v:     ld a, (vh_megy)
+            or a
+            ret z                   ; még nem jött, vagy már elment
+            ld hl, (vh_t)
+            dec hl
+            ld (vh_t), hl
+            bit 7, h
+            jr nz, .kozep
+            push hl
+            ld de, -64
+            add hl, de
+            jr c, .em
+            ld hl, 0
+.em:        srl h                   ; két képkockánként egy képpont
+            rr l
+            ld de, VH_Y
+            add hl, de
+            ld a, h                 ; a kép alatt még nem látszik
+            or a
+            ld a, l
+            jr z, .y
+            xor a
+.y:         ld (vh_y + 1), a
+            pop hl
+            ld a, l
+            and 63
+            bit 6, l
+            ld c, -1                ; balra
+            jr z, .b
+            xor 63
+            ld c, 1
+.b:         call .tab
+            jr .ki
+.kozep:     ld a, l
+            neg
+            dec a                   ; 0-tól
+            cp 64
+            jr nc, .fel
+            ld c, 1
+            call .tab
+            sub VH_KI
+            sra a
+            jr .ki
+.fel:       ld hl, (vh_v)           ; egyre gyorsabban
+            ld de, 40
+            add hl, de
+            ld (vh_v), hl
+            ex de, hl
+            ld hl, (vh_y)
+            or a
+            sbc hl, de
+            ld (vh_y), hl
+            ld bc, 0
+            ld a, 0
+            jr nc, .ki
+            ld (vh_megy), a
+            ld (s_be + 15), a
+            ret
+.ki:        add a, 140              ; a kép közepe
+            ld (s_x + 30), a
+            ld a, b                 ; a dőlés: B = mértéke, C = iránya
+            dec c
+            jr z, .j
+            neg
+.j:         add a, 2
+            add a, a
+            ld c, a
+            ld a, (ido)             ; a láng
+            rrca
+            and 1
+            add a, c
+            ld (s_faz + 15), a
+            ld a, (vh_y + 1)
+            ld (s_y + 30), a
+            or a
+            jr z, .be
+            ld a, 1
+.be:        ld (s_be + 15), a
+            ret
+; A = 0-63 -> A = eltérés középtől, B = dőlés: a széleken 0, középen 2
+.tab:       ld e, a
+            ld d, 0
+            ld hl, vh_x
+            add hl, de
+            cp 32
+            jr c, .f
+            xor 63
+.f:         ld b, d
+            cp 10
+            jr c, .v
+            inc b
+            cp 23
+            jr c, .v
+            inc b
+.v:         ld a, (hl)
+            ret
+vh_megy:    db 0
+vh_t:       dw VH_IDO + 64
+vh_y:       dw 0
+vh_v:       dw 0
 vs_kov:     ld hl, (vs_lista)
             ld e, (hl)
             inc hl
@@ -681,7 +791,15 @@ ujsor:      ld a, (vs_fel)
             scf
             ret
 .van:       dec a
-            push hl
+            ld de, vh_sor
+            or a
+            sbc hl, de
+            add hl, de
+            jr nz, .nh
+            ld hl, vh_megy
+            inc (hl)
+            ld hl, vh_sor
+.nh:        push hl
             ld hl, vs_puf
             ld b, 32
 .t:         ld (hl), 0

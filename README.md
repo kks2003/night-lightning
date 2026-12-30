@@ -56,7 +56,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 
 - Irányítás: botkormány, kurzorbillentyűk (belső botkormány) vagy **W, A, S, D**; tűz: tűzgomb vagy szóköz; **Arc: CTRL**, illetve a botkormány második gombja; **M: zene ki/be** (a hangeffektek maradnak; a címképen és játék közben is). **ESC** játék közben: szünet, benne CONTINUE és MAIN MENU; a címképen: QUIT GAME? kérdés, és csak a YES lép ki a BASIC-be.
 - **USB-egér:** induláskor `USE MOUSE?`. YES: minden fájl előre betöltődik a kártya lassú memóriájába, aztán a program kéri, hogy a pendrive helyére kerüljön
-  az egér. Mozgatás: repülés; a végsebesség játék közben az **1-5** gombokkal állítható (képkockánként 2-6 képpont, alapból a 4-es: 5; a billentyűkkel 2); bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. Kilépéskor, ha van
+  az egér. Mozgatás: repülés; a végsebesség játék közben az **1-5** gombokkal állítható (képkockánként 2-6 képpont, alapból a 4-es: 5; a billentyűkkel 2); bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. ESC-re egér nélkül megy tovább, de minden a memóriában marad: így a pályák között nincs töltés. Kilépéskor, ha van
   új eredmény a ranglistán, visszakéri a pendrive-ot a mentéshez. Az alapsebesség: `EG_MAX` az [`eger.asm`](proba/eger.asm) elején; a kérdés és a csere: [`egerbe.asm`](proba/egerbe.asm).
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. A kiadásban nincs benne: `build.py -DKIADAS` (a `proba/build` könyvtárba készül).
@@ -67,6 +67,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   nincs lyuk a képernyőn, a program kicseréli (három háttér van).
 - **A pályák vége** (`zaro.py`): a táj a főellenség előtt letört peremmel ér véget. A belseje a bent lévő csempékből áll, csak a perem csempéi újak; soronként legfeljebb
   hat töltődik be, mert ilyenkor már a sziréna és a bemondás is dolgozik.
+- **A Wisp a THE END előtt** (`hajout.py`, `hajo_v` a `vegso.asm`-ban): a stáblista végén a szöveggel úszik be, leng, és amikor a kép megállt, kirepül; a PRESS FIRE csak utána jön.
 - **A grafika számolt domborzat** (`domborzat.py`, `vilag.py`): magasság és anyag, ebből fény, vetett árnyék, 16 színű rácsozás.
   Minden csempének éjszakai és villámfényes képe is van; a váltás egyetlen kártyaregiszter.
 - **Az első pálya (Dead Colony)** 2 perc 20 másodperc: éjszakai telepszél, lakótelep, villámcsapás után nappali sivatag, gyár, végül besötétedik, és egy

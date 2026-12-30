@@ -19,6 +19,7 @@ import beszed  # noqa: E402
 import betu  # noqa: E402
 import tabla  # noqa: E402
 import vegso  # noqa: E402
+import hajout  # noqa: E402
 import foellen  # noqa: E402
 import foellen2  # noqa: E402
 import foellen3  # noqa: E402
@@ -298,7 +299,9 @@ with ProcessPoolExecutor(4) as tobb:
         assert len(adat) == 32 * 16384, len(adat)
         nev = "nllevel%d.lvl" % n
         print("%s: %d bájt, a saját programja %d" % (nev, fajl(nev, adat, tobb), len(o)))
-    ki("vegso.inc", vegso.szoveg_asm())
+    sz = vegso.szoveg_asm().split("\n")
+    i = sz.index("vs_stab:") + 2 + hajout.helye()       # ennek a sornak a beúszásakor indul a Wisp (a pontszám két sor)
+    ki("vegso.inc", "\n".join(sz[:i] + ["vh_sor:"] + sz[i:]) + hajout.asm())
     ki("vegso_zene.inc", dal.szokes().asm("szokes") + "\n" + dal.befejezes().asm("vege_z") + "\n")
     k, o, _ = fordit(len(PALYAK) + 1)
     assert k == kozos

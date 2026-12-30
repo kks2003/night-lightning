@@ -22,7 +22,9 @@ HU = dict(
           "Egy pályát csak egyszer kell betölteni: a kártya memóriájában marad, amíg ki nem lépsz. Az újrakezdés ezért azonnali.",
           "A címképen a <b>tűz</b> indítja a játékot. Ha nem nyúlsz semmihez, húsz másodperc után a ranglista jön elő egy kis időre. Ha ezután sem nyúlsz hozzá, két perc múlva bemutató indul: a gép játszik.",
           "<b>USB-egér:</b> induláskor a USE MOUSE? kérdésre válaszd a YES-t. A játék mindent előre betölt, aztán kéri, hogy a pendrive helyére dugd be az egeret. "
-          "Kilépéskor, ha van új eredményed, visszakéri a pendrive-ot, hogy elmenthesse."],
+          "Kilépéskor, ha van új eredményed, visszakéri a pendrive-ot, hogy elmenthesse.",
+          "<b>Játék töltés nélkül, egér nélkül is:</b> válaszd itt is a YES-t, és amikor az egeret kéri, hagyd bent a pendrive-ot, és nyomj ESC-et. "
+          "Ekkor már az egész játék a kártya memóriájában van, a pályák között nem kell töltésre várni."],
     ir_cim="Irányítás",
     ir=["Botkormánnyal és billentyűzettel is játszható, a kettő egyszerre él."],
     gombok=[("botkormány|nyilak|WASD", "repülés nyolc irányba"), ("tűz|SZÓKÖZ", "lövés; nyomva tartva sorozat"), ("2. gomb|CTRL", "Arc: láncvillám, ha van elég töltés"),
@@ -104,7 +106,9 @@ EN = dict(
           "Each level is loaded only once: it stays in the card's memory until you quit, so a new game starts at once.",
           "On the title screen, <b>fire</b> starts the game. Leave it alone for twenty seconds and the high scores appear for a while. After two minutes a demo starts.",
           "<b>USB mouse:</b> answer YES to USE MOUSE? at the start. The game loads everything in advance, then asks you to swap the USB drive for the mouse. "
-          "When you quit with a new high score, it asks for the drive again so that it can save."],
+          "When you quit with a new high score, it asks for the drive again so that it can save.",
+          "<b>No loading during the game, even without a mouse:</b> answer YES here too, and when it asks for the mouse, leave the USB drive in and press ESC. "
+          "The whole game is now in the card's memory, so there is no waiting between levels."],
     ir_cim="Controls",
     ir=["Joystick and keyboard both work, at the same time."],
     gombok=[("joystick|arrows|WASD", "fly in eight directions"), ("fire|SPACE", "shoot; hold for rapid fire"), ("button 2|CTRL", "Arc: chain lightning, once charged"),
