@@ -234,6 +234,41 @@ def felirat(s, res, szo, szin, szel=96):
     return [k[:, i:i + 24] for i in range(0, szel, 24)]
 
 
+def langok(kep, x1, x2, y0):
+    """a címkép két lángja megnagyítva (két méret), csak az eredeti folt és a fekete ég fölött -> 2 x 2 sprite"""
+    ki = []
+    for x0 in (x1, x2):
+        for f in (.84, .7):
+            k = np.full((21, 24), T, np.uint8)
+            for y, x in np.ndindex(21, 24):
+                Y, X = y0 + y - 10, x0 + x - 12
+                c = kep[int(round(y0 + (y - 10) * f)), int(round(x0 + (x - 12) * f))]
+                if c in (4, 6, 12, 14, 15) and kep[Y, X] in (0, 4, 6, 8, 12, 14, 15) and (y - 10) ** 2 + (x - 12) ** 2 < 150:
+                    k[y, x] = c
+            ki.append(k)
+    return ki
+
+
+def csillan():
+    """a címkép felcsillanó csillaga, négy méretben; a közepe: 12, 10"""
+    ki = []
+    for n in (1, 3, 5, 8):
+        k = np.full((21, 24), T, np.uint8)
+        for d in range(n + 1):
+            c = 15 if d <= n // 3 else 11 if d <= n * .7 else 9
+            for y, x in ((d, 0), (-d, 0), (0, d), (0, -d)):
+                k[10 + y, 12 + x] = c
+        for r, c in {1: [], 3: [(1, 9)], 5: [(1, 11), (2, 9)], 8: [(1, 15), (2, 11), (3, 9)]}[n]:
+            for y, x in ((r, r), (r, -r), (-r, r), (-r, -r)):
+                k[10 + y, 12 + x] = c
+        if n == 8:                              # a vastag magja
+            for a, b in ((1, 2), (2, 1)):
+                for y, x in ((a, b), (a, -b), (-a, b), (-a, -b)):
+                    k[10 + y, 12 + x] = 11
+        ki.append(k)
+    return ki
+
+
 def kis_felirat(s, betuk, szin, szel=72):
     """mint a felirat, a ranglista 8 x 11-es betűivel; szel képpont szélesen"""
     k, x = np.full((21, szel), T, np.uint8), (szel - sum(4 if c == " " else 8 for c in s) + 1) // 2

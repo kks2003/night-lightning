@@ -120,6 +120,8 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **Címképernyő** (`title.png`; Prievara Zsolt, PZsolt képe): 256 x 216-os, 16 színű kártyakép átlátszó háttérrel, alatta 24 üres sor a feliratoknak. A program fájljának végén utazik
   ZX7-tel tömörítve (8000h fölé töltődik), induláskor a kártya bontja ki; onnantól a lassú memóriában áll (488000h), és onnan jön vissza, a feliratok alá is. Már a töltés
   alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.
+  A két láng lüktet (sprite-ok, `grafika.py`: `langok`), a logó 16 fényes pontjának egyikén néha felcsillan egy csillag (`csillan`), és 8-10 másodpercenként villámlik: a kártya a két
+  sárga villám sorait egy fehéren izzó másolatból írja a képre (4A0000h, induláskor készül: `vi_fest`), közben az ég és a keret is felvillan.
 - **Műszerfal** (`hud.py`): a TVC saját 16 színű képén van. A logó, a SCORE és az ARC felirat a háttérképek része (a pályafájlban), a számok,
   a fegyvernevek, a szintjelek és a tartalék hajók kész képek a programban.
 - A Wisp képpontonként rajzolt (`grafika.py`), öt fokozatban dől. A gépek helye és sebessége 1/256 képpontos. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.

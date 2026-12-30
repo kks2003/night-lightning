@@ -34,6 +34,8 @@ sprite_el:  ld hl, s_be
             ret
 ; a kártya képe eltűnik, a csillagos ég marad; közben szól a zene
 kep_el:     call sprite_el
+            xor a
+            out (0), a
             call varj
             di
             ld hl, zaro
@@ -103,7 +105,9 @@ cim_megint: xor a
             ld l, a
             ld (tetlen), hl
             jp cim.k
-kd_torol:   ld a, 99
+kd_torol:   xor a                   ; (az egész képet: éppen villámolhatott)
+            out (0), a
+            out (60h), a
             call cim_resz
             jp lap_vissza
 

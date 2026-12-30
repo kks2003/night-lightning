@@ -96,7 +96,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGI" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGJ" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -149,6 +149,7 @@ def palyafajl(szamolt, v, f):
     return b"".join(ki), kepek
 
 
+LANGOK = 105, 151, 92                                 # a címkép két lángjának közepe: X1, X2, Y
 # a címkép: title.png (palettás, a színek IRGB számok, 8 = átlátszó)
 cimkep = np.array(Image.open(os.path.join(HERE, "title.png")))
 adat_c = (cimkep[:, ::2] << 4 | cimkep[:, 1::2]).astype(np.uint8).tobytes()
@@ -191,7 +192,7 @@ for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
 ki("nevek.inc", "".join(nevek + kepek))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
-ki("hud.inc", "CIM_SOR equ %d\nKEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % (len(cimkep), (vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
+ki("hud.inc", "LANG_X1 equ %d\nLANG_X2 equ %d\nLANG_Y equ %d\n" % LANGOK + "CIM_SOR equ %d\nKEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % (len(cimkep), (vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
    + "GYOZ_IDO    equ 420\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka; utána az értékelés még látszik
 hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)
@@ -233,6 +234,9 @@ ki("ertekel.inc", "er_cim:     db %s\ner_t2:\n" % be("DESTROYED    %") + "".join
     for h, s, c in ERTEKEL) + "er_betuk:\n" + "".join("            db %s\n" % ", ".join(map(str, np.packbits(szazalek if c == "%" else betu.BETU[c], axis=1).ravel())) for c in ej))
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
 ki("tabla.zx7", zx7.compress(tabla.fejlec()))
+lang = grafika.langok(cimkep, *LANGOK)            # a címkép két lángja, kétszer két méretben
+ki("lang.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in lang)))
+ki("csillan.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in grafika.csillan())))
 ki("demo.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in grafika.kis_felirat("DEMO MODE", betu.BETU, (15, 14, 6)))))
 ki("tabla_zene.inc", dal.tabla().asm("tabla") + "\n")
 kozos_t, ranglista, _ = fordit(9)

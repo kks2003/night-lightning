@@ -57,6 +57,8 @@ ovl_demoir  equ OVL + 32            ; és a felirata
 CIM_ITT     equ 8000h + 2C00h       ; a 4. lapon: a címképernyő adatai (a kép nélkül)
 CIM_HOSSZ   equ 1400h
 cim_elso    equ OVL + 10            ; indulás: LOADING, a címkép kibontása és megjelenése
+cim_csill   equ OVL + 16            ; a rajza a helyére; és képkockánként a felcsillanó csillag
+cim_csilla  equ OVL + 19
 cim_fedo    equ OVL + 13            ; a belapozott címkép átlátszó képpontjai feketére
 CIM_ZX7     equ 8440h               ; a program fájljának vége: a címkép; betöltéskor ez is a 4. lap
 OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
@@ -562,7 +564,9 @@ os_be:      ld hl, mentve
             ld (P_SAVE), a
             ret
 ; fekete kártyakép a 2-3. lapon
-ures_kep:   ld a, 2
+ures_kep:   xor a                   ; (a címkép villámától a keret is világíthat)
+            out (0), a
+            ld a, 2
             call lap
             ld a, 3
             call lap3
@@ -770,6 +774,7 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             inc hl
             inc a
             djnz .f
+            call cim_csill
             call neh_ir
             ld hl, zene_el
             ld a, (hl)
@@ -810,6 +815,7 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             ld l, a
             ld h, 0
             call csill_pal
+            call cim_csilla
             call bemenet
             ld hl, uj_gomb
             bit 3, (hl)
@@ -947,7 +953,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGI"
+fej:        db "NIGHT LIGHTNINGJ"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -4274,6 +4280,8 @@ cim_kerd:   dw kd_kep
 cim_szun:   dw sz_kep
             jp cim_ki
             jp cim_fed
+            jp csill_be
+            jp csill_ra
 nevek:      include "build/nevek.inc"
 cim_l:      incbin "build/loading.zx7"
 neh_k:      dw neh_0, neh_1, neh_2, kd_0, kd_1
@@ -4313,6 +4321,15 @@ cim_ki:     di
             ld a, 0Eh
             call .fv
             call cim_lapok
+            call vi_fest            ; a villámló sorok másolata is a lassú memóriába
+            ld a, 4
+            call lap
+            ld hl, .vi
+            ld a, 0Eh
+            call .fv
+            xor a
+            call cim_resz
+            call cim_lapok
             call cim_fed            ; a töltés alatt még ne látsszon át rajta a TVC képe
             call tolt_felirat
             call bejon
@@ -4325,7 +4342,214 @@ cim_ki:     di
             ldir
             jp fv
 .be:        db 0, 80h, 1, low CIM_ZX7, high CIM_ZX7 - 80h, 1, 0, 0, 0       ; cél, forrás
+.vi:        db 0, 0, 4Ah, 0, 9Eh, 1, 0, 18h, 0
 .ki:        db 0, 80h, L_EXTRA, 0, 80h, 1, 0, 78h, 0                        ; cél, forrás, hossz
+; a logón néha felcsillan egy csillag: pontból kinyílik, aztán visszahúzódik. A rajza a GAME OVER sprite-jainak helyén
+S_CSILL     equ 5
+csill_be:   ld a, 2
+            call lap
+            ld hl, csill_kep
+            ld de, 8000h + K_SZOV * 256
+            call dzx7_standard
+            ld hl, lang_kep
+            ld de, 8000h + K_LANG * 256
+            call dzx7_standard
+            ld hl, 0
+            ld (vi_ido), hl
+            ld hl, LANG_X1 + 12
+            ld (s_x + 2 * S_LANG), hl
+            ld hl, LANG_X2 + 12
+            ld (s_x + 2 * S_LANG + 2), hl
+            ld hl, LANG_Y + 11
+            ld (s_y + 2 * S_LANG), hl
+            ld (s_y + 2 * S_LANG + 2), hl
+            ld hl, 101h
+            ld (s_elo + S_LANG), hl
+            ret
+; képkockánként: a két láng lüktet, időnként villámlik, és felcsillan egy csillag
+S_LANG      equ 3
+K_LANG      equ 56                  ; (a LEVEL CLEAR sprite-jainak helyén)
+csill_ra:   ld hl, s_faz + S_LANG
+            ld b, K_LANG
+            ld a, (ido)
+            call .lang
+            ld a, (ido)
+            add a, 5 * 4
+            call .lang
+; a villám: a kép 60-107. sora egy fehéren izzó másolatból, aztán vissza
+            ld hl, (vi_ido)
+            inc hl
+            ld (vi_ido), hl
+            ld de, -VI_IDO
+            add hl, de
+            jr nc, .cs              ; (még nincs itt az ideje)
+            ld a, l
+            cp vi_vege - vi_t
+            jr c, .vi
+            ld a, (mag)             ; a következő 8-10,5 mp múlva
+            and 7Fh
+            ld l, a
+            ld h, 0
+            ld (vi_ido), hl
+            jr .cs
+.vi:        ld de, vi_t
+            add hl, de
+            ld a, (hl)
+            ld de, 4A00h
+            cp 0C1h                 ; kigyullad
+            jr z, .masol
+            ld de, L_EXTRA << 8 | 9Eh
+            cp 0C0h                 ; elalszik (az ég már fekete)
+            jr nz, .eg
+            xor a
+            out (0), a
+            jr .masol
+.eg:        out (60h), a
+            out (0), a              ; és a keret
+            jr .cs
+.masol:     ld hl, 19Eh
+            ld a, 18h
+            call masol.m
+.cs:        ld hl, cs_ido
+            dec (hl)
+            ld a, (hl)
+            cp CS_HOSSZ
+            jr nc, .el              ; még vár
+            or a
+            jr z, .uj
+            cp CS_HOSSZ - 1
+            call z, .hely
+            ld a, (cs_ido)
+            ld e, a
+            ld d, 0
+            ld hl, cs_fazis
+            add hl, de
+            ld a, (hl)
+            ld (s_faz + S_CSILL), a
+            ld a, 1
+            ld (s_elo + S_CSILL), a
+            jr .be
+.uj:        call veletlen           ; 0,7-3,2 mp szünet
+            ld a, (mag)
+            and 7Fh
+            add a, CS_HOSSZ + 35
+            ld (hl), a
+.el:        xor a
+.be:        ld (s_be + S_CSILL), a
+            ret
+.lang:      rrca
+            rrca
+            and 15
+            ld e, a
+            ld d, 0
+            push hl
+            ld hl, lang_t
+            add hl, de
+            ld a, (hl)
+            pop hl
+            add a, b                ; 0: az eredeti kép látszik
+            dec a
+            ld (hl), a
+            cp b
+            sbc a, a
+            inc a
+            ld de, s_be - s_faz
+            push hl
+            add hl, de
+            ld (hl), a
+            pop hl
+            inc hl
+            inc b
+            inc b
+            ret
+.hely:      call veletlen           ; más helyen, mint legutóbb
+            ld a, (mag)
+            and 15
+            ld hl, cs_utolso
+            cp (hl)
+            jr z, .hely
+            ld (hl), a
+            ld e, a
+            ld d, 0
+            ld hl, cs_hely
+            add hl, de
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld c, (hl)
+            ld hl, s_x + 2 * S_CSILL
+            add a, 12
+            ld (hl), a
+            inc hl
+            ld a, d
+            adc a, d
+            ld (hl), a
+            ld a, c
+            add a, 11
+            ld (s_y + 2 * S_CSILL), a
+            ret
+lang_t:     db 0, 1, 2, 1, 0, 1, 1, 2, 2, 1, 2, 0, 1, 2, 1, 1
+vi_ido:     dw 0
+VI_IDO      equ 400 + 128
+; 0C1h: a fehér kép be, 0C0h: vissza, különben az ég színe
+vi_t:       db 0C1h, 41h, 1, 0C0h, 0, 0, 0C1h, 41h, 41h, 1, 1, 0C0h, 0
+vi_vege:
+cs_ido:     db 100
+cs_utolso:  db 0
+cs_fazis:   db 0                    ; (visszafelé számol)
+            db K_SZOV, K_SZOV, K_SZOV, K_SZOV + 1, K_SZOV + 1, K_SZOV + 1, K_SZOV + 2, K_SZOV + 2, K_SZOV + 2, K_SZOV + 2
+            db K_SZOV + 3, K_SZOV + 3, K_SZOV + 3, K_SZOV + 3, K_SZOV + 3, K_SZOV + 3
+            db K_SZOV + 2, K_SZOV + 2, K_SZOV + 2, K_SZOV + 1, K_SZOV + 1, K_SZOV + 1, K_SZOV, K_SZOV, K_SZOV
+CS_HOSSZ    equ $ - cs_fazis
+; a fényes sarkok: X, Y a képen
+cs_hely:    db 128, 34,  251, 63,  65, 90,  73, 104,  109, 104,  133, 104,  164, 104,  65, 125
+            db 97, 125,  126, 125,  156, 125,  205, 125,  17, 146,  238, 146,  192, 105,  200, 74
+csill_kep:  incbin "build/csillan.zx7"
+lang_kep:   incbin "build/lang.zx7"
+; a belapozott címkép két villáma fehéren izzik: 60-107. sor, X 4-67 és 190-253
+vi_fest:    ld hl, 8000h + 60 * 128
+            ld c, 48
+.s:         inc hl
+            inc hl
+            call .f
+            ld de, 61
+            add hl, de
+            call .f
+            inc hl
+            dec c
+            jr nz, .s
+            ret
+.f:         ld b, 32
+.k:         push bc
+            ld a, (hl)
+            call .szin
+            ld c, a
+            ld a, (hl)
+            rrca
+            rrca
+            rrca
+            rrca
+            call .szin
+            rlca
+            rlca
+            rlca
+            rlca
+            or c
+            ld (hl), a
+            pop bc
+            inc hl
+            djnz .k
+            ret
+.szin:      and 0Fh
+            push hl
+            ld e, a
+            ld d, 0
+            ld hl, .t
+            add hl, de
+            ld a, (hl)
+            pop hl
+            ret
+.t:         db 0, 1, 2, 3, 14, 5, 14, 7, 8, 11, 10, 11, 14, 13, 15, 15
 ; képpontonként: átlátszó -> fekete
 cim_fed:    ld hl, 8000h
             ld bc, 7800h
@@ -4403,14 +4627,14 @@ cim_load    equ OVL + 2
 cim_neh     equ OVL + 4
 cim_kerd    equ OVL + 6
 cim_szun    equ OVL + 8
-nevek       equ OVL + 16
+nevek       equ OVL + 22
             ENDIF
             IF RESZ >= 6
 cim_load    equ OVL + 2
 cim_neh     equ OVL + 4
 cim_kerd    equ OVL + 6
 cim_szun    equ OVL + 8
-nevek       equ OVL + 16
+nevek       equ OVL + 22
             ENDIF
 ovl_end:
 EXTRA       equ OVL + CIM_HOSSZ     ; a program fájljában a címképernyő után: a ranglista programja
