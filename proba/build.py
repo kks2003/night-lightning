@@ -17,7 +17,7 @@ import csempe  # noqa: E402
 import grafika  # noqa: E402
 import beszed  # noqa: E402
 import betu  # noqa: E402
-import tabla  # noqa: E402
+import fejlec, tabla  # noqa: E402
 import vegso  # noqa: E402
 import hajout  # noqa: E402
 import foellen  # noqa: E402
@@ -98,7 +98,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGP" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGQ" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -237,7 +237,8 @@ ki("ertekel.inc", "er_cim:     db %s\ner_t2:\n" % be("DESTROYED    %") + "".join
         h, 15 + (15 - len(s)) // 2, 60 + 4 * ((15 - len(s)) % 2), c * 17, {14: 6, 10: 2, 11: 3, 13: 5, 15: 7}[c] * 17, "er_100:\n" if h == 100 else "", be(s))
     for h, s, c in ERTEKEL) + "er_betuk:\n" + "".join("            db %s\n" % ", ".join(map(str, np.packbits(szazalek if c == "%" else betu.BETU[c], axis=1).ravel())) for c in ej))
 ki("betuk.bin", betu.bitek())                   # a ranglista: saját program, a cas végén utazik
-ki("tabla.zx7", zx7.compress(tabla.fejlec()))
+FEJ = zx7.compress(fejlec.bajtok())           # a vége az első pálya fájljában, a mozgás mögött
+ki("tabla.zx7", FEJ[:-512])
 lang = grafika.langok(cimkep, *LANGOK)            # a címkép két lángja, kétszer két méretben
 ki("lang.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in lang)))
 ki("csillan.zx7", zx7.compress(b"".join(csempe.negyes(k).ljust(256, b"\0") for k in grafika.csillan())))
@@ -248,7 +249,8 @@ jel = dict(q.split(": EQU ") for q in open(os.path.join(B, ("meres" if KAPCSOLOK
 MOZGAS, ranglista = ranglista[0x1800:], ranglista[:int(jel["tabla_v"], 16) - int(jel["OVL"], 16)]      # (anim.asm: az első pálya fájljában)
 print("ranglista: a mozgása %d bájt" % len(MOZGAS))
 assert len(MOZGAS) <= 2048
-MOZGAS = MOZGAS.ljust(2048, b"\0") + tabla.fejlec(feny=True)
+MOZGAS = MOZGAS.ljust(2048, b"\0") + fejlec.bajtok(feny=True) + FEJ[-512:]
+assert len(MOZGAS) == 8192
 # a titkos zenehallgató: név, zene (a közös programban lévőnek a címkéje)
 ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYAK] + [
     ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [

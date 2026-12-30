@@ -961,7 +961,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGP"
+fej:        db "NIGHT LIGHTNINGQ"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -4525,7 +4525,7 @@ sc:         db "KKS2003 ", "0500000", 5, 1
             db "FAF     ", "0180000", 3, 1
             db "ANYSTONE", "0120000", 3, 0
             db "GECO    ", "0080000", 2, 1
-            db "ENTARY  ", "0050000", 1, 1
+            db "PZSOLT  ", "0050000", 1, 1
             db "MIROLI  ", "0020000", 1, 0
             assert $ - sc == SC_DB * SC_MERET
 hud_sem:    db 0
@@ -4619,7 +4619,9 @@ OVL:
             IF RESZ == 9
             include "tabla.asm"
             include "egerbe.asm"
+tb_fej:     incbin "build/tabla.zx7"    ; az utolsó 512 bájtja a tabla_v-re töltődik
 tabla_v:
+            assert tabla_v + 200h <= AN_ITT
             ds AN_ITT - $
             include "anim.asm"
             ENDIF

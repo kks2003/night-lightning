@@ -319,7 +319,7 @@ melyik:     db 0
 sv_most:    ds 4
 zn_szin:    db 0BBh, 0BBh, 33h, 33h, 0FFh, 0FFh, 0FFh, 77h      ; a többi; ahol állunk; ami szól; mindkettő
             db 0EEh, 0EEh, 66h, 66h, 0FFh, 0EEh, 0EEh, 0CCh
-szin_kek:   db 0BBh, 99h, 99h, 11h
+szin_kek:   db 0FFh, 0BBh, 0BBh, 33h
 szin_lila:  db 0FFh, 0DDh, 0DDh, 55h
 sz_savok:   db "  LEAD    HARM    BASS    DRUM  ", 0
 sz_sugo:    db "   FIRE: PLAY      ESC: BACK    ", 0

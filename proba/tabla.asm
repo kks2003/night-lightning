@@ -22,6 +22,18 @@ tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a
             ld bc, 77FFh
             ld (hl), 88h
             ldir
+            ld hl, 104h             ; a fejléc vége is az első pálya fájljában van
+            ld de, AN_TAR + 1Eh
+            ld a, 2
+            call an_masol
+            ld a, 4
+            call lap
+            ld hl, OVL_ITT
+            ld de, tabla_v
+            ld bc, 200h
+            ldir
+            ld a, 6
+            call lap
             ld hl, tb_fej
             ld de, 8000h
             call dzx7_standard
@@ -31,7 +43,7 @@ tabla:      cp 2                    ; 2: induláskor az egér, 3: kilépéskor a
             ld (jatek_v), a
             or a
             call nz, helyez
-            ld hl, szin_kek
+            ld hl, szin_fej
             call szinez
             ld hl, sz_oszlop
             ld de, 8000h + 47 * 128
@@ -576,13 +588,12 @@ sz_wisp:    db "WISP"
 sorv:       ds 32, ' '
             db 0
 fokok:      db "EASYNORMHARD"
-szin_kek:   db 0BBh, 99h, 99h, 11h
+szin_fej:   db 0FFh, 0EEh, 0CCh, 44h
 szin_lila:  db 0FFh, 0DDh, 0DDh, 55h
 szin_uj:    db 0FFh, 0AAh, 0AAh, 22h
 szin_sor:   db 0FFh, 0EEh, 0EEh, 66h
-            db 0FFh, 0FFh, 77h, 33h, 0FFh, 0FFh, 77h, 33h
-            db 0FFh, 0BBh, 0BBh, 33h, 0FFh, 0BBh, 0BBh, 33h, 0FFh, 0BBh, 33h, 33h
-            db 0FFh, 0BBh, 99h, 11h, 0FFh, 0BBh, 99h, 11h
+            DUP SC_DB - 1
+            db 0FFh, 0FFh, 77h, 33h
+            EDUP
             include "betu.asm"
-tb_fej:     incbin "build/tabla.zx7"
             include "build/tabla_zene.inc"

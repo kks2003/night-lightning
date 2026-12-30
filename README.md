@@ -86,14 +86,14 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   körülötte, a gömb csak akkor nyílik ki, ha mind elpusztult; közben villámoszloppal csap le.
 - **Befejezés** (`vegso.py`, `vegso.asm`): menekülés az aknában (a háttér csíkjai állnak: háromszínű szakaszokból épülnek, és a TVC palettájának léptetésétől futnak lefelé, a falakkal együtt gyorsulva), a távolodó hold, az utolsó villám, a kolónia fényei, felúszó szöveg. A képek teljes
   képernyősek, a kártya a lassú memóriából másolja őket. EASY-n más a szöveg, HARD-on van benne egy mondattal több.
-- **Pontszám:** hét jegy. **Ranglista** (`tabla.py`, `tabla.asm`): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
+- **Pontszám:** hét jegy. **Ranglista** (`fejlec.py`, `tabla.asm`; a felirat a címkép stílusában, a villámai is onnan valók): nyolc hely; a név a billentyűzetről vagy botkormánnyal írható be, az állás a kártya
   meghajtójára kerül (`NLSCORES.DAT`). Játék után gombnyomásra vár; a címképről 20 másodperc tétlenség után magától jön és megy, közben szól tovább a címkép zenéje. A programja a lassú memóriában vár (480000h).
 - **Bemutató** (`demo.asm`): ha senki nem nyúl a géphez, a negyedik ranglista helyett (kb. 2 perc után) elindul az első pálya, és 34 másodpercig a gép játszik, villogó DEMO MODE felirattal.
   Nem felvétel: négy képkockánként dönt (kitér a lövedékek és a gépek elől, a felvehetőkért megy, vagy egy gép alá áll), és mindig más fegyverrel kezd. Bármelyik játékgombra vissza a címképre.
 - **A ranglista mozgása** (`anim.asm`): a sorok felváltva balról és jobbról csúsznak be (tűzre azonnal a helyükre kerülnek; névbeíráskor nincs berepülés, rögtön lehet írni),
   utána néhány másodpercenként villámlik, közben gépek repülnek át a kép egész szélességében: kilenc jelenet (vadászat, kígyó, ék, üldözés, olló, körzés...), az első véletlen, és bármelyik
   jöhet tükrözve is. Egy jelenet csapatokból áll, soronként egy `CSAPAT`: honnan, milyen gyorsan, mekkora hullámmal repülnek. Egy jelenet akkor ér véget, amikor mindenki kiért a képről; a `repuloteszt.py` ellenőrzi, hogy közben senki nem ér a másikhoz. A sebességük: `J_SEB`. A kész kép két példányban áll a gyors memóriában, a második fejléce villámfényes
-  (`tabla.py`: `fejlec(feny=True)`), és a kártya egy regiszterrel vált köztük; az ég a TVC palettájával villan. Ez a rész az első pálya fájljában utazik (a bemondás előtti üres 8 KB-ban).
+  (`fejlec.py`: `fejlec(feny=True)`), és a kártya egy regiszterrel vált köztük; az ég a TVC palettájával villan. Ez a rész az első pálya fájljában utazik (a bemondás előtti üres 8 KB-ban).
 - **Villámcsapás** (`szunet.asm`: `csapas`): a pálya végén, a GAME OVER után és a befejezés szövege után is.
 - **A hold útja** (`vegso.py`: `ut_kepek`): a befejezésben a nagy hold 14 képen át úszik a sarokba, közben összemegy; ahol megáll, onnan a sprite-ok adják. A képekből csak a változó sáv van meg, tömörítve,
   a fájl addig üres helyein.
