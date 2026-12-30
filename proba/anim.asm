@@ -143,6 +143,7 @@ an_fut:     dw an_vart
 an_var:     db 1
 an_ev:      db 0
 an_t:       dw 0
+an_l:       dw 0
 an_p:       dw 0
 ; két esemény között
 an_vart:    ld hl, an_var
@@ -313,7 +314,8 @@ vi_ut:      call veletlen
             ret
 
 ; ---- átrepülő gépek: sorban következnek, az első véletlen, és mindegyik jöhet tükrözve is
-; egy repülés: ennyi képkocka után ér véget, amint kiürült a kép; a véletlen eltolás maszkja (80h: függőlegesen), aztán csapatok,
+; Az idő mindenhol 100%-os sebességnél, képkockában értendő, a J_SEB gyorsítja; an_t ennek a negyedeiben jár.
+; egy repülés: ennyi idő után ér véget, amint kiürült a kép; a véletlen eltolás maszkja (80h: függőlegesen), aztán csapatok,
 ; a végén 0. Egy csapat: darab, ennyi képkockánként indul a következő ugyanazon az úton, fázis, honnan X, Y (2 képpontban a kép
 ; közepétől), sebesség X, Y (negyed képpont), a hullámzás X, Y, a sebessége, honnan indul, gépenként mennyivel arrébb,
 ; mikor robban (0: soha, 255: ő a vadász: a következő célja alá húzódik, és ha mind megvan, elrepül).
@@ -341,7 +343,7 @@ jel_ek:     db 120, 63              ; ék felülről, a Wisp szembe megy vele
             CSAPAT 1, 0, W, 0, 75, 0, -2, 0, 0, 0, 0, 0, 255
             CSAPAT 1, 0, SZ, 0, -70, 0, 4, 0, 0, 0, 0, 0, 100
             CSAPAT 1, 0, SZ, -13, -82, 0, 4, 0, 0, 0, 0, 0, 138
-            CSAPAT 1, 0, SZ, 13, -82, 0, 4, 0, 0, 0, 0, 0, 176
+            CSAPAT 1, 0, SZ, 13, -82, 0, 4, 0, 0, 0, 0, 0, 182
             CSAPAT 1, 0, SZ, -30, -94, -1, 4, 0, 0, 0, 0, 0, 0
             CSAPAT 1, 0, SZ, 30, -94, 1, 4, 0, 0, 0, 0, 0, 0
             db 0
@@ -421,12 +423,20 @@ jel_uj:     ld hl, j_melyik
             ld hl, 0
             ld (j_cel), hl
             ret
+J_SEB       equ 5                   ; a repülés sebessége: 4 = 100%, 5 = 125%, 6 = 150% (a repuloteszt.py ezt is ellenőrzi)
+J_WLEP      equ J_SEB / 2           ; a vadászó Wisp lépése
 J_LOVIDO    equ 24                  ; legfeljebb ennyi ideig repül a lövés
 J_LOV       equ 15                  ; a lövés sprite-ja
 jelenet:    ld ix, (an_p)
             ld hl, (an_t)
-            inc hl
+            ld de, J_SEB
+            add hl, de
             ld (an_t), hl
+            srl h
+            rr l
+            srl h
+            rr l
+            ld (an_l), hl
             ld a, l                 ; vége, ha már senki sincs a képen
             sub (ix)
             ld a, h
@@ -463,13 +473,17 @@ jelenet:    ld ix, (an_p)
             add a, (ix + 11)
             ld (j_h), a
             ld hl, (j_t)            ; a következő később indul
-            ld e, (ix + 1)
-            ld d, 0
+            ld a, (ix + 1)
+            ld de, 0
+            add a, a
+            rl d
+            add a, a
+            rl d
+            ld e, a
             or a
             sbc hl, de
             jr nc, .t
-            ld h, d                 ; (még az út elején, a képen kívül áll)
-            ld l, d
+            ld hl, 0                ; (még az út elején, a képen kívül áll)
 .t:         ld (j_t), hl
             djnz .g
             ld de, J_MERET
@@ -499,24 +513,32 @@ jelenet:    ld ix, (an_p)
             ld h, a
             add hl, hl
             add hl, hl
-            add hl, hl              ; negyed képpontban
+            add hl, hl
+            add hl, hl
+            add hl, hl              ; 16-od képpontban
             ld a, c
             ld e, a
             add a, a
             sbc a, a
             ld d, a
-            ld a, (j_t)
-            call .sz
-            ld a, (j_t + 1)         ; (256 képkocka fölött)
-            or a
-            jr z, .i0
-            ld a, h
-            add a, c
-            ld h, a
-.i0:        sra h
+            push bc
+            ld bc, (j_t)
+.i:         srl b
+            rr c
+            jr nc, .i0
+            add hl, de
+.i0:        ex de, hl
+            add hl, hl
+            ex de, hl
+            ld a, b
+            or c
+            jr nz, .i
+            pop bc
+            ld a, 4
+.i1:        sra h
             rr l
-            sra h
-            rr l
+            dec a
+            jr nz, .i1
             pop de
             ld a, b
             jr .szor
@@ -530,8 +552,11 @@ jelenet:    ld ix, (an_p)
             jr .h1
 .h:         add hl, de
 .h1:        djnz .h
-            srl h
+            ld a, 3
+.h2:        srl h
             rr l
+            dec a
+            jr nz, .h2
             ld a, (j_h)
             add a, l
             ld l, a
@@ -571,7 +596,7 @@ jelenet:    ld ix, (an_p)
             call .szor
             ld de, 120
             add hl, de              ; HL = Y
-            ld a, (an_t)
+            ld a, (ido)
             rrca
             rrca
             and 1
@@ -584,11 +609,11 @@ jelenet:    ld ix, (an_p)
             or a
             jr z, .ki
             ld e, a
-            ld a, (an_t + 1)
+            ld a, (an_l + 1)
             or a
             ld a, 255               ; (rég volt)
             jp nz, .rob
-            ld a, (an_t)
+            ld a, (an_l)
             sub e
             jp nc, .rob
             neg                     ; A = ennyi van hátra
@@ -696,9 +721,10 @@ jelenet:    ld ix, (an_p)
             pop af
             ret
 ; a Wisp: ha vadászik, a célja alá húzódik, a végén elrepül; oldalra repülve dől
-.wisp:      ld de, (an_t)
-            dec de
-            ld a, d
+.wisp:      ld a, (an_t)
+            sub J_SEB
+            ld e, a
+            ld a, (an_t + 1)
             or e
             jr nz, .w1
             ld (j_wy), hl           ; innen indul
@@ -714,34 +740,29 @@ jelenet:    ld ix, (an_p)
             ld a, d
             or e
             jr nz, .wv
-            ld de, (an_t)           ; (az első képkockán még nincs célja)
-            dec de
-            ld a, d
+            ld a, (an_t)            ; (az első képkockán még nincs célja)
+            sub J_SEB
+            ld e, a
+            ld a, (an_t + 1)
             or e
             jr z, .wv
             ld hl, (j_wy)           ; mind megvan
-            dec hl
-            dec hl
+            ld de, -J_WLEP
+            add hl, de
 .wv:        push hl
-            ld hl, (j_vad)          ; legfeljebb 2 képpontot lép
+            ld hl, (j_vad)          ; legfeljebb J_WLEP képpontot lép
             ld de, (j_wx)
             or a
             sbc hl, de
-            jr z, .w2
-            ld hl, 2
-            jp p, .wp
-            ld hl, -2
-.wp:        push hl
-            ld hl, (j_vad)
-            or a
-            sbc hl, de
-            ld a, l
-            pop hl
-            inc a                   ; (egyetlen képpont: ott marad)
-            cp 3
-            jr c, .w0
+            ld a, l                 ; (-J_WLEP..J_WLEP között marad)
+            jp m, .wn
+            cp J_WLEP
+            jr c, .w2
+            ld hl, J_WLEP
             jr .w2
-.w0:        ld hl, 0
+.wn:        cp -J_WLEP
+            jr nc, .w2
+            ld hl, -J_WLEP
 .w2:        add hl, de
             ld (j_x), hl
             pop hl
@@ -749,7 +770,7 @@ jelenet:    ld ix, (an_p)
             push hl
             ld hl, (j_x)
             ld (j_wx), hl
-            ld a, (an_t)
+            ld a, (ido)
             and 7
             jr nz, .wd
             ld de, (j_wr)           ; a dőlése az utolsó 8 képkocka útjából

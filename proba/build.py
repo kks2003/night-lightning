@@ -96,7 +96,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGN" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGO" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
