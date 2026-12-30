@@ -852,7 +852,11 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             out (3), a
             in a, (58h)
             cpl
+            IFDEF KIADAS
+            and 0                   ; (ugyanolyan hosszú, így a pályafájlok közösek)
+            ELSE
             and 0B7h
+            ENDIF
             ld b, a
             ld hl, vege_t           ; előbb fel kell engedni; az első gomb után még 12 képkockáig gyűjti a többit
             ld a, (hl)

@@ -5,8 +5,9 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 
 ![Night Lightning](bemutato/thumbnail.png)
 
-- **Játék:** [`night_lightning.zip`](jatek/night_lightning.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés és a zenék. Mind egy könyvtárba kell a kártya
-  meghajtóján, indítás: `LOAD "NIGHTLIGHTNING"`. Ugyanezek a fájlok külön a [`proba`](proba/) könyvtárban vannak. Tesztváltozat: még benne vannak a csalógombok.
+- **Játék:** [`night_lightning_release.zip`](jatek/night_lightning_release.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés, a zenék és a kiskönyv magyarul, angolul. Mind egy könyvtárba kell a kártya
+  meghajtóján, indítás: `LOAD "NIGHTLIGHTNING"`. Tesztváltozat, csalógombokkal:
+  [`night_lightning_teszt.zip`](jatek/night_lightning_teszt.zip); ennek a fájljai külön a [`proba`](proba/) könyvtárban vannak. A kettő csak a `nightlightning.cas`-ban tér el.
   A változatok fájljai nem keverhetők: mindig az egész készletet kell fölmásolni. Az előző változat: [`jatek/korabbi`](jatek/korabbi/).
 - **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
   - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
@@ -58,7 +59,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   az egér. Mozgatás: repülés; a végsebesség játék közben az **1-5** gombokkal állítható (képkockánként 2-6 képpont, alapból a 4-es: 5; a billentyűkkel 2); bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. Kilépéskor, ha van
   új eredmény a ranglistán, visszakéri a pendrive-ot a mentéshez. Az alapsebesség: `EG_MAX` az [`eger.asm`](proba/eger.asm) elején; a kérdés és a csere: [`egerbe.asm`](proba/egerbe.asm).
 - **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
-  Együtt is megy: Í + 2. Tűzzel indítva minden a régi. Kiadás előtt kivenni.
+  Együtt is megy: Í + 2. Tűzzel indítva minden a régi. A kiadásban nincs benne: `build.py -DKIADAS` (a `proba/build` könyvtárba készül).
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
   főellenség; HARD: kevés bónusz, gyors és sűrű tűz, erősen követő gépek, a szétrepült Core-ból egy marad és hamar eltűnik, dupla pont. Minden szám egy
   táblában van (`neh_t`).
