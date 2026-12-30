@@ -165,11 +165,8 @@ if not os.path.exists(os.path.join(B, "title.raw")) or open(os.path.join(B, "tit
 with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a PRESS FIRE helyén
     k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
-for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 12), ("< NO >", 11), ("< YES >", 14))):
-    k = hud.szo(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]))
-    k = np.repeat(k, 2, 1)
-    x = (96 - k.shape[1]) // 2
-    k = np.pad(np.where(k == 0, 8, k), ((0, 0), (x, 96 - x - k.shape[1])), constant_values=8)
+for i, (s, a) in enumerate((("EASY", 10), ("NORMAL", 11), ("HARD", 12), ("NO", 11), ("YES", 14))):
+    k = g.fokozat(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]))
     with open(os.path.join(B, "neh%d.zx7" % i if i < 3 else "kerd%d.zx7" % (i - 3)), "wb") as f:
         f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 with open(os.path.join(B, "kerdes.zx7"), "wb") as f:       # a címképen, ESC-re
