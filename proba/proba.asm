@@ -4363,8 +4363,11 @@ csill_be:   ld a, 2
             ld hl, LANG_Y + 11
             ld (s_y + 2 * S_LANG), hl
             ld (s_y + 2 * S_LANG + 2), hl
-            ld hl, 101h
-            ld (s_elo + S_LANG), hl
+            ld hl, s_elo + S_LANG   ; a két láng, a csillag és a PRESS FIRE a kép fölött (a ranglista a betűk mögé tette őket)
+            ld b, 3 + 4
+.elo:       ld (hl), 1
+            inc hl
+            djnz .elo
             ret
 ; képkockánként: a két láng lüktet, időnként villámlik, és felcsillan egy csillag
 S_LANG      equ 3
@@ -4428,7 +4431,6 @@ csill_ra:   ld hl, s_faz + S_LANG
             ld a, (hl)
             ld (s_faz + S_CSILL), a
             ld a, 1
-            ld (s_elo + S_CSILL), a
             jr .be
 .uj:        call veletlen           ; 0,7-3,2 mp szünet
             ld a, (mag)
