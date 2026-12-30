@@ -1,6 +1,6 @@
 # Night Lightning
 
-Készülő, saját sci-fi lövöldözős játék TVC-re, TVC256k++ kártyával: a Wisp nevű hajó ionviharban, éjszaka
+**1.0** (2026. december 30.). Saját sci-fi lövöldözős játék TVC-re, TVC256k++ kártyával: a Wisp nevű hajó ionviharban, éjszaka
 repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főellenség, befejezés, ranglista. A játék a [`proba`](proba/) könyvtárban van.
 
 ![Night Lightning](bemutato/thumbnail.png)
@@ -19,7 +19,7 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
   - A játékos a jelenetekben: [`jatekos.cpp`](bemutato/jatekvideo/jatekos.cpp) (Ep128web-maghoz). Negyed másodpercenként több tucat mozdulatot kipróbál a gép egy másolatán, másfél másodpercre előre, és a legjobbat
     lépi meg; a fölösleges irányváltás pontlevonás, ezért nem remeg.
 
-## Zene: Dead Colony (első pálya, vázlat)
+## Zene: Dead Colony (első pálya)
 
 Saját szerzemény. Hangminta a vSID-en: [`dead_colony.mp3`](zene/dead_colony.mp3). A program:
 [`nlzene.cas`](zene/nlzene.cas), `LOAD "NLZENE"`, 10 másodperc után magától a kártyán indul.
@@ -36,7 +36,7 @@ hangok alatt a basszus párja (innen vesznek el az effektek); basszus a dobbal k
 nem vágja el a lüktetést.
 
 A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (kell: sjasmplus). A lejátszó a
-[`lib/hang.inc`](lib/hang.inc). Az Ep128web magjával, vSID-del kipróbálva; valódi gépen még nem futott.
+[`lib/hang.inc`](lib/hang.inc). Az Ep128web magjával, vSID-del kipróbálva és valódi gépen, a játékban is.
 
 ## Kézikönyv
 
@@ -52,7 +52,7 @@ Történet, képek, használati útmutató: [`Night_Lightning_kezikonyv.pdf`](ko
 
 GNU GPL 2 vagy későbbi ([COPYING](COPYING)).
 
-## Görgetős próba (`proba/`)
+## A játék programja (`proba/`)
 
 Egy könyvtárba kell a [`nightlightning.cas`](proba/nightlightning.cas) (`LOAD "NIGHTLIGHTNING"`) és a pályák: [`nllevel1.lvl`](proba/nllevel1.lvl), [`nllevel2.lvl`](proba/nllevel2.lvl), [`nllevel3.lvl`](proba/nllevel3.lvl),
 [`nllevel4.lvl`](proba/nllevel4.lvl), [`nllevel5.lvl`](proba/nllevel5.lvl), a befejezés: [`nlending.lvl`](proba/nlending.lvl) és a zenék: [`nlmusics.lvl`](proba/nlmusics.lvl). A pályafájlok ZX7-tel tömörítettek, a kártya bontja ki őket. A ranglistát a program maga írja ide: `NLSCORES.DAT`.
@@ -63,7 +63,7 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **USB-egér:** induláskor `USE MOUSE?`. YES: minden fájl előre betöltődik a kártya lassú memóriájába, aztán a program kéri, hogy a pendrive helyére kerüljön
   az egér. Mozgatás: repülés; a végsebesség játék közben az **1-5** gombokkal állítható (képkockánként 2-6 képpont, alapból a 4-es: 5; a billentyűkkel 2); bal gomb: tűz, jobb: Arc, középső: szünet. A billentyűk és a botkormány is élnek. ESC-re egér nélkül megy tovább, de minden a memóriában marad: így a pályák között nincs töltés. Kilépéskor, ha van
   új eredmény a ranglistán, visszakéri a pendrive-ot a mentéshez. Az alapsebesség: `EG_MAX` az [`eger.asm`](proba/eger.asm) elején; a kérdés és a csere: [`egerbe.asm`](proba/egerbe.asm).
-- **Ideiglenes, csak teszteléshez:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
+- **Csak a tesztváltozatban:** a címképről **Í**-vel indítva a Wisp sérthetetlen (`csalas`); a **2**-**5** a megfelelő pályát indítja, a **6** a befejezést.
   Együtt is megy: Í + 2. Tűzzel indítva minden a régi. A kiadásban nincs benne: `build.py -DKIADAS` (a `proba/build` könyvtárba készül).
 - **Nehézség:** a címképen balra-jobbra állítható: EASY, NORMAL, HARD. Mindháromban három hajó van. EASY: több bónusz, ritkább és lassabb tűz, gyengébb
   főellenség; HARD: kevés bónusz, gyors és sűrű tűz, erősen követő gépek, a szétrepült Core-ból egy marad és hamar eltűnik, dupla pont. Minden szám egy
