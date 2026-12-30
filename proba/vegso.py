@@ -6,13 +6,30 @@ import betu
 from csempe import negyes
 import vilag5
 from domborzat import Vaszon, zaj
-from tabla import villam
 
 T = 8
 B4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])
 KO = ((0, 0.), (1, .13), (3, .40), (7, .68), (15, 1.))                       # a hold: fekete, kék, türkiz, szürke, fehér
 ARANY = ((0, 0.), (4, .16), (6, .42), (14, .78), (15, 1.))
 IZZO = ((0, 0.), (5, .2), (13, .55), (15, 1.))
+
+
+def villam(k, x0, y0, x1, y1, mag, kitores=5, vast=1.6, szin=(15, 13, 5)):
+    r = np.random.default_rng(mag)
+    n = 11
+    s = np.linspace(0, 1, n)
+    d = r.uniform(-kitores, kitores, n)
+    d[[0, -1]] = 0
+    X, Y = x0 + (x1 - x0) * s, y0 + (y1 - y0) * s + d
+    yy, xx = np.mgrid[:k.shape[0], :k.shape[1]]
+    t = np.full(k.shape, 99.)
+    for a in range(n - 1):
+        vx, vy = X[a + 1] - X[a], Y[a + 1] - Y[a]
+        u = np.clip(((xx - X[a]) * vx + (yy - Y[a]) * vy) / (vx * vx + vy * vy), 0, 1)
+        t = np.minimum(t, np.hypot(xx - X[a] - u * vx, yy - Y[a] - u * vy))
+    k[t < vast * 2] = szin[2]
+    k[t < vast * 1.3] = szin[1]
+    k[t < vast * .6] = szin[0]
 
 
 def szinre(v, skala):
