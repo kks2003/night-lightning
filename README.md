@@ -5,7 +5,7 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 
 ![Night Lightning](bemutato/thumbnail.png)
 
-- **Játék:** [`night_lightning_256k_release.zip`](jatek/night_lightning_256k_release.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés, a zenék és a kiskönyv magyarul, angolul. Mind egy könyvtárba kell a kártya
+- **Játék:** [`night_lightning_256k_release.zip`](jatek/night_lightning_256k_release.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés, a zenék és a kézikönyv magyarul, angolul. Mind egy könyvtárba kell a kártya
   meghajtóján, indítás: `LOAD "NIGHTLIGHTNING"`. Tesztváltozat, csalógombokkal:
   [`night_lightning_256k_teszt.zip`](jatek/night_lightning_256k_teszt.zip); ennek a fájljai külön a [`proba`](proba/) könyvtárban vannak. A kettő csak a `nightlightning.cas`-ban tér el.
   A változatok fájljai nem keverhetők: mindig az egész készletet kell fölmásolni. Az előző változat: [`jatek/korabbi`](jatek/korabbi/).
@@ -33,9 +33,9 @@ nem vágja el a lüktetést.
 A kotta a [`dal.py`](zene/dal.py)-ban van, fordítás: `python3 zene/build.py` (kell: sjasmplus). A lejátszó a
 [`lib/hang.inc`](lib/hang.inc). Az Ep128web magjával, vSID-del kipróbálva; valódi gépen még nem futott.
 
-## Kiskönyv
+## Kézikönyv
 
-Történet, képek, használati útmutató: [`Night_Lightning_kiskonyv.pdf`](konyv/Night_Lightning_kiskonyv.pdf) (magyar),
+Történet, képek, használati útmutató: [`Night_Lightning_kezikonyv.pdf`](konyv/Night_Lightning_kezikonyv.pdf) (magyar),
 [`Night_Lightning_manual.pdf`](konyv/Night_Lightning_manual.pdf) (angol). Fordítás: `python3 konyv/build.py`.
 
 ## Könyvtárak

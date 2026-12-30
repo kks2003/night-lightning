@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A játék kiskönyve: python3 konyv/build.py -> Night_Lightning_kiskonyv.pdf és Night_Lightning_manual.pdf
+"""A játék kézikönyve: python3 konyv/build.py -> Night_Lightning_kezikonyv.pdf és Night_Lightning_manual.pdf
 (kell: numpy, scipy, pillow, node + playwright). A játékképek: kepek/, a többi rajz a játék forrásából készül."""
 import base64
 import io
@@ -193,5 +193,5 @@ if __name__ == "__main__":
     from multiprocessing import Pool
     with Pool(3) as p:
         TERK = p.starmap(terkep, enumerate((430, 440, 380, 400, 410)))
-    konyv(HU, "Night_Lightning_kiskonyv")
+    konyv(HU, "Night_Lightning_kezikonyv")
     konyv(EN, "Night_Lightning_manual")

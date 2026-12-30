@@ -1,7 +1,7 @@
-"""A kiskönyv szövege magyarul és angolul."""
+"""A kézikönyv szövege magyarul és angolul."""
 
 HU = dict(
-    lang="hu", cim="Night Lightning – kiskönyv", alcim="Játékos kézikönyv", gepre="Videoton TV-Computer, TVC256k++ kártyával",
+    lang="hu", cim="Night Lightning – kézikönyv", alcim="Játékos kézikönyv", gepre="Videoton TV-Computer, TVC256k++ kártyával",
     tort_cim="A Hollow Moon",
     tort1=["Amikor az első bányahajó leszállt, a hold már üres volt belül.",
            "A mérnökök örültek neki: kevesebbet kellett fúrni. Nyolcvan évig hordták ki belőle a fémet, és nyolcvan évig írták a jelentésekbe ugyanazt a "
