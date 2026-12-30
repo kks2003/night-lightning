@@ -2,19 +2,35 @@
 import os
 import numpy as np
 from PIL import Image, ImageDraw
-H, W, V = 22, 14, 5
+H, W, V = 22, 13, 5
 P = os.path.dirname(os.path.abspath(__file__))
 BAL = [(4, 63), (46, 63), (47, 67), (37, 69), (66, 91), (50, 88), (69, 102), (64, 108), (28, 84), (43, 83)]
 
 
 def betu(c):
     """álló betű, képpontra"""
-    m = np.zeros((H, V + 1 if c == "I" else W), bool)
+    m = np.zeros((H, {"I": V + 1, "W": 19}.get(c, W)), bool)
     if c == "I":
         m[:] = 1
     elif c == "H":
         m[:, :V] = m[:, -V:] = 1
         m[8:13] = 1
+    elif c == "W":                                      # a közepe felfelé keskenyedő ék
+        m[:, :V] = m[:, -V:] = m[-5:] = 1
+        for i in range(7, H):
+            q = min(3, (i - 5) // 2)
+            m[i, 9 - q + (q > 0):9 + q] = 1
+        m[-1, :2] = m[-2, :1] = m[-1, -2:] = m[-2, -1:] = 0
+    elif c == "A":
+        m[:, :V] = m[:, -V:] = m[:5] = m[11:16] = 1
+        m[0, :2] = m[1, :1] = 0
+    elif c == "P":
+        m[:, :V] = m[:5] = m[10:15] = 1
+        m[:15, -V:] = 1
+        m[0, -1] = m[14, -2:] = m[13, -1] = 0
+    elif c == "D":
+        m[:, :V] = m[:5] = m[-5:] = m[:, -V:] = 1
+        m[0, -2:] = m[1, -1:] = m[-1, -2:] = m[-2, -1:] = 0
     elif c == "R":
         m[:, :V] = m[:5] = m[9:14] = 1
         m[:, -V:] = 1
@@ -32,7 +48,7 @@ def betu(c):
             m[:, -V:] = 1
         if c == "G":
             m[9:, -V:] = 1
-            m[9:13, 7:] = 1
+            m[9:13, 6:] = 1
     if c in "COGS":                                     # levágott sarkok, mint a címkép G betűjén
         m[0, :2] = m[1, :1] = 0
         if c != "S":
@@ -44,15 +60,15 @@ def betu(c):
     return m
 
 
-def szo(s, x, y):
+def szo(s, x, y, koz=3):
     k = np.zeros((44, 256), bool)
     for c in s:
         b = betu(c)
         for i in range(H):
             q = x + (H - 1 - i) // 2
             k[y + i, q:q + b.shape[1]] |= b[i]
-        x += b.shape[1] + 3
-    return k, x - 3
+        x += b.shape[1] + koz
+    return k, x - koz
 
 
 def tol(m, dy, dx):
@@ -71,39 +87,46 @@ def hiz(m, r):
     return k
 
 
-def fejlec(feny=False, X=46, y=8):
+def villam(feny, sx=.70, sy=.85, x0=1, y0=2):
+    """az egész villám, a címképé kisebben: fölül fehér él, alul pirosba megy át"""
+    im = Image.new("L", (64 * 8, 44 * 8))
+    ImageDraw.Draw(im).polygon([((x0 + (a - 4) * sx) * 8, (y0 + (b - 63) * sy) * 8) for a, b in BAL], fill=255)
+    m = np.asarray(im).reshape(44, 8, 64, 8).mean((1, 3)) > 120
+    Y, X = np.mgrid[:44, :64]
+    k = np.full(m.shape, 8, int)
+    k[m] = 14
+    al1, al2 = m & ~tol(m, -1, 0), m & ~tol(m, -2, 0)
+    k[al2 & ((X + Y) % 2 == 0)] = 12
+    k[al1] = 12
+    k[m & ~tol(m, 1, 0)] = 15
+    if feny:
+        k[m] = np.where(al2, 14, 15)[m]
+    return k
+
+
+def fejlec(feny=False, szavak=("HIGH", "SCORES"), X=50, y=9, szokoz=6, koz=3):
     Y, X_ = np.mgrid[:44, :256]
     sakk = (X_ + Y) % 2 == 0
     r = Y - y                                           # a betű sora
     also = (H - 1 - r) % 2 == 0                         # a lépcső alsó sora
     k = np.full((44, 256), 8, int)
-    high, x = szo("HIGH", X, y)
-    score, x = szo("SCORES", x + 6, y)
-    # sávok
-    for yy, a, c in ((2, 50, 206), (41, 34, 222)):
+    high, x = szo(szavak[0], X, y, koz)
+    score, x = szo(szavak[1], x + szokoz, y, koz)
+    for yy, a, c in ((3, 60, 196), (39, 60, 196)):      # sávok
         k[yy, a:c] = 15
         k[yy + 1, a:c] = 11
         for j in range(0, 8, 2):
             for q in (a - 2 - j, c + 1 + j):
                 k[yy, q], k[yy + 1, q] = 11, 3
-    # a villámok a címképből
-    t = np.array(Image.open(os.path.join(P, "title.png")))[60:104]
-    im = Image.new("1", (256, 44))
-    d = ImageDraw.Draw(im)
-    for tk in (0, 1):
-        d.polygon([(255 - a if tk else a, b - 60) for a, b in BAL], fill=1)
-    v = hiz(np.array(im), 2) & np.isin(t, (4, 6, 12, 14, 15)) & (Y < 34)
-    k[hiz(v, 3)] = 11 if feny else 9
-    k[hiz(v, 2)] = 0
-    k[v] = np.where(t == 12, 14, np.where(t == 4, 12, 15))[v] if feny else t[v]
-    # a tábla: a betűkkel párhuzamos
-    for i in range(5, 37):
-        s = (y + H - 1 - i) // 2
-        a, b = X + s - 5, x + s + 6
-        k[i, a:b] = 0
-        k[i, [a, b - 1]] = 11 if feny else 9
-        if i in (5, 36):
-            k[i, a:b] = 11 if feny else 9
+    v = np.full_like(k, 8)
+    v[:, :64] = villam(feny)
+    v[:, 192:] = np.where(v[:, 192:] == 8, villam(feny)[:, ::-1], v[:, 192:])
+    k[hiz(v != 8, 2)] = 0 if feny else 8                # a fehér ég előtt fekete széle van
+    k = np.where(v != 8, v, k)
+    b = high | score                                    # a betűk körül vékony sötét rés
+    b = b | tol(b, 0, 1) | tol(b, 0, 2)
+    b |= tol(b, 1, 0) | tol(b, 2, 0) | tol(b, 3, 0)
+    k[hiz(b, 2)] = 0
     for m, vil, sot, fel in ((high, 12, 4, 6), (score, 9, 1, 7)):
         j = tol(m, 0, 1) & ~m
         test = m | j
@@ -146,6 +169,6 @@ def fejlec(feny=False, X=46, y=8):
 
 
 
-def bajtok(feny=False):
-    k = fejlec(feny)
+def bajtok(*a, **b):
+    k = fejlec(*a, **b)
     return (k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()

@@ -17,7 +17,7 @@ import csempe  # noqa: E402
 import grafika  # noqa: E402
 import beszed  # noqa: E402
 import betu  # noqa: E402
-import fejlec, tabla  # noqa: E402
+import fejlec  # noqa: E402
 import vegso  # noqa: E402
 import hajout  # noqa: E402
 import foellen  # noqa: E402
@@ -98,7 +98,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGQ" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGR" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -256,7 +256,7 @@ ZENEK = [("NIGHT LIGHTNING", "hz_intro")] + [(p[4], p[3]["zene"]) for p in PALYA
     ("ESCAPE", dal.szokes()), ("ENDING", dal.befejezes()), ("HIGH SCORES", dal.tabla()), ("RED ALERT", "hz_riado")] + [
     (n, p[3]["fonok"]) for n, p in zip(("THE WARDEN", "THE OREBREAKER", "THE LEVIATHAN", "THE HAMMERWORKS", "HEART OF STORM"), PALYAK)] + [
     ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", dal.vege())]
-ZN_ITT = 0xC00                                              # a fájlban a program után jönnek a tömörített dalok, 256 bájtos határon
+ZN_ITT = 0xD00                                              # a fájlban a program után jönnek a tömörített dalok, 256 bájtos határon
 OVL_CIM = [int(q.split("EQU")[1], 16) for q in open(os.path.join(B, ("meres" if KAPCSOLOK else "night") + "9.sym")) if q.startswith("OVL:")][0]
 GAMEOVER = beszed.gameover(dal_bajtok(dal.vege(), OVL_CIM + 0x600))[0]
 dalok = b""
@@ -269,7 +269,7 @@ for i, (n, z) in enumerate(ZENEK):
         dalok += c.ljust(-(-len(c) // 256) * 256, b"\0")
 ki("zenek.inc", "".join('            db " %s", 0\n' % n.ljust(15) for n, _ in ZENEK) + "zn_dalok:\n" + "".join(
     "            dw %s\n" % (z) for _, z in ZENEK))
-ki("radio.zx7", zx7.compress(tabla.fejlec("WISP RADIO")))
+ki("radio.zx7", zx7.compress(fejlec.bajtok(szavak=("WISP", "RADIO"), X=55, szokoz=8, koz=4)))
 with open(os.path.join(B, "tabla.bin"), "wb") as f:
     f.write(ranglista)
 ki("ranglista.zx7", zx7.compress(ranglista))
