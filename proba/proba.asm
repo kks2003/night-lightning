@@ -4405,7 +4405,8 @@ csill_ra:   ld hl, s_faz + S_LANG
             out (0), a
             jr .masol
 .eg:        out (60h), a
-            out (0), a              ; és a keret
+            add a, a
+            out (0), a              ; és a keret (ott a páratlan bitek számítanak)
             jr .cs
 .masol:     ld hl, 19Eh
             ld a, 18h
