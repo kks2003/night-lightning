@@ -249,8 +249,8 @@ KISBETUK = {      # a címkép nehézségi fokozatai: 11 képpont magas, 2 képp
 }
 
 
-def fokozat(s, szin, szel=96):
-    """nehézségi fokozat a két nyíllal, 11 x szel képpont, középen; szin: (fény, alap, árnyék)"""
+def fokozat(s, szin, leghosszabb, szel=96):
+    """nehézségi fokozat a két nyíllal, 11 x szel képpont, középen; szin: (fény, alap, árnyék); a nyilak a leghosszabb szó két oldalán állnak"""
     jel = [np.array([[q == "#" for q in r] for r in KISBETUK[c].split("|")]) for c in s]
     ny = np.array([[x < 6 - abs(y - 5) for x in range(6)] for y in range(11)])
     kozt = np.zeros((11, 2), bool)
@@ -258,8 +258,9 @@ def fokozat(s, szin, szel=96):
     sav = np.array([0, 0] + [1] * 7 + [2, 2])[:, None]
     k = np.where(b, np.array(szin)[sav], T)
     nyil = np.where(ny, np.where(np.arange(11)[:, None] < 7, szin[1], szin[2]), T)
-    res = np.full((11, 10), T)
-    k = np.hstack([nyil[:, ::-1], res, k, res, nyil])
+    bal = 10 + (sum(len(KISBETUK[c].split("|")[0]) + 2 for c in leghosszabb) - 2 - k.shape[1]) // 2
+    jobb = 20 + sum(len(KISBETUK[c].split("|")[0]) + 2 for c in leghosszabb) - 2 - k.shape[1] - bal
+    k = np.hstack([nyil[:, ::-1], np.full((11, bal), T), k, np.full((11, jobb), T), nyil])
     x = (szel - k.shape[1]) // 2
     assert x >= 0, s
     return np.pad(k, ((0, 0), (x, szel - x - k.shape[1])), constant_values=T).astype(np.uint8)

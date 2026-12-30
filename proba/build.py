@@ -166,7 +166,7 @@ with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a
     k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 for i, (s, a) in enumerate((("EASY", 10), ("NORMAL", 11), ("HARD", 12), ("NO", 11), ("YES", 14))):
-    k = g.fokozat(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]))
+    k = g.fokozat(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]), "NORMAL" if i < 3 else "YES")
     with open(os.path.join(B, "neh%d.zx7" % i if i < 3 else "kerd%d.zx7" % (i - 3)), "wb") as f:
         f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 with open(os.path.join(B, "kerdes.zx7"), "wb") as f:       # a címképen, ESC-re

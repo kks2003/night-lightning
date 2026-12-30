@@ -835,18 +835,17 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             rrca                    ; balra könnyebb, jobbra nehezebb
             ld a, (hl)
             jr c, .jobb
-            sub 1
-            jr c, .nn
-            jr .nj
+            dec a
+            dec a
 .jobb:      inc a
-            cp 3
-            jr nc, .nn
-.nj:        ld (hl), a
-            push bc
+            cp 3                    ; (a 0 előtti a 255)
+            jr nc, .hat
+            ld (hl), a
             call neh_ir
             ld a, EFF_FEGYVER
             call hg_effekt
-            pop bc
+.hat:       jp cim_megint           ; a tétlenség ideje elölről: ne jöjjön a ranglista, amíg választ
+            ds 3                    ; (a pályafájlok címei ne változzanak)
 .nn:        ld a, c
             and 20h
             ld c, a

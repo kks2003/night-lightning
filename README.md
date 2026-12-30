@@ -13,7 +13,7 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
   - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
   - [`film.py`](bemutato/program/film.py): jelenetek, feliratok, átmenetek és az idővonal (`Q`); [`rajz.py`](bemutato/program/rajz.py): betűk, villám, COMING SOON logó;
     [`hangk.py`](bemutato/program/hangk.py): hang; [`borito.py`](bemutato/program/borito.py): borítókép. A felhasznált játékjelenetek és hangok a `klip` és a `hang` könyvtárban vannak.
-- **Játékbemutató videó:** [`night_lightning_bemutato.mp4`](bemutato/night_lightning_bemutato.mp4), a hozzá való szöveg: [`bemutato_leiras.txt`](bemutato/bemutato_leiras.txt), a magyar felirat
+- **Játékbemutató videó:** [YouTube](https://www.youtube.com/watch?v=dJKZ7jywTOI) (a megjelenésig privát), fájlban: [`night_lightning_bemutato.mp4`](bemutato/night_lightning_bemutato.mp4), a hozzá való szöveg: [`bemutato_leiras.txt`](bemutato/bemutato_leiras.txt), a magyar felirat
   időbélyegekkel: [`bemutato_magyar.srt`](bemutato/bemutato_magyar.srt), a borítókép: [`bemutato_thumbnail.png`](bemutato/bemutato_thumbnail.png)
   - Újraépítés: `bemutato/jatekvideo/build.sh` (kb. négy perc). A szövegek és az idővonal: [`tartalom.py`](bemutato/jatekvideo/tartalom.py), a rajz: [`video.py`](bemutato/jatekvideo/video.py), a hang: [`hangk.py`](bemutato/jatekvideo/hangk.py).
   - A játékos a jelenetekben: [`jatekos.cpp`](bemutato/jatekvideo/jatekos.cpp) (Ep128web-maghoz). Negyed másodpercenként több tucat mozdulatot kipróbál a gép egy másolatán, másfél másodpercre előre, és a legjobbat
