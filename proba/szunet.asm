@@ -103,17 +103,8 @@ cim_megint: xor a
             ld l, a
             ld (tetlen), hl
             jp cim.k
-kd_torol:   call cim_lapok
-            ld hl, 8000h + 198 * 128 + 28
-            ld c, 38
-.s:         ld b, 72
-.b:         ld (hl), 88h
-            inc hl
-            djnz .b
-            ld de, 56
-            add hl, de
-            dec c
-            jr nz, .s
+kd_torol:   ld a, 99
+            call cim_resz
             jp lap_vissza
 
 ; ---- a LEVEL CLEAR után: fehér villanás, mennydörgés, sötét; aztán jön a következő pálya

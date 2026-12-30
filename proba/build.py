@@ -96,7 +96,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGH" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGI" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -157,9 +157,8 @@ if not os.path.exists(os.path.join(B, "title.raw")) or open(os.path.join(B, "tit
         f.write(zx7.compress(adat_c))
     with open(os.path.join(B, "title.raw"), "wb") as f:
         f.write(adat_c)
-with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a PRESS FIRE helyén; itt a háttere fekete
+with open(os.path.join(B, "loading.zx7"), "wb") as f:      # töltés közben, a PRESS FIRE helyén
     k = np.hstack(g.felirat("LOADING...", 1, 6, (15, 11, 3)))
-    k[k == 8] = 0
     f.write(zx7.compress((k[:, ::2] << 4 | k[:, 1::2]).astype(np.uint8).tobytes()))
 for i, (s, a) in enumerate((("< EASY >", 10), ("< NORMAL >", 11), ("< HARD >", 12), ("< NO >", 11), ("< YES >", 14))):
     k = hud.szo(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]))
@@ -192,7 +191,7 @@ for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
 ki("nevek.inc", "".join(nevek + kepek))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
-ki("hud.inc", "KEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % ((vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
+ki("hud.inc", "CIM_SOR equ %d\nKEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % (len(cimkep), (vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
    + "GYOZ_IDO    equ 420\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka; utána az értékelés még látszik
 hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)

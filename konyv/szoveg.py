@@ -79,7 +79,7 @@ HU = dict(
          ("TVC256k++ card needed!", "Nincs a gépben kártya, vagy a program nem találja."), ("Nincs zene", "Nyomd meg az M gombot, azzal lehet ki- és bekapcsolni. A hang a kártya vSID-jéből jön.")],
     stab=[("Ötlet, terv, tesztelés", "Kiss Károly (KKS2003)"), ("Program, grafika, zene", "Claude (Anthropic)"), ("Gép", "Videoton TV-Computer, 3,125 MHz-es Z80 és TVC256k++ kártya"),
           ("Köszönet", "<b>Vass Zoltánnak</b> a TVC256k++ kártya megalkotásáért<br><b>Bertók Zsoltnak (Bery)</b> a TVC-programozás felélesztéséért<br>"
-           "<b>a TVC csoportnak</b> a gép életben tartásáért<br><b>a ChatGPT-nek</b> a főmenü képéért<br><b>az Anthropicnak</b> Claude-ért<br>és mindenkinek, aki még bekapcsol egy TVC-t")],
+           "<b>a TVC csoportnak</b> a gép életben tartásáért<br><b>Prievara Zsoltnak (PZsolt)</b> a főmenü képéért<br><b>az Anthropicnak</b> Claude-ért<br>és mindenkinek, aki még bekapcsol egy TVC-t")],
     zaro="A Night Lightning saját világ, saját rajz és saját zene.<br>A program a GNU GPL 2 vagy későbbi változata szerint terjeszthető.")
 
 EN = dict(
@@ -160,5 +160,5 @@ EN = dict(
          ("TVC256k++ card needed!", "There is no card in the machine, or the program cannot find it."), ("No music", "Press M: it switches the music on and off. The sound comes from the card's vSID.")],
     stab=[("Idea, design, testing", "Károly Kiss (KKS2003)"), ("Code, graphics, music", "Claude (Anthropic)"), ("Machine", "Videoton TV-Computer, 3.125 MHz Z80 and TVC256k++ card"),
           ("Special thanks", "to <b>Zoltán Vass</b> for creating the TVC256k++ card<br>to <b>Zsolt Bertók (Bery)</b> for bringing TVC programming back to life<br>"
-           "to <b>the TVC group</b> for keeping the machine alive<br>to <b>ChatGPT</b> for the title picture<br>to <b>Anthropic</b> for Claude<br>and to everyone who still turns on a TVC")],
+           "to <b>the TVC group</b> for keeping the machine alive<br>to <b>Zsolt Prievara (PZsolt)</b> for the title picture<br>to <b>Anthropic</b> for Claude<br>and to everyone who still turns on a TVC")],
     zaro="Night Lightning is an original world with original art and music.<br>The program is distributed under the GNU GPL, version 2 or later.")

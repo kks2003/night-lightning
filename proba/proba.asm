@@ -54,8 +54,11 @@ ov_ossz     equ OVL + 25            ; az értékeléshez: a pályán eddig ennyi
 ov_lott     equ OVL + 27            ; és ennyi robbant fel
 ovl_demo    equ OVL + 29            ; csak az első pályán: a bemutató irányítása
 ovl_demoir  equ OVL + 32            ; és a felirata
-CIM_ITT     equ 8000h + 2400h       ; a 4. lapon: a címképernyő adatai
-CIM_HOSSZ   equ 1C00h
+CIM_ITT     equ 8000h + 2C00h       ; a 4. lapon: a címképernyő adatai (a kép nélkül)
+CIM_HOSSZ   equ 1400h
+cim_elso    equ OVL + 10            ; indulás: LOADING, a címkép kibontása és megjelenése
+cim_fedo    equ OVL + 13            ; a belapozott címkép átlátszó képpontjai feketére
+CIM_ZX7     equ 8440h               ; a program fájljának vége: a címkép; betöltéskor ez is a 4. lap
 OVL_ITT     equ 8000h + 400h        ; és az átmenő hely
 L_PALYA     equ 13
 L_CSEMPE    equ 6
@@ -115,7 +118,7 @@ start:      push ix
             ld (gfx), a
             ld a, CARD_SID
             ld (card_type), a
-            call cim_ki             ; LOADING, aztán a címkép is, már a töltés alatt
+            call cim_elso           ; LOADING, aztán a címkép is, már a töltés alatt
             call extra_el
             call eger_ker           ; USE MOUSE?
             ld a, (megvan)
@@ -442,11 +445,13 @@ sprite_be:  ld de, H_SPRITE
             ld hl, 2 * 40h
 ; 16 KB a pálya fájljának DE helyéről a gyors RAM HL helyére (256 bájtban)
 masol16:    ld a, 40h
-masol:      ld (foly_par + 7), a
-            ld (foly_par + 1), hl
+masol:      push af
             ld a, (lassu)
             add a, d
             ld d, a
+            pop af
+.m:         ld (foly_par + 7), a
+            ld (foly_par + 1), hl
             ld (foly_par + 4), de
             call foly_kuld
             ld a, 8
@@ -569,41 +574,13 @@ ures_kep:   ld a, 2
             ret
 
 ; ---- címképernyő: 256 x 240-es, 16 színű kép a 6-7. lapon (oda induláskor a pálya kerül) -----------------------
-cim_ki:     di
-            call fekete
-            ld a, 4                 ; a helyére később a pályák saját része kerül
-            call lap
-            ld hl, OVL
-            ld de, CIM_ITT
-            ld bc, CIM_HOSSZ
-            ldir
-            call ures_kep           ; amíg a címkép kibomlik: fekete kép, rajta csak a LOADING, a 2-3. lapon
-            call tolt_felirat
-            ld hl, cim_reg1
-            call regs
-            call cim_bont
-            ld hl, 8000h            ; a töltés alatt még ne látsszon át rajta a TVC képe
-            ld bc, 7800h
-.a:         ld a, (hl)
-            cp 88h
-            jr nz, .b
-            ld (hl), 0
-.b:         inc hl
-            dec bc
-            ld a, b
-            or c
-            jr nz, .a
-            call tolt_felirat
-            call bejon
-            ld a, (P_SAVE)
-            out (2), a
-            ei
-            ret
 ; LOADING... a belapozott képre, a későbbi PRESS FIRE helyére
 ; a fokozat neve a címképre, a PRESS FIRE alá: 96 x 11 képpont
 neh_ir:     ld a, (nehezseg)
 ; A = hányadik felirat (3, 4: a kilépés kérdésének két válasza)
 .a:         push af
+            ld a, 113               ; előbb a kép a helyére
+            call cim_resz
             call cim_lapok
             pop af
             add a, a
@@ -615,7 +592,7 @@ neh_ir:     ld a, (nehezseg)
             inc hl
             ld h, (hl)
             ld l, a
-            ld de, 8000h + 224 * 128 + 40
+            ld de, 8000h + 227 * 128 + 40
             ld bc, 11 * 256 + 48
             call kiir.b
 lap_vissza: ld a, L_PALYA           ; ahogy a játék és a címkép ciklusa várja
@@ -642,8 +619,33 @@ kiir:       ld b, 21
             ld a, b
 .s:         push bc
             push de
-            ld b, 0
-            ldir
+            push af
+            ld b, c
+.m:         ld a, (hl)              ; az átlátszó képpontok helyén a kép marad
+            inc hl
+            xor 88h
+            ld c, a
+            and 0F0h
+            jr nz, .m1
+            ld a, (de)
+            xor 88h
+            and 0F0h
+            or c
+            ld c, a
+.m1:        ld a, c
+            and 0Fh
+            jr nz, .m2
+            ld a, (de)
+            xor 88h
+            and 0Fh
+            or c
+            ld c, a
+.m2:        ld a, c
+            xor 88h
+            ld (de), a
+            inc de
+            djnz .m
+            pop af
             pop de
             ex de, hl
             ld c, 128
@@ -653,15 +655,19 @@ kiir:       ld b, 21
             dec a
             jr nz, .s
             ret
+; a címkép a lassú memóriából (L_EXTRA, +8000h); cim_resz: a 2 * A. sortól
 cim_bont:   ld a, 0B0h
             out (2), a
-            ld a, 6
-            call lap
-            ld a, 7
-            call lap3
-            ld hl, (cim_kep)
-            ld de, 8000h
-            jp dzx7_standard
+            xor a
+cim_resz:   ld c, a
+            add a, 80h
+            ld l, a
+            ld h, 1
+            ld e, a
+            ld d, L_EXTRA
+            ld a, 78h
+            sub c
+            jp masol.m
 cim_reg1:   db 90h, 0, 91h, 0, 0A4h, 1, 0A5h, 0, 0A6h, 0, 0A7h, 0, 0A0h, 3, 0FFh
 cim_reg:    db 90h, 0, 91h, 0, 0A4h, 3, 0A5h, 0, 0A6h, 0, 0A7h, 0, 0A0h, 3, 0FFh
 CSILLAG     equ 190
@@ -753,7 +759,7 @@ cim:        ld a, (zene_el)         ; a ranglistáról vagy a zenéktől jövün
             djnz .x
             ld hl, s_y + 2 * S_SZOV
             ld b, 4
-.y:         ld (hl), 222
+.y:         ld (hl), 226
             inc hl
             inc hl
             djnz .y
@@ -941,7 +947,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGH"
+fej:        db "NIGHT LIGHTNINGI"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -4261,13 +4267,14 @@ tabla_v:
             ENDIF
             ENDIF
             IF RESZ == 0
-cim_kep:    dw cim_k
+            dw 0
 cim_load:   dw cim_l
 cim_neh:    dw neh_k
 cim_kerd:   dw kd_kep
 cim_szun:   dw sz_kep
+            jp cim_ki
+            jp cim_fed
 nevek:      include "build/nevek.inc"
-cim_k:      incbin "build/title.zx7"
 cim_l:      incbin "build/loading.zx7"
 neh_k:      dw neh_0, neh_1, neh_2, kd_0, kd_1
 neh_0:      incbin "build/neh0.zx7"
@@ -4277,6 +4284,69 @@ kd_kep:     incbin "build/kerdes.zx7"
 kd_0:       incbin "build/kerd0.zx7"
 kd_1:       incbin "build/kerd1.zx7"
 sz_kep:     incbin "build/szunet.zx7"
+; induláskor: a képet a kártya bontja ki a 6-7. lapra, onnan másolat megy a lassú memóriába (cim_bont)
+cim_ki:     di
+            call fekete
+            ld a, 4                 ; a helyére később a pályák saját része kerül
+            call lap
+            ld hl, OVL
+            ld de, CIM_ITT
+            ld bc, CIM_HOSSZ
+            ldir
+            call ures_kep           ; amíg a címkép kibomlik: fekete kép, rajta csak a LOADING, a 2-3. lapon
+            call tolt_felirat
+            ld hl, cim_reg1
+            call regs
+            call kartya_be
+            ld hl, .be
+            ld a, FV_ZX7
+            call .fv
+            call cim_lapok          ; alatta üres sorok a feliratoknak
+            ld hl, 8000h + CIM_SOR * 128
+            ld de, 8001h + CIM_SOR * 128
+            ld bc, (240 - CIM_SOR) * 128 - 1
+            ld (hl), 88h
+            ldir
+            ld a, 4
+            call lap
+            ld hl, .ki
+            ld a, 0Eh
+            call .fv
+            call cim_lapok
+            call cim_fed            ; a töltés alatt még ne látsszon át rajta a TVC képe
+            call tolt_felirat
+            call bejon
+            ld a, (P_SAVE)
+            out (2), a
+            ei
+            ret
+.fv:        ld de, FV_PAR
+            ld bc, 9
+            ldir
+            jp fv
+.be:        db 0, 80h, 1, low CIM_ZX7, high CIM_ZX7 - 80h, 1, 0, 0, 0       ; cél, forrás
+.ki:        db 0, 80h, L_EXTRA, 0, 80h, 1, 0, 78h, 0                        ; cél, forrás, hossz
+; képpontonként: átlátszó -> fekete
+cim_fed:    ld hl, 8000h
+            ld bc, 7800h
+.k:         ld a, (hl)
+            ld d, a
+            and 0F0h
+            cp 80h
+            jr nz, .a
+            res 7, d
+.a:         ld a, d
+            and 0Fh
+            cp 8
+            jr nz, .b
+            res 3, d
+.b:         ld (hl), d
+            inc hl
+            dec bc
+            ld a, b
+            or c
+            jr nz, .k
+            ret
             ENDIF
             IF RESZ >= 1 && RESZ <= 5
             dw hz_zene, hullam + 1
@@ -4329,27 +4399,28 @@ kezdet      equ demo_kezd
 kezdet:     ret
             ENDIF
             ENDIF
-cim_kep     equ OVL
 cim_load    equ OVL + 2
 cim_neh     equ OVL + 4
 cim_kerd    equ OVL + 6
 cim_szun    equ OVL + 8
-nevek       equ OVL + 10
+nevek       equ OVL + 16
             ENDIF
             IF RESZ >= 6
-cim_kep     equ OVL
 cim_load    equ OVL + 2
 cim_neh     equ OVL + 4
 cim_kerd    equ OVL + 6
 cim_szun    equ OVL + 8
-nevek       equ OVL + 10
+nevek       equ OVL + 16
             ENDIF
 ovl_end:
 EXTRA       equ OVL + CIM_HOSSZ     ; a program fájljában a címképernyő után: a ranglista programja
             IF RESZ == 0
             ds EXTRA - ovl_end
             incbin "build/ranglista.zx7"
-            assert $ <= 8000h
+            assert $ <= 7800h
+            ds CIM_ZX7 - $
+            incbin "build/title.zx7"
+            assert $ <= CIM_ITT && CIM_ITT + CIM_HOSSZ <= 0C000h
             ENDIF
 prog_end:
 OVL_MAX     equ 7800h

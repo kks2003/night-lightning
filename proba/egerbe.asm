@@ -36,12 +36,9 @@ eg_hatter:  ld hl, 8000h + 198 * 128
             or c
             jr nz, .k
             ret
-eg_torol:   call cim_lapok
-            ld hl, 8000h + 198 * 128
-            ld de, 8001h + 198 * 128
-            ld bc, 42 * 128 - 1
-            ld (hl), 88h
-            ldir
+eg_torol:   ld a, 99
+            call cim_resz
+            call cim_lapok
             ld a, (irq_be)
             or a
             ret nz

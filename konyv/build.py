@@ -116,7 +116,7 @@ def konyv(s, fajl):
     L.append(lap(bek(s["tort2"][:2]) + foto("s1_nap", "foto szeles") + bek(s["tort2"][2:]), "", 3))
     # indítás, irányítás
     L.append(lap(cim(s["ind_cim"], "arany", 5) + bek(s["ind"]) + '<ol class="fajlok">%s</ol>' % "".join("<li><b>%s</b><span>%s</span></li>" % q for q in s["fajlok"]) +
-                 '<pre>%s</pre>' % s["load"] + bek(s["ind2"]) + foto("cimkep", "foto kozep kicsi"), "", 4))
+                 '<pre>%s</pre>' % s["load"] + bek(s["ind2"]) + foto("cimkep", "foto kozep kicsi cimfoto"), "", 4))
     L.append(lap(cim(s["ir_cim"], "arany", 5) + bek(s["ir"]) + '<table class="gomb">%s</table>' %
                  "".join('<tr><td>%s</td><td>%s</td></tr>' % ("".join("<kbd>%s</kbd>" % k for k in a.split("|")), b) for a, b in s["gombok"]) +
                  '<h3>%s</h3>' % s["neh_cim"] + '<table class="neh">%s</table>' % "".join("<tr><th>%s</th><td>%s</td></tr>" % q for q in s["neh"]) + foto("szunet", "foto kozep szunet"), "", 5))
@@ -170,7 +170,7 @@ p{margin:0 0 2.4mm}b{color:#fff}h3{font-size:12pt;color:#ff8cff;margin:4.5mm 0 1
 .be>img:first-child{margin-bottom:5mm}
 .elso .be{padding:0}.cimlap{width:148mm;margin-top:12mm!important}.also{position:absolute;bottom:16mm;left:0;right:0;text-align:center}.also img{margin:0 auto 4mm}.also p{color:#9fb4d0;font-size:10.5pt}
 .holdkep{position:absolute;top:-6mm;left:0;width:148mm}.tort{position:absolute;left:13mm;right:13mm;bottom:15mm;background:#04060ee0;box-shadow:0 0 6mm 5mm #04060ee0}.tort img{margin-bottom:4mm}
-.foto{width:100%;border:.5mm solid #2f6f86}.foto.szeles{width:100%;margin:3mm 0 4mm}.foto.kozep{width:84%;margin:4mm auto}.foto.kicsi{width:42%;margin:2mm auto}.foto.szunet{width:51%}.foto.rang{width:64%;margin:2mm auto}.foto.palyakep{height:58mm;object-fit:cover;object-position:50% 0}.foto.fokep{height:55mm;object-fit:cover;object-position:0 0}.alacsony{height:40mm;object-fit:cover;object-position:50% 62%}
+.foto{width:100%;border:.5mm solid #2f6f86}.foto.szeles{width:100%;margin:3mm 0 4mm}.foto.kozep{width:84%;margin:4mm auto}.foto.kicsi{width:42%;margin:2mm auto}.foto.cimfoto{width:36%}.foto.szunet{width:51%}.foto.rang{width:64%;margin:2mm auto}.foto.palyakep{height:58mm;object-fit:cover;object-position:50% 0}.foto.fokep{height:55mm;object-fit:cover;object-position:0 0}.alacsony{height:40mm;object-fit:cover;object-position:50% 62%}
 pre{font:bold 11pt/1.5 'JetBrains Mono';background:#0000aa;color:#ffff55;padding:3mm 4mm;margin:2mm 0 4mm;white-space:pre-line}
 .fajlok{list-style:none;margin:2mm 0 4mm}.fajlok li{display:flex;border-bottom:.2mm solid #274058;padding:1.1mm 0}.fajlok b{width:40mm;font-family:'JetBrains Mono';font-size:9pt;color:#7ff}
 table{border-collapse:collapse;width:100%}td,th{text-align:left;vertical-align:top;padding:1.3mm 0;border-bottom:.2mm solid #274058}

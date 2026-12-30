@@ -302,7 +302,7 @@ for keeping
 the machine alive
 
 
-*ChatGPT
+*Zsolt Prievara (PZsolt)
 for the title picture
 
 

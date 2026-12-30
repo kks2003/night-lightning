@@ -117,7 +117,8 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **Indulás:** a program semmit sem ír ki BASIC-ből; fekete képen LOADING... látszik, aztán a címkép is. A címkép villámcsapással jön be
   (`bejon.asm`): középről nyílik szét, közben a sorai remegnek; képsoronként írt kártyaregiszterek, a kép maga nem mozog. A játék végén (tűzre, vagy 20 mp után
   magától) a címképernyő jön vissza. Ennek saját zenéje van (`zene/dal.py`: intro), 28 ütem ismétlődik.
-- **Címképernyő** (`title.png`): 256 x 240-es, 16 színű kártyakép átlátszó háttérrel, a programban ZX7-tel tömörítve. Már a töltés
+- **Címképernyő** (`title.png`; Prievara Zsolt, PZsolt képe): 256 x 216-os, 16 színű kártyakép átlátszó háttérrel, alatta 24 üres sor a feliratoknak. A program fájljának végén utazik
+  ZX7-tel tömörítve (8000h fölé töltődik), induláskor a kártya bontja ki; onnantól a lassú memóriában áll (488000h), és onnan jön vissza, a feliratok alá is. Már a töltés
   alatt látszik. Mögötte a TVC 4 színű képén csillagok vannak, a pislákolásuk csak palettaírás.
 - **Műszerfal** (`hud.py`): a TVC saját 16 színű képén van. A logó, a SCORE és az ARC felirat a háttérképek része (a pályafájlban), a számok,
   a fegyvernevek, a szintjelek és a tartalék hajók kész képek a programban.

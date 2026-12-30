@@ -184,12 +184,10 @@ eger_ker:   ld a, 0D0h
             or a
             jr nz, .v
             call ovl_cim
+            ld a, 99
+            call cim_resz
             call cim_lapok
-            ld hl, 8000h + 198 * 128
-            ld de, 8001h + 198 * 128
-            ld bc, 42 * 128 - 1
-            ld (hl), l
-            ldir
+            call cim_fedo
             call tolt_felirat
 .v:         ld a, (P_SAVE)
             out (2), a
