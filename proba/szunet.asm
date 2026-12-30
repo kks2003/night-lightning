@@ -112,7 +112,10 @@ kd_torol:   xor a                   ; (az egész képet: éppen villámolhatott)
             jp lap_vissza
 
 ; ---- a LEVEL CLEAR, a GAME OVER és a befejezés után: fehér villanás, mennydörgés, sötét; aztán jön a következő pálya vagy a ranglista
-csapas:     di                      ; (a bemondás még szólhat)
+csapas:     ld a, (allapot)         ; a pálya végén kettényílik a kép (nyilas.asm)
+            cp 3
+            jp z, ovl_nyilas
+.sima:      di                      ; (a bemondás még szólhat)
             call bem_allj
             ei
             call hg_csend

@@ -99,7 +99,10 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   utána néhány másodpercenként villámlik, közben gépek repülnek át a kép egész szélességében: kilenc jelenet (vadászat, kígyó, ék, üldözés, olló, körzés...), az első véletlen, és bármelyik
   jöhet tükrözve is. Egy jelenet csapatokból áll, soronként egy `CSAPAT`: honnan, milyen gyorsan, mekkora hullámmal repülnek. Egy jelenet akkor ér véget, amikor mindenki kiért a képről; a `repuloteszt.py` ellenőrzi, hogy közben senki nem ér a másikhoz. A sebességük: `J_SEB`. A kész kép két példányban áll a gyors memóriában, a második fejléce villámfényes
   (`fejlec.py`: `fejlec(feny=True)`), és a kártya egy regiszterrel vált köztük; az ég a TVC palettájával villan. Ez a rész az első pálya fájljában utazik (a bemondás előtti üres 8 KB-ban).
-- **Villámcsapás** (`szunet.asm`: `csapas`): a pálya végén, a GAME OVER után és a befejezés szövege után is.
+- **Szétnyíló kép az 1-4. pálya végén** (`nyilas.asm`, a pályák saját részében): villámcsapás alatt a TVC képéről másolat készül a kártya gyors RAM-jába,
+  a villám végigszalad, és a kép két fele a műszerfallal együtt szétcsúszik. A Z80 soronként LDI-kkel rakja ki a két felet és a rést, nyolc egyre nagyobb
+  lépésben. A következő pálya neve sprite-okból áll, ugyanott, ahol utána a kártya képén; a váltás alatt végig látszik.
+- **Villámcsapás** (`szunet.asm`: `csapas`): az ötödik pálya végén, a GAME OVER után és a befejezés szövege után is.
 - **A hold útja** (`vegso.py`: `ut_kepek`): a befejezésben a nagy hold 14 képen át úszik a sarokba, közben összemegy; ahol megáll, onnan a sprite-ok adják. A képekből csak a változó sáv van meg, tömörítve,
   a fájl addig üres helyein.
 - **Szünet** (`szunet.asm`): a feliratok 12 sprite-ja a 3. gyors lap szabad felén kap helyet, a játék képe mögötte marad; a zene, a sziréna és a bemondás ott folytatódik, ahol megállt.

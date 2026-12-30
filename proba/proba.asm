@@ -56,6 +56,7 @@ ov_ossz     equ OVL + 25            ; az értékeléshez: a pályán eddig ennyi
 ov_lott     equ OVL + 27            ; és ennyi robbant fel
 ovl_demo    equ OVL + 29            ; csak az első pályán: a bemutató irányítása
 ovl_demoir  equ OVL + 32            ; és a felirata
+ovl_nyilas  equ OVL + 35            ; a pálya végének villámcsapása
 CIM_ITT     equ 8000h + 2C00h       ; a 4. lapon: a címképernyő adatai (a kép nélkül)
 CIM_HOSSZ   equ 1400h
 cim_elso    equ OVL + 10            ; indulás: LOADING, a címkép kibontása és megjelenése
@@ -961,7 +962,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGR"
+fej:        db "NIGHT LIGHTNINGS"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -4945,9 +4946,17 @@ cim_fed:    ld hl, 8000h
             ELSE
             ds 6
             ENDIF
+            IF RESZ < 5
+            jp nyilas
+            ELSE
+            jp csapas.sima
+            ENDIF
             include "build/palya.inc"
             assert hz_zene <= VEGE_ITT && VEGE_ITT + VEGE_H <= hz_fonok
             include "ertekel.asm"
+            IF RESZ < 5
+            include "nyilas.asm"
+            ENDIF
             include "fonok.asm"
             IF RESZ == 2
             include "cella.asm"
