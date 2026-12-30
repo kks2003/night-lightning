@@ -505,7 +505,58 @@ jelenet:    ld ix, (an_p)
             or a
             jr nz, .sz
             ret
-; egy irány: A = honnan, C = sebesség, B = a hullám nagysága, E = a hullám most -> HL
+; A = a hullám fázisa -> DE = 24 képpontos hullám, 16-od képpontban, a táblaelemek közt egyenesen: így nem ugrál
+.hull:      ld c, a
+            call .szin
+            ld b, a
+            ld a, c
+            inc a
+            call .szin
+            sub b
+            ld c, a
+            ld a, b
+            ld l, a
+            add a, a
+            sbc a, a
+            ld h, a
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            ld a, c
+            ld e, a
+            add a, a
+            sbc a, a
+            ld d, a
+            ld a, (j_f)
+            or a
+            jr z, .hq
+            ld b, a
+.ha:        add hl, de
+            djnz .ha
+.hq:        sra h
+            rr l
+            ex de, hl
+            ret
+.szin:      ld e, a
+            and 63
+            bit 6, e
+            jr z, .sk
+            neg
+            add a, 64
+.sk:        ld hl, .negyed
+            add a, l
+            ld l, a
+            adc a, h
+            sub l
+            ld h, a
+            ld a, (hl)
+            bit 7, e
+            ret z
+            neg
+            ret
+; negyed szinuszhullám, 96
+.negyed:    db 0, 2, 5, 7, 9, 12, 14, 16, 19, 21, 23, 26, 28, 30, 32, 35, 37, 39, 41, 43, 45, 47, 49, 51, 53, 55, 57, 59, 61, 63, 64, 66, 68, 70, 71, 73, 74, 76, 77, 78, 80, 81, 82, 84, 85, 86, 87, 88, 89, 90, 90, 91, 92, 93, 93, 94, 94, 95, 95, 95, 96, 96, 96, 96, 96
+; egy irány: A = honnan, C = sebesség, B = a hullám nagysága, DE = a hullám most -> HL
 .irany:     push de
             ld l, a
             add a, a
@@ -534,14 +585,15 @@ jelenet:    ld ix, (an_p)
             or c
             jr nz, .i
             pop bc
+            pop de
+            ld a, b
+            call .sz
             ld a, 4
 .i1:        sra h
             rr l
             dec a
             jr nz, .i1
-            pop de
-            ld a, b
-            jr .szor
+            ret
 .gep:       ld a, (j_t)             ; a hullám
             ld e, a
             ld a, (j_t + 1)
@@ -552,6 +604,9 @@ jelenet:    ld ix, (an_p)
             jr .h1
 .h:         add hl, de
 .h1:        djnz .h
+            ld a, l
+            and 7
+            ld (j_f), a             ; két táblaelem közt nyolcadokban
             ld a, 3
 .h2:        srl h
             rr l
@@ -559,13 +614,12 @@ jelenet:    ld ix, (an_p)
             jr nz, .h2
             ld a, (j_h)
             add a, l
-            ld l, a
-            ld h, high szinusz
-            ld e, (hl)
-            add a, 64
-            ld l, a
-            ld a, (hl)
             push af
+            add a, 64
+            call .hull
+            pop af
+            push de
+            call .hull
             ld a, (ix + 3)
             ld c, (ix + 5)
             ld b, (ix + 7)
@@ -584,8 +638,7 @@ jelenet:    ld ix, (an_p)
             or a
             sbc hl, de
 .nt:        ld (j_x), hl
-            pop af
-            ld e, a
+            pop de
             ld a, (ix + 4)
             ld c, (ix + 6)
             ld b, (ix + 8)
@@ -837,3 +890,4 @@ j_lat:      db 0
 j_lovv:     db 0
 j_dol:      db 0
 j_h:        db 0
+j_f:        db 0

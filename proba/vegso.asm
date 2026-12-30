@@ -707,8 +707,9 @@ hajo_v:     ld a, (vh_megy)
             jr nc, .fel
             ld c, 1
             call .tab
+            add a, VH_KI            ; 0..2 * VH_KI, előjel nélkül
+            srl a
             sub VH_KI
-            sra a
             jr .ki
 .fel:       ld hl, (vh_v)           ; egyre gyorsabban
             ld de, 40
