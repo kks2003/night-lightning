@@ -268,7 +268,7 @@ indul:      call fekete
             call lap3
             ld hl, 0C000h
             ld de, 8000h
-            ld bc, 240 * 64
+            ld bc, 240 * 64 + H_ADAT ; (a műszerfal rajzai a látható kép alatt)
             ldir
             ld a, 0B0h
             out (2), a
@@ -953,7 +953,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGJ"
+fej:        db "NIGHT LIGHTNINGK"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -2075,6 +2075,9 @@ serules:    ld a, (allapot)
             ld (hl), a
             ld hl, hajok
             dec (hl)
+            call hud_talalat        ; (a jelzőbitet nem őrzi meg)
+            ld a, (hajok)
+            or a
             jr z, .hang
             ld hl, ron
             ld de, ron_v
@@ -2468,6 +2471,10 @@ felhoben:   ld a, (allapot)
             cp TOLTES_MAX
             ret nc
             inc (hl)
+            cp TOLTES_KELL - 1      ; mostantól elsüthető, illetve tele van
+            jp z, hud_tele
+            cp TOLTES_MAX - 1
+            jp z, hud_tele
             ret
 
 ; ---- Arc: láncvillám legfeljebb három gépre, közben világos van -------------------------------
@@ -2526,6 +2533,7 @@ arc:        ld a, (cel_nap)         ; éjszaka vagy nappal: a hullámok tábláj
             ld (toltes), a
             ld a, 40
             ld (feny), a
+            call hud_arc
             ld a, EFF_ARC
             call hg_effekt
             xor a                   ; célpontok: háromszor a legközelebbi élő gép, az előzőtől mérve
@@ -3447,7 +3455,12 @@ talalat:    bit 3, (ix + 1)
             pop hl
             ret
 ; B * 100 pont, a fokozat szorzójával (1, 1,5, 2); HL, B, AF elromlik
-pontok:     ld a, (ujhajo_db)       ; ennyi (szorzó előtti) pontonként egy hajó, legfeljebb háromig
+pontok:     ld a, b
+            cp 20
+            jr c, .kicsi
+            ld a, 50                ; nagy pont: a kijelzőn sárgán villan
+            ld (pt_sarga), a
+.kicsi:     ld a, (ujhajo_db)       ; ennyi (szorzó előtti) pontonként egy hajó, legfeljebb háromig
             sub b
             ld (ujhajo_db), a
             jr z, .uj
@@ -3462,6 +3475,7 @@ pontok:     ld a, (ujhajo_db)       ; ennyi (szorzó előtti) pontonként egy ha
             ld (hajok), a
             ld a, 1
             ld (hajo_uj), a
+            call hud_ujhajo
             push bc
             push de
             ld a, EFF_SERUL
@@ -3825,6 +3839,7 @@ targy:      ld a, (allapot)
             jr .el
 .kap:       dec a                   ; kapszula: másik fegyver, a szint marad
             ld (fegyver), a
+            call hud_nev
             call core_fel.fel
 .el:        xor a
             ld (targy_f), a
@@ -3838,9 +3853,11 @@ core_fel:   ld hl, szint
             cp 3
             jr z, .arc
             inc (hl)
+            call hud_szint
             jr .fel
 .arc:       ld a, TOLTES_MAX
             ld (toltes), a
+            call hud_tele
 .fel:       ld a, 1
             ld (fegy_uj), a
             ld b, 5
@@ -3887,7 +3904,7 @@ rajz:       push bc
 kijelzo_frissit:
             ld a, (pont_uj)
             or a
-            jr z, .toltes
+            jp z, .toltes
             inc a                   ; két képkocka alatt, három-három jegy (1 -> 2 -> 0)
             and 3
             cp 3
@@ -3904,6 +3921,10 @@ kijelzo_frissit:
             jr nz, .jegy
             ld e, low (8000h + 28 * 64 + 49 + 6)
             ld hl, pont + 3
+            ld a, (pt_sarga)        ; az utolsó 0 is sárgul, aztán vissza
+            or a
+            jr z, .jegy
+            inc b
 .jegy:      push bc
             ld a, (hl)
             sub '0'
@@ -3912,7 +3933,16 @@ kijelzo_frissit:
             push de
             ld hl, h_szam
             ld bc, 13 * 256 + 2
-            call .egy
+            call .hol
+            ld a, (pt_sarga)        ; nagy pontnál sárgák
+            or a
+            jr z, .feher
+            cp 3
+            jr c, .feher
+            call .sarga
+            jr .jk
+.feher:     call rajz
+.jk:
             pop de
             inc de
             inc de
@@ -3920,8 +3950,32 @@ kijelzo_frissit:
             pop bc
             djnz .jegy
             jp .vissza
+; mint a rajz, két bájt széles, de a kék helyett piros: fehér, cián -> sárga, sötétcián -> sötétsárga
+.sarga:     push de
+.sg:        ld a, (hl)
+            ld c, a
+            and 3
+            add a, a
+            add a, a
+            or c
+            and 0FCh
+            ld (de), a
+            inc hl
+            bit 0, e                ; (a jegyek páratlan címen kezdődnek)
+            inc de
+            jr nz, .sg
+            ld a, e
+            add a, 62
+            ld e, a
+            jr nc, .sn
+            inc d
+.sn:        djnz .sg
+            pop de
+            ret
 ; A = hányadik kép, HL = az első, BC, DE mint a rajznál
-.egy:       push de
+.egy:       call .hol
+            jp rajz
+.hol:       push de
             push bc
             ex de, hl
             ld h, 0                 ; C * B bájt egy kép
@@ -3942,7 +3996,7 @@ kijelzo_frissit:
             jr .lep
 .kesz:      pop bc
             pop de
-            jr rajz
+            ret
 .toltes:    ld a, (fegy_uj)
             or a
             jr z, .hajok
@@ -3960,7 +4014,7 @@ kijelzo_frissit:
             ld a, (fegyver)
             ld hl, h_nev
             ld de, 8000h + 98 * 64 + 49
-            ld bc, 11 * 256 + 14
+            ld bc, 12 * 256 + 14
             call .egy
             jp .vissza
 .szint:     ld a, (szint)
@@ -3992,7 +4046,7 @@ kijelzo_frissit:
             jp .vissza
 .hajok:     ld a, (hajo_uj)
             or a
-            jr z, .arc
+            jp z, .mozog
             xor a
             ld (hajo_uj), a
             call .video
@@ -4021,6 +4075,17 @@ kijelzo_frissit:
 .hn:        dec c
             jr nz, .hk
             jp .vissza
+.mozog:     ld hl, pt_sarga
+            ld a, (hl)
+            or a
+            jr z, .an
+            dec (hl)
+            cp 3
+            jr nz, .an
+            ld a, 1                 ; vissza a rendes színére
+            ld (pont_uj), a
+.an:        call hud_anim
+            ret c                   ; már rajzolt
 .arc:       ld a, (toltes)
             rrca
             rrca
@@ -4029,7 +4094,15 @@ kijelzo_frissit:
             ld hl, csik_volt
             cp (hl)
             ret z
-            ld (hl), a
+            jr nc, .cs
+            ld c, a                 ; elsütötték: nem egyszerre, hanem lépésenként ürül ki
+            ld a, (hl)
+            cp 13
+            ld a, c
+            jr nc, .cs
+            ld a, (hl)
+            dec a
+.cs:        ld (hl), a
             ld c, a
             call .video
             ld de, 8000h + 72 * 64 + 49
@@ -4037,27 +4110,39 @@ kijelzo_frissit:
             ld b, 10
 .s:         push bc
             push de
-            ld b, 12
-.o:         ld a, c
-            or a
-            jr z, .u
-            dec c
+            ld b, c
+            ld a, 12
+            sub c
+            ld c, a
             ld a, (hl)              ; tele
-            jr .ki
-.u:         inc hl
+            inc hl
+            inc b
+            jr .t
+.o:         ld (de), a
+            inc e
+.t:         djnz .o
+            ld a, c
+            cp 12
+            jr z, .u
+            dec e                   ; a vége fehér
+            ld a, SZ_15
+            ld (de), a
+            inc e
+.u:         ld b, c
             ld a, (hl)              ; üres
-            dec hl
-.ki:        ld (de), a
-            inc de
-            djnz .o
             inc hl
-            inc hl
-            ex (sp), hl
-            ld de, 64
-            add hl, de
-            ex de, hl
-            pop hl
-            pop bc
+            inc b
+            jr .v
+.w:         ld (de), a
+            inc e
+.v:         djnz .w
+            pop de
+            ld a, e
+            add a, 64
+            ld e, a
+            jr nc, .x
+            inc d
+.x:         pop bc
             djnz .s
 .vissza:    ld a, 0B0h
             out (2), a
@@ -4065,6 +4150,231 @@ kijelzo_frissit:
 .video:     ld a, 50h
             out (2), a
             ret
+
+; ---- a műszerfal animációi: egy eseményre lefutó színváltások a kész rajzokon ----
+; mint a rajz, de az üres bájtokat kihagyja, a többit átszínezi: (rajz & A | minden képpont & O) & D
+atir:       push bc
+            push de
+.b:         ld a, (hl)
+            or a
+            jr z, .n
+            and 0AAh                ; melyik képpont nem üres
+            jr z, .j
+            ld a, 0AAh
+.j:         ld b, a
+            ld a, (hl)
+            and 55h
+            jr z, .k
+            ld a, 55h
+.k:         or b
+.o:         and 0
+            ld b, a
+            ld a, (hl)
+.a:         and 0
+            or b
+.d:         and 0
+            ld (de), a
+.n:         inc hl
+            inc de
+            dec c
+            jr nz, .b
+            ld a, (.d + 1)          ; a szétesés rácsa soronként vált
+            cp 255
+            jr z, .t
+            cpl
+            ld (.d + 1), a
+.t:         pop de
+            ld a, e
+            add a, 64
+            ld e, a
+            jr nc, .s
+            inc d
+.s:         pop bc
+            djnz atir
+            ret
+; HL -> A, O, D
+atir_be:    ld a, (hl)
+            ld (atir.a + 1), a
+            inc hl
+            ld a, (hl)
+            ld (atir.o + 1), a
+            inc hl
+            ld a, (hl)
+            ld (atir.d + 1), a
+            inc hl
+            ret
+; egy képkockában legfeljebb egy rajz egy része; C: rajzolt
+hud_anim:   ld a, (ha_van)
+            or a
+            ret z
+            ld ix, ha
+            ld bc, HA_DB * 256
+.k:         ld l, (ix + HA_FORG)
+            ld h, (ix + HA_FORG + 1)
+            ld a, h
+            or a
+            jr z, .kov
+            ld c, b
+            ld a, (ix + HA_IDO)
+            or a
+            jr nz, .var
+            ld a, (szabad + 1)      ; zsúfolt pillanatban vár: csak ha az előző képkockából legalább 9000 órajel megmaradt
+            or a
+            jr nz, .most
+            jr .kov
+.var:       dec (ix + HA_IDO)
+.kov:       ld de, HA_MERET
+            add ix, de
+            djnz .k
+            ld a, c
+            ld (ha_van), a          ; 0: már egyik sem megy
+            or a
+            ret
+.most:      ld a, (hl)
+            or a
+            jr z, .vege
+            inc hl
+            call atir_be
+            push hl
+            ld l, (ix + HA_KEP)
+            ld h, (ix + HA_KEP + 1)
+            ld e, (ix + HA_HOVA)
+            ld d, (ix + HA_HOVA + 1)
+            ld c, (ix + HA_BAJT)
+            ld b, (ix + HA_SOR)
+            call kijelzo_frissit.video
+            call atir
+            call kijelzo_frissit.vissza
+            ld (ix + HA_KEP), l
+            ld (ix + HA_KEP + 1), h
+            ld (ix + HA_HOVA), e
+            ld (ix + HA_HOVA + 1), d
+            pop hl
+            dec (ix + HA_RESZ)
+            scf
+            ret nz
+            ld (ix + HA_FORG), l    ; megvan az egész: a következő szín ennyi képkocka múlva
+            ld (ix + HA_FORG + 1), h
+            ld de, -4
+            add hl, de
+            ld a, (hl)
+            ld (ix + HA_IDO), a
+            call .elol
+            scf
+            ret
+.vege:      ld (ix + HA_FORG + 1), a
+            ld l, (ix + HA_JEL)     ; a végén rendesen is kirajzolja
+            ld h, (ix + HA_JEL + 1)
+            ld (hl), 1
+            ret
+.elol:      push ix
+            pop hl
+            ld de, HA_KEP0
+            add hl, de
+            push ix
+            pop de
+            inc de
+            inc de
+            inc de
+            ld bc, 5
+            ldir
+            ret
+; IX = melyik, DE = a színei, HL = a rajz, BC = a helye
+ha_ind:     ld (ix + HA_KEP0 + 1), l
+            ld (ix + HA_KEP0 + 2), h
+            ld (ix + HA_KEP0 + 3), c
+            ld (ix + HA_KEP0 + 4), b
+            ld (ix + HA_FORG), e
+            ld (ix + HA_FORG + 1), d
+            ld (ix + HA_IDO), 0
+            ld a, h
+            ld (ha_van), a
+            jr hud_anim.elol
+; az események: AF-en és IX-en kívül minden regiszter megmarad
+hud_arc:    push de
+            ld de, ha_sut
+            jr hud_vill
+hud_vm:     push de
+            jr hud_vill
+hud_tele:   push de
+            ld de, ha_tele
+hud_vill:   push hl
+            push bc
+            push ix
+            ld ix, ha
+            ld hl, h_villam
+            ld bc, V_HELY
+hud_ki:     call ha_ind
+            pop ix
+            pop bc
+            pop hl
+            pop de
+            ret
+hud_talalat:
+            push de
+            ld de, ha_talal
+            call hud_vm
+            ld de, ha_vesz
+            jr hud_hajo
+hud_ujhajo: push de
+            ld de, ha_ujhajo
+hud_hajo:   push hl
+            push bc
+            push ix
+            ld a, (hajok)           ; találatnál már az elveszett, új hajónál az utolsó
+            ld hl, ha_vesz
+            or a
+            sbc hl, de
+            jr z, .h
+            dec a
+.h:         ld c, a
+            add a, a
+            add a, a
+            add a, c
+            add a, low (8000h + 141 * 64 + 49)
+            ld c, a
+            ld b, high (8000h + 141 * 64 + 49)
+            ld hl, h_hajo + 60
+            ld ix, ha + HA_MERET
+            jr hud_ki
+hud_nev:    push de                 ; másik fegyver
+            push hl
+            push bc
+            push ix
+            ld a, (fegyver)
+            ld hl, h_nev
+            ld bc, 12 * 256 + 14
+            call kijelzo_frissit.hol
+            ld bc, 8000h + 98 * 64 + 49
+            ld de, ha_fegy
+            ld ix, ha + 2 * HA_MERET
+            jr hud_ki
+hud_szint:  push de                 ; még egy szint
+            push hl
+            push bc
+            push ix
+            ld a, (fegyver)
+            ld hl, h_szint
+            ld bc, 8 * 256 + 2
+            call kijelzo_frissit.hol
+            ld a, (szint)
+            ld c, a
+            add a, a
+            add a, c
+            add a, low (8000h + 114 * 64 + 49)
+            ld c, a
+            ld b, high (8000h + 114 * 64 + 49)
+            ld de, ha_fegy
+            ld ix, ha + 3 * HA_MERET
+            jr hud_ki
+; idő, A, O, D; a végén 0
+ha_sut:     db 6, 0, SZ_15, 255,  5, 255, SZ_1, 255,  4, 0, SZ_15, 255,  8, 255, SZ_1, 255,  1, 255, 0, 255,  0
+ha_tele:    db 5, 0, SZ_15, 255,  6, 255, 0, 255,  5, 0, SZ_15, 255,  6, 255, SZ_1, 255,  1, 255, 0, 255,  0
+ha_talal:   db 7, 0, SZ_12, 255,  5, 0, SZ_4, 255,  7, 0, SZ_12, 255,  9, 0, SZ_4, 255,  1, 255, 0, 255,  0
+ha_vesz:    db 4, 0, SZ_15, 255,  5, 0, SZ_12, 255,  4, 0, SZ_15, 255,  6, 0, SZ_12, 255
+            db 6, 0, SZ_12, 0AAh,  6, 0, SZ_4, 55h,  5, 0, SZ_4, 88h,  0
+ha_ujhajo:  db 5, 0, SZ_3, 88h,  5, 0, SZ_11, 0AAh,  5, 0, SZ_11, 255,  5, 0, SZ_15, 255,  5, 0, SZ_11, 255,  4, 0, SZ_15, 255,  0
+ha_fegy:    db 5, 0, SZ_15, 255,  5, 255, 0, 255,  5, 0, SZ_15, 255,  0
 
             IFNDEF MERES
 kicsuszott: dw 0
@@ -4104,6 +4414,7 @@ bent:       db 1
 toltes:     db 0
 csik_volt:  db 0FFh
 pont_uj:    db 1
+pt_sarga:   db 0                    ; ennyi képkockáig sárga a pontszám
 feny:       db 0
 nappal:     db 0
 nap_t:      db 0
@@ -4198,6 +4509,28 @@ sc:         db "KKS2003 ", "0500000", 5, 1
             db "ENTARY  ", "0050000", 1, 1
             db "MIROLI  ", "0020000", 1, 0
             assert $ - sc == SC_DB * SC_MERET
+hud_sem:    db 0
+ha_van:     db 0                    ; megy-e valamelyik
+; a műszerfal animációi (új játéknál sem kell törölni, maguktól lefutnak): a logó villáma, egy hajó, a fegyver neve, egy szintjel
+HA_FORG     equ 0                   ; a színei (a felső bájt 0: áll)
+HA_IDO      equ 2
+HA_RESZ     equ 3                   ; ennyi része van még hátra
+HA_KEP      equ 4
+HA_HOVA     equ 6
+HA_KEP0     equ 8                   ; ugyanez az öt bájt az elejéről
+HA_BAJT     equ 13
+HA_SOR      equ 14
+HA_JEL      equ 15
+HA_MERET    equ 17
+HA_DB       equ 4
+ha:         db 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 5, 9
+            dw hud_sem
+            db 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 4, 15
+            dw hajo_uj
+            db 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 14, 4
+            dw fegy_uj
+            db 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 2, 8
+            dw fegy_uj
 basic_sp:   dw 0
 csalas:     db 0                    ; IDEIGLENES: nem 0: sérthetetlen
             include "build/hud.inc"

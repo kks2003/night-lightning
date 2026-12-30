@@ -123,7 +123,10 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
   A két láng lüktet (sprite-ok, `grafika.py`: `langok`), a logó 16 fényes pontjának egyikén néha felcsillan egy csillag (`csillan`), és 8-10 másodpercenként villámlik: a kártya a két
   sárga villám sorait egy fehéren izzó másolatból írja a képre (4A0000h, induláskor készül: `vi_fest`), közben az ég és a keret is felvillan.
 - **Műszerfal** (`hud.py`): a TVC saját 16 színű képén van. A logó, a SCORE és az ARC felirat a háttérképek része (a pályafájlban), a számok,
-  a fegyvernevek, a szintjelek és a tartalék hajók kész képek a programban.
+  a fegyvernevek, a szintjelek és a tartalék hajók képei a háttérképpel együtt töltődnek be, a TVC képének nem látszó végére (a 240. sortól).
+  Eseményekre rövid animáció fut (`hud_anim`): a logó villáma fehéren izzik, ha az Arc elsüthető, tele van vagy elsült, és pirosan, ha a Wisp találatot kap; az
+  elveszett hajó felvillan és szétesik, az új kirajzolódik; új szintnél a jele, új fegyvernél a neve villan; az Arc csíkja fokozatosan ürül; nagy pontnál a
+  pontszám sárga. Képkockánként legfeljebb egy részlet rajzolódik, és csak ha az előző képkockából elég idő maradt.
 - A Wisp képpontonként rajzolt (`grafika.py`), öt fokozatban dől. A gépek helye és sebessége 1/256 képpontos. **Sprite-ok:** 6 ellenség, 3 lövedék, 5 lövés, 1 felvehető, 1 hajó; a rajzkészletben mind a 64 hely foglalt.
 - A pályafájl fejében változatszám van: a program csak a vele együtt készült pályát tölti be.
 - Mérés (`build.py -DMERES`, emulátorban): három, egyenként a teljes pályát lefedő futásban játék közben nem maradt ki képkocka.

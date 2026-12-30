@@ -98,8 +98,11 @@ LIGHTNING = {
 VILLAM = "...# ..## ..#. .##. .### #### ..#. .##. .#.. #..."
 
 
-def logo(w=32, h=70):
-    """hold, villám, NIGHT / LIGHTNING"""
+VX, VY = 12, 3                                      # a logó villáma: 10 x 27 képpont, innen
+
+
+def logo(w=32, h=70, villam=False):
+    """hold, villám, NIGHT / LIGHTNING; villam: csak a villám látható képpontjai"""
     k = np.zeros((h, w), int)
     Y, X = np.mgrid[0:h, 0:w]
     q = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[Y % 4, X % 4] / 16 + .03
@@ -130,6 +133,9 @@ def logo(w=32, h=70):
         jobb = xx == m.shape[1] - 1 or not m[yy, xx + 1]
         k[y0 + 2 + yy, x0 + xx] = 15 if bal else 6 if jobb else 14
 
+    csak = np.zeros_like(k)
+    csak[y0 + 2:y0 + 2 + m.shape[0], x0:x0 + m.shape[1]] = m
+
     def ir(s, F, y0, x0, szinek):
         x = x0
         poz = []
@@ -146,6 +152,9 @@ def logo(w=32, h=70):
         return x
     ir("NIGHT", NIGHT, 32, 2, [15, 15, 14, 14, 14, 14, 14, 14, 14, 6, 6, 6])
     ir("LIGHTNING", LIGHTNING, 49, 0, [15, 15, 15, 15, 15, 11, 11, 11, 11, 3, 3])
+    if villam:
+        assert not k[VY + 27:VY + 29].any() and not csak[:, :VX].any() and not csak[:, VX + 10:].any()
+        return (k * csak)[VY:VY + 27, VX:VX + 10]
     k[63, 1:31] = 1
     k[63, 6:26] = 3
     k[63, 11:21] = 11
@@ -168,17 +177,24 @@ def panelra(k):
 
 
 def adatok():
-    """a program által kirajzolt képek -> asm"""
+    """a program által kirajzolt képek -> asm, és ami a TVC képének nem látszó végére kerül (240. sortól, a háttérképpel együtt töltődik be)"""
     from csempe import tvc_bajtok
-    ki = []
+    ki, veg = [], bytearray()
 
     def d(nev, k):
         b = tvc_bajtok(np.pad(k, ((0, 0), (0, k.shape[1] % 2))))
-        ki.append("%s:" % nev)
-        ki.extend("            db " + ", ".join(map(str, b[i:i + 16])) for i in range(0, len(b), 16))
+        ki.append("%s equ %d" % (nev.ljust(11), 0x8000 + 15360 + len(veg)))
+        veg.extend(b)
     d("h_szam", np.vstack([np.pad(szam(n), ((0, 0), (0, 1))) for n in range(10)]))         # 2 bájt x 13
-    d("h_nev", np.vstack([np.pad(szo(n, s), ((0, 0), (0, 28 - szo(n, s).shape[1]))) for n, s in FEGYVER]))    # 14 bájt x 11
+    d("h_nev", np.vstack([np.pad(szo(n, s), ((0, 1), (0, 28 - szo(n, s).shape[1]))) for n, s in FEGYVER]))    # 14 bájt x 12 (az utolsó sor üres)
     d("h_szint", np.vstack([szint(s) for _, s in FEGYVER] + [szint(None)]))                 # 2 bájt x 8
     d("h_hajo", np.vstack([hajo(False), hajo(True)]))                                       # 4 bájt x 15
     d("h_csik", np.array([[a, a, b, b] for a, b in csik()]))                                # soronként tele, üres
-    return "\n".join(ki) + "\n"
+    ki.append("H_ADAT      equ %d" % len(veg))
+    assert len(veg) <= 1024
+    b = tvc_bajtok(logo(villam=True))                                                       # 5 bájt x 27
+    ki.append("h_villam:")
+    ki.extend("            db " + ", ".join(map(str, b[i:i + 15])) for i in range(0, len(b), 15))
+    ki.append("V_HELY      equ %d" % (0x8000 + (166 + VY) * 64 + 48 + VX // 2))
+    ki.extend("SZ_%d equ %d" % (c, tvc_bajtok(np.array([[c, c]]))[0]) for c in range(16))      # mindkét képpont ilyen színű
+    return "\n".join(ki) + "\n", bytes(veg)

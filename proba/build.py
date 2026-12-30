@@ -96,7 +96,7 @@ def fajl(nev, adat, tobb):
     """16 KB-os darabok -> a betölthető fájl; az azonosító vége a fájl változata: a programéval (fej) egyeznie kell"""
     d = list(tobb.map(tomor, [adat[i:i + 16384] for i in range(0, len(adat), 16384)]))
     assert len(adat) % 16384 == 0 and len(d) <= 32 and max(map(len, d)) <= 16384
-    ki = b"NIGHT LIGHTNINGJ" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
+    ki = b"NIGHT LIGHTNINGK" + b"".join(len(x).to_bytes(2, "little") for x in d).ljust(66, b"\0") + b"".join(d)
     with open(os.path.join(B if KAPCSOLOK else HERE, nev), "wb") as q:
         q.write(ki)
     return len(ki)
@@ -127,7 +127,7 @@ def szamol(n):
         with lzma.open(tarolt, "wb") as q:
             pickle.dump((kulcs, szakaszok, maszk, valt), q)
     kepek = b"".join(csempe.negyes(k).ljust(256, b"\0") for k in v.spriteok()) + b"".join(
-        csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])).ljust(16384, b"\0") for i in range(3)) + (
+        (csempe.tvc_bajtok(np.hstack([v.hatter(i), muszer])) + (hud.adatok()[1] if i == 0 else b"")).ljust(16384, b"\0") for i in range(3)) + (
         v.mozgo_csempek() if hasattr(v, "mozgo_csempek") else bytes(16384))
     return szakaszok, maszk, valt, f.adatok(), kepek
 
@@ -192,7 +192,7 @@ for i, nev in enumerate([p[4] for p in PALYAK] + ["NOW GET OUT!"]):
 ki("nevek.inc", "".join(nevek + kepek))
 szin = "".join("            db %s\n" % ", ".join(str(round(24 * np.sin(2 * np.pi * i / 256)) & 255) for i in range(j, j + 16)) for j in range(0, 256, 16))
 ki("szinusz.inc", "            align 256\nszinusz:\n" + szin)
-ki("hud.inc", "LANG_X1 equ %d\nLANG_X2 equ %d\nLANG_Y equ %d\n" % LANGOK + "CIM_SOR equ %d\nKEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % (len(cimkep), (vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok() + beszed.adatok()[1]
+ki("hud.inc", "LANG_X1 equ %d\nLANG_X2 equ %d\nLANG_Y equ %d\n" % LANGOK + "CIM_SOR equ %d\nKEZDO_SOR equ %d\nSZAKASZOK equ %d\nPALYAK equ %d\n" % (len(cimkep), (vilag.SOR - 32) % 256, vilag.SOR // S, len(PALYAK)) + hud.adatok()[0] + beszed.adatok()[1]
    + "GYOZ_IDO    equ 420\n")              # a LEVEL CLEAR dallama 80 lépés, egyenként 4 képkocka; utána az értékelés még látszik
 hang.ir(os.path.join(B, "build", "hang_adat.inc"), {"gyoz": dal.gyozelem(), "riado": dal.riado(), "csend": dal.csend()},
         dal.HANGSZEREK, dal.DOBOK, dal.EFFEKTEK, dobok_sid=dal.DOBOK_SID)
