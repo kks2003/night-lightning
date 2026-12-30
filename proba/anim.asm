@@ -177,10 +177,7 @@ an_vart:    ld hl, an_var
             sbc hl, de
             ld hl, vi_kep
             jr c, .k
-            call veletlen           ; egy átrepülés
-            and 63
-            add a, 104
-            ld (j_cx), a
+            call jel_uj             ; egy átrepülés
             ld hl, jelenet
 .k:         ld (an_fut), hl
             ret
@@ -193,10 +190,10 @@ an_kesz:    ld hl, an_vart
             ld (an_fut), hl
             call veletlen
             and 63
-            add a, 45
+            add a, 30
             ld (an_var), a
             jp sprite_el
-an_ev_t:    dw vi_nagy, vi_tavol, jel_vadasz, vi_nagy, vi_tavol, jel_futas, vi_nagy, jel_egy
+an_ev_t:    dw vi_nagy, vi_tavol, jel_t, jel_t, vi_nagy, jel_t, vi_tavol, jel_t
 AN_EV_DB    equ ($ - an_ev_t) / 2
 
 ; a villám: képkockánként melyik kép látszik (0: a villámfényes, vele a lecsapó villám), és az ég színe
@@ -314,115 +311,264 @@ vi_ut:      call veletlen
             jr nz, .k
             ret
 
-; átrepülő gépek alulról fölfelé: sebesség, idő, a kígyózás eltolása, darab; gépenként: fázis, X, Y, mikor robban fel
-; (az első mindig a Wisp)
-jel_t:
-jel_vadasz: db 2, 170, 0, 4
-            db 4, 0, 45, 0,  14, -26, -50, 36,  14, 0, -66, 58,  14, 26, -50, 80
-jel_futas:  db 3, 134, 20, 6
-            db 4, 0, -40, 0,  16, 0, 0, 0,  16, 0, 26, 0,  16, 0, 52, 0,  16, 0, 78, 0,  16, 0, 104, 0
-jel_egy:    db 3, 100, 0, 1
-            db 4, 0, 0, 0
-J_LOV       equ 8                   ; a lövés sprite-ja
+; ---- átrepülő gépek: sorban következnek, az első véletlen, és mindegyik jöhet tükrözve is
+; egy repülés: idő, a véletlen eltolás maszkja (80h: függőlegesen), aztán csapatok, a végén 0. Egy csapat: darab, ennyi képkockánként indul a következő
+; ugyanazon az úton, fázis, honnan X, Y (2 képpontban a kép közepétől), sebesség X, Y (fél képpont), a hullámzás X, Y, a sebessége,
+; honnan indul, gépenként mennyivel arrébb, mikor robban (0: soha, 255: ő a vadász: a következő célja alá húzódik).
+; Összesen legfeljebb 15 gép
+            macro CSAPAT db_, kesik, faz, x0, y0, vx, vy, hx, hy, hs, h0, hl_, rob
+            db db_, kesik, faz, x0, y0, vx, vy, hx, hy, hs, h0, hl_, rob
+            endm
+J_MERET     equ 13
+W           equ 4                   ; a Wisp, a szilánk, a gyűrű
+SZ          equ 14
+GY          equ 16
+jel_t:      dw jel_vadasz, jel_kigyo, jel_ek, jel_futas, jel_ollo, jel_egy, jel_kor, jel_oszlop, jel_ivek
+J_DB        equ ($ - jel_t) / 2
+jel_vadasz: db 170, 63              ; három szilánk menekül fölfelé, a Wisp egyenként lelövi őket
+            CSAPAT 1, 0, W, 0, 105, 0, -4, 0, 0, 0, 0, 0, 255
+            CSAPAT 1, 0, SZ, -36, 60, 0, -4, 1, 0, 2, 0, 0, 40
+            CSAPAT 1, 0, SZ, 0, 52, 0, -4, 1, 0, 2, 60, 0, 66
+            CSAPAT 1, 0, SZ, 36, 60, 0, -4, 1, 0, 2, 120, 0, 92
+            db 0
+jel_kigyo:  db 205, 63 | 80h              ; oldalról oldalra kígyózik a gyűrűk sora, a végén a Wisp
+            CSAPAT 7, 9, GY, -84, -10, 5, 0, 0, 2, 3, 0, 0, 0
+            CSAPAT 1, 0, W, -128, 70, 5, -2, 0, 1, 3, 0, 0, 0
+            db 0
+jel_ek:     db 175, 63              ; ék felülről, a Wisp szembe megy vele
+            CSAPAT 1, 0, W, 0, 85, 0, -2, 0, 0, 0, 0, 0, 255
+            CSAPAT 1, 0, SZ, 0, -70, 0, 4, 0, 0, 0, 0, 0, 40
+            CSAPAT 1, 0, SZ, -15, -82, 0, 4, 0, 0, 0, 0, 0, 62
+            CSAPAT 1, 0, SZ, 15, -82, 0, 4, 0, 0, 0, 0, 0, 84
+            CSAPAT 1, 0, SZ, -30, -94, -1, 4, 0, 0, 0, 0, 0, 0
+            CSAPAT 1, 0, SZ, 30, -94, 1, 4, 0, 0, 0, 0, 0, 0
+            db 0
+jel_futas:  db 175, 31              ; átlósan menekül a gyűrűk elől
+            CSAPAT 1, 0, W, -70, 74, 5, -5, 1, 0, 4, 0, 0, 0
+            CSAPAT 6, 9, GY, -84, 90, 5, -5, 1, 0, 4, 0, 0, 0
+            db 0
+jel_ollo:   db 200, 15              ; két sor keresztezi egymást
+            CSAPAT 5, 10, SZ, -76, -72, 4, 4, 0, 0, 0, 0, 0, 0
+            CSAPAT 5, 10, GY, 76, -78, -4, 4, 0, 0, 0, 0, 0, 0
+            db 0
+jel_egy:    db 120, 31              ; a Wisp egyedül, széles kanyarokkal
+            CSAPAT 1, 0, W, 0, 78, 0, -6, 5, 0, 3, 0, 0, 0
+            db 0
+jel_kor:    db 205, 63              ; hat gyűrű kering a Wisp körül
+            CSAPAT 1, 0, W, 0, 110, 0, -4, 0, 0, 0, 0, 0, 0
+            CSAPAT 6, 0, GY, 0, 110, 0, -4, 3, 3, 3, 0, 43, 0
+            db 0
+jel_oszlop: db 210, 15              ; a két szélen szemben
+            CSAPAT 5, 14, SZ, -48, -70, 0, 4, 1, 0, 3, 0, 0, 0
+            CSAPAT 5, 14, GY, 48, 75, 0, -4, 1, 0, 3, 0, 0, 0
+            db 0
+jel_ivek:   db 200, 15              ; az egész képet átérő hullám lefelé, a Wisp a széléről vadászik
+            CSAPAT 1, 0, W, 60, 80, 0, -1, 0, 0, 0, 0, 0, 255
+            CSAPAT 8, 8, GY, 0, -74, 0, 3, 5, 0, 3, 0, 0, 0
+            CSAPAT 1, 0, SZ, 30, -84, 0, 3, 1, 0, 3, 0, 0, 80
+            db 0
+; a következő repülés
+jel_uj:     ld hl, j_melyik
+            ld a, (hl)
+            inc a
+            jr nz, .k
+            call veletlen           ; az első
+            and 7
+            ld hl, j_melyik
+.k:         cp J_DB
+            jr c, .j
+            xor a
+.j:         ld (hl), a
+            add a, a
+            ld e, a
+            ld d, 0
+            ld hl, jel_t
+            add hl, de
+            ld a, (hl)
+            inc hl
+            ld h, (hl)
+            ld l, a
+            ld (an_p), hl
+            inc hl
+            push hl
+            call veletlen
+            ld b, a
+            pop hl
+            and 1
+            ld (j_tukor), a
+            ld a, b
+            rrca
+            and 7Fh
+            and (hl)
+            ld c, a
+            ld a, (hl)
+            ld h, a
+            and 7Fh
+            rrca
+            and 3Fh
+            ld b, a
+            ld a, c
+            sub b
+            add a, a                ; -maszk..maszk
+            ld c, 0
+            bit 7, h
+            jr z, .x
+            ld c, a
+            xor a
+.x:         ld (j_el), a
+            ld a, c
+            ld (j_ely), a
+            ld hl, 0
+            ld (j_cel), hl
+            ret
+J_LOV       equ 15                  ; a lövés sprite-ja
 jelenet:    ld ix, (an_p)
             ld hl, an_t
             inc (hl)
             ld a, (hl)
-            cp (ix + 1)
+            cp (ix)
             jp nc, an_kesz
-            ld e, a                 ; Y = 290 - idő * sebesség
-            ld d, 0
-            ld b, (ix)
-            ld hl, 290
-.y:         or a
-            sbc hl, de
-            djnz .y
-            ld (j_y), hl
-            ld a, (ix + 2)
-            ld (j_el), a
             xor a
             ld (s_be + J_LOV), a
             ld (j_n), a
-            ld (j_cel), a
-            ld b, (ix + 3)
-            ld de, 4
-            add ix, de
+            ld h, a
+            ld l, a
+            ld (j_cel), hl
+            inc ix
+            inc ix
+.cs:        ld b, (ix)              ; csapatonként
+            inc b
+            dec b
+            ret z
+            ld a, (an_t)
+            ld (j_t), a
+            ld a, (ix + 10)
+            ld (j_h), a
 .g:         push bc
             call .gep
             pop bc
-            ld de, 4
-            add ix, de
             ld hl, j_n
             inc (hl)
+            ld a, (j_h)             ; a hullámzás eltolása
+            add a, (ix + 11)
+            ld (j_h), a
+            ld a, (j_t)             ; a következő később indul
+            sub (ix + 1)
+            jr nc, .t
+            xor a                   ; (még az út elején, a képen kívül áll)
+.t:         ld (j_t), a
             djnz .g
-            ld hl, j_wx             ; a Wisp a következő célja alá húzódik
-            ld a, (j_cel)
-            sub (hl)
-            ret z
-            jp m, .ba
-            inc (hl)
-            inc (hl)
-            ret
-.ba:        dec (hl)
-            dec (hl)
-            ret
-.gep:       ld a, (j_n)
-            ld b, a
-            ld a, (j_el)
-            ld c, a
-            ld a, (an_t)
-            add a, a
-            inc b
-.e:         dec b
-            jr z, .e1
-            sub c
-            jr .e
-.e1:        ld l, a
-            ld h, high szinusz
-            ld a, (j_n)
-            or a
-            ld a, (ix + 1)
-            jr nz, .nw
-            ld a, (j_wx)
-.nw:        ld c, a
-            ld a, (j_cx)
-            add a, c
-            add a, (hl)
-            ld c, a                 ; C = X
-            ld a, (ix + 2)
-            ld e, a
+            ld de, J_MERET
+            add ix, de
+            jr .cs
+; E előjeles, A előjel nélküli -> HL += E * A
+.szor:      push af
+            ld a, e
             add a, a
             sbc a, a
             ld d, a
-            ld hl, (j_y)
+            pop af
+.sz:        srl a
+            jr nc, .s0
+            add hl, de
+.s0:        ex de, hl
+            add hl, hl
+            ex de, hl
+            or a
+            jr nz, .sz
+            ret
+; egy irány: A = honnan, C = sebesség, B = a hullám nagysága, E = a hullám most -> HL
+.irany:     push de
+            ld l, a
+            add a, a
+            sbc a, a
+            ld h, a
+            add hl, hl
+            add hl, hl              ; fél képpontban
+            ld e, c
+            ld a, (j_t)
+            call .szor
+            sra h
+            rr l
+            pop de
+            ld a, b
+            jr .szor
+.gep:       ld a, (j_t)             ; a hullám
+            ld b, (ix + 9)
+            ld c, a
+            ld a, (j_h)
+            inc b
+.h:         dec b
+            jr z, .h1
+            add a, c
+            jr .h
+.h1:        ld l, a
+            ld h, high szinusz
+            ld e, (hl)
+            add a, 64
+            ld l, a
+            ld a, (hl)
+            push af
+            ld a, (ix + 3)
+            ld c, (ix + 5)
+            ld b, (ix + 7)
+            call .irany
+            ld a, (j_el)
+            ld e, a
+            ld a, 1
+            call .szor
+            ld de, 140
+            add hl, de
+            ld a, (j_tukor)
+            or a
+            jr z, .nt
+            ex de, hl
+            ld hl, 280
+            or a
+            sbc hl, de
+.nt:        ld (j_x), hl
+            pop af
+            ld e, a
+            ld a, (ix + 4)
+            ld c, (ix + 6)
+            ld b, (ix + 8)
+            call .irany
+            ld a, (j_ely)
+            ld e, a
+            ld a, 1
+            call .szor
+            ld de, 120
             add hl, de              ; HL = Y
             ld a, (an_t)
             rrca
             rrca
             and 1
-            add a, (ix)
+            add a, (ix + 2)
             ld b, a                 ; B = fázis
-            ld a, (ix + 3)
+            ld a, (ix + 2)
+            cp W
+            jp z, .wisp
+            ld a, (ix + 12)
             or a
             jr z, .ki
             ld e, a
             ld a, (an_t)
             sub e
-            jr nc, .rob
+            jp nc, .rob
             neg                     ; A = ennyi van hátra
+            push hl                 ; az első élő célpont
+            ld hl, (j_cel)
             ld e, a
-            ld a, (j_cel)
-            or a
+            ld a, h
+            or l
             jr nz, .nc
-            ld a, (ix + 1)          ; (a 0-s célnak 1 felel meg: ne a következő legyen)
-            or a
-            jr nz, .c
-            inc a
-            inc a
-.c:         ld (j_cel), a
-.nc:        ld a, e
+            ld hl, (j_x)
+            ld (j_cel), hl
+            ld (j_vad), hl
+.nc:        pop hl
+            ld a, e
             cp 13
-            jr nc, .ki
+            jp nc, .ki
             push hl
             push bc
             add a, a                ; a lövés 8 képponttal van lejjebb minden hátralévő képkockánként
@@ -438,7 +584,7 @@ jelenet:    ld ix, (an_p)
             pop hl
             ld a, (an_t)
             add a, 12
-            cp (ix + 3)
+            cp (ix + 12)
             ld a, EFF_LOVES
             call z, .hang
             jr .ki
@@ -455,12 +601,18 @@ jelenet:    ld ix, (an_p)
 .ki:        ld a, b
             cp K_ROB + 3
             ld a, (j_n)
-            jr nc, .el
-; A = sprite, C = X, HL = Y, B = fázis; csak ha a képen van
+            jp nc, .el
+; A = sprite, (j_x) = X, HL = Y, B = fázis; csak ha a képen van
 .sprite:    push af
             ld a, h
             or a
-            jr nz, .nincs
+            jp nz, .nincs
+            push hl
+            ld hl, (j_x)
+            ld de, -280
+            add hl, de
+            pop hl
+            jp c, .nincs
             pop af
             push af
             push de
@@ -479,9 +631,10 @@ jelenet:    ld ix, (an_p)
             ld hl, s_x
             add hl, de
             add hl, de
-            ld (hl), c
+            ld de, (j_x)
+            ld (hl), e
             inc hl
-            ld (hl), 0
+            ld (hl), d
             ld de, 31
             add hl, de
             pop de
@@ -492,6 +645,59 @@ jelenet:    ld ix, (an_p)
             pop de
             pop af
             ret
+; a Wisp: ha vadászik, a célja alá húzódik; oldalra repülve dől
+.wisp:      push hl
+            ld a, (an_t)
+            dec a
+            jr nz, .w1
+            ld hl, (j_x)            ; innen indul
+            ld (j_wx), hl
+            ld (j_vad), hl
+.w1:        ld de, (j_wx)
+            ld hl, (j_x)
+            ld a, (ix + 12)
+            inc a
+            jr nz, .w3
+            ld hl, (j_vad)          ; legfeljebb 3 képpontot lép
+            or a
+            sbc hl, de
+            ld a, l
+            jp m, .wb
+            cp 3
+            jr c, .w2
+            ld a, 3
+            jr .w2
+.wb:        cp -3
+            jr nc, .w2
+            ld a, -3
+.w2:        ld l, a
+            add a, a
+            sbc a, a
+            ld h, a
+            add hl, de
+            ld (j_x), hl
+.w3:        ld (j_wx), hl
+            or a
+            sbc hl, de              ; L = a lépése
+            ld a, l
+            ld c, 0
+            add a, a
+            jr z, .wk
+            jr c, .wj
+            ld c, 2
+            cp 6
+            jr c, .wk
+            ld c, 4
+            jr .wk
+.wj:        ld c, -2
+            cp -5
+            jr nc, .wk
+            ld c, -4
+.wk:        ld a, b
+            add a, c
+            ld b, a
+            pop hl
+            jp .ki
 .nincs:     pop af
 .el:        push de
             push hl
@@ -513,9 +719,14 @@ jelenet:    ld ix, (an_p)
             pop de
             pop hl
             ret
-j_y:        dw 0
-j_cx:       db 0
-j_wx:       db 0
-j_cel:      db 0
+j_x:        dw 0
+j_wx:       dw 0
+j_vad:      dw 0
+j_cel:      dw 0
+j_melyik:   db 255
+j_tukor:    db 0
 j_el:       db 0
+j_ely:      db 0
 j_n:        db 0
+j_t:        db 0
+j_h:        db 0

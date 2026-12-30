@@ -111,8 +111,11 @@ kd_torol:   xor a                   ; (az egész képet: éppen villámolhatott)
             call cim_resz
             jp lap_vissza
 
-; ---- a LEVEL CLEAR után: fehér villanás, mennydörgés, sötét; aztán jön a következő pálya
-csapas:     call hg_csend
+; ---- a LEVEL CLEAR, a GAME OVER és a befejezés után: fehér villanás, mennydörgés, sötét; aztán jön a következő pálya vagy a ranglista
+csapas:     di                      ; (a bemondás még szólhat)
+            call bem_allj
+            ei
+            call hg_csend
             ld a, EFF_DORGES
             call hg_effekt
             ld a, HANGERO

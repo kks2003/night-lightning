@@ -5,9 +5,9 @@ repül a Hollow Moon elnémult bányakolóniája fölött. Öt pálya, öt főel
 
 ![Night Lightning](bemutato/thumbnail.png)
 
-- **Játék:** [`night_lightning_release.zip`](jatek/night_lightning_release.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés, a zenék és a kiskönyv magyarul, angolul. Mind egy könyvtárba kell a kártya
+- **Játék:** [`night_lightning_256k_release.zip`](jatek/night_lightning_256k_release.zip), benne a `nightlightning.cas`, az öt pálya, a befejezés, a zenék és a kiskönyv magyarul, angolul. Mind egy könyvtárba kell a kártya
   meghajtóján, indítás: `LOAD "NIGHTLIGHTNING"`. Tesztváltozat, csalógombokkal:
-  [`night_lightning_teszt.zip`](jatek/night_lightning_teszt.zip); ennek a fájljai külön a [`proba`](proba/) könyvtárban vannak. A kettő csak a `nightlightning.cas`-ban tér el.
+  [`night_lightning_256k_teszt.zip`](jatek/night_lightning_256k_teszt.zip); ennek a fájljai külön a [`proba`](proba/) könyvtárban vannak. A kettő csak a `nightlightning.cas`-ban tér el.
   A változatok fájljai nem keverhetők: mindig az egész készletet kell fölmásolni. Az előző változat: [`jatek/korabbi`](jatek/korabbi/).
 - **Bemutató videó:** [`night_lightning_trailer.mp4`](bemutato/night_lightning_trailer.mp4), a hozzá való szöveg: [`youtube_leiras.txt`](bemutato/youtube_leiras.txt)
   - Újraépítés: `bemutato/program/build.sh`, az eredmény a `bemutato/program/build` könyvtárba kerül (kell: ffmpeg, numpy, scipy, pillow; kb. másfél perc).
@@ -88,8 +88,12 @@ ezért a fordítás gyors, és minden gépen ugyanazt adja; ha egy pálya rajza 
 - **Bemutató** (`demo.asm`): ha senki nem nyúl a géphez, a negyedik ranglista helyett (kb. 2 perc után) elindul az első pálya, és 34 másodpercig a gép játszik, villogó DEMO MODE felirattal.
   Nem felvétel: négy képkockánként dönt (kitér a lövedékek és a gépek elől, a felvehetőkért megy, vagy egy gép alá áll), és mindig más fegyverrel kezd. Bármelyik játékgombra vissza a címképre.
 - **A ranglista mozgása** (`anim.asm`): a sorok felváltva balról és jobbról csúsznak be (tűzre azonnal a helyükre kerülnek; névbeíráskor nincs berepülés, rögtön lehet írni),
-  utána néhány másodpercenként villámlik, közben a Wisp repül át a képen, három jelenet váltakozik. A kész kép két példányban áll a gyors memóriában, a második fejléce villámfényes
+  utána néhány másodpercenként villámlik, közben gépek repülnek át a kép egész szélességében: kilenc jelenet (vadászat, kígyó, ék, üldözés, olló, körzés...), az első véletlen, és bármelyik
+  jöhet tükrözve is. Egy jelenet csapatokból áll, soronként egy `CSAPAT`: honnan, milyen gyorsan, mekkora hullámmal repülnek. A kész kép két példányban áll a gyors memóriában, a második fejléce villámfényes
   (`tabla.py`: `fejlec(feny=True)`), és a kártya egy regiszterrel vált köztük; az ég a TVC palettájával villan. Ez a rész az első pálya fájljában utazik (a bemondás előtti üres 8 KB-ban).
+- **Villámcsapás** (`szunet.asm`: `csapas`): a pálya végén, a GAME OVER után és a befejezés szövege után is.
+- **A hold útja** (`vegso.py`: `ut_kepek`): a befejezésben a nagy hold 14 képen át úszik a sarokba, közben összemegy; ahol megáll, onnan a sprite-ok adják. A képekből csak a változó sáv van meg, tömörítve,
+  a fájl addig üres helyein.
 - **Szünet** (`szunet.asm`): a feliratok 12 sprite-ja a 3. gyors lap szabad felén kap helyet, a játék képe mögötte marad; a zene, a sziréna és a bemondás ott folytatódik, ahol megállt.
 - **Értékelés a pálya végén** (`ertekel.asm`, a pályák saját részében): a LEVEL CLEAR alatt felpörög, a megjelent gépek hány százaléka robbant fel, aztán egy szöveg: PERFECT! (100),
   STORM ACE! (90), WELL DONE, WISP (75), NOT BAD, PILOT (55), THEY GOT AWAY (35), WAKE UP, PILOT! A 100% bónusza 10 000, 15 000 vagy 20 000 pont a fokozat szerint. A főellenség

@@ -347,7 +347,7 @@ def szoveg_asm():
     ki.append("vs_ut:")
     ki += ["            db %d, %d, %d" % q for q in ut()] + ["            db 0", "vs_fenyek:"]
     ki += ["            dw %d\n            db %d" % (0x8000 + y * 128 + x, b) for x, y, b in fenyek()]
-    return "\n".join(ki + ["FENYEK      equ %d" % len(fenyek())]) + "\n"
+    return "\n".join(ki + ["FENYEK      equ %d" % len(fenyek())]) + "\n" + ut_adat(HELYEK)[1]
 
 
 def spriteok():
@@ -362,13 +362,91 @@ def spriteok():
     return l
 
 
+UT_KEPEK = 14                                       # páros: az utolsó a 6-7. lapra jut
+
+
+def ut_kepek():
+    """a csendes hold a kigyúlt lámpákkal elúszik a sprite-ok helyére (hold_s: a közepe 212, 44), közben a negyedére megy össze"""
+    ki, L = [], fenyek()
+    for i in range(1, UT_KEPEK + 1):
+        u = i / (UT_KEPEK + 1)
+        m = .25 ** (.6 * u * u * (3 - 2 * u) + .4 * u)
+        q = (1 - m) / .75                                                    # egyenes út, távlat szerint
+        dx, dy = 84 * q, -72 * q
+        k = hold(m, dx, dy, csend=True)[0].astype(np.uint8)
+        w = 2 if m > .7 else 1
+        for j, (x, y, b) in enumerate(L):
+            if j * 17 % len(L) < 8 + (len(L) - 8) * (m - .25) / .75:
+                X, Y = int(128 + dx + (2 * x + 1 - 128) * m), int(116 + dy + (y + 1 - 116) * m)
+                k[Y:Y + w, X:X + w] = b & 15
+        ki.append(k)
+    return ki
+
+
+def ut_adat(helyek):
+    """helyek: a fájl üres részei (kezdet, hossz) -> {kezdet: tömörített darab}, a program táblái. A képekből csak az a sáv kell,
+    ami a két képpel korábbihoz (ugyanazon a lapon) képest változhat; a sávok folytatólagosan állnak, bárhol darabolhatók"""
+    import hashlib
+    import lzma
+    import os
+    import pickle
+    import zx7
+    itt = os.path.dirname(os.path.abspath(__file__))
+    kulcs = hashlib.sha256(open(os.path.join(itt, "vegso.py"), "rb").read() + repr(helyek).encode()).hexdigest()
+    tarolt = os.path.join(itt, "szamolt", "vegso_ut.pickle.xz")               # (a tömörítés lassú)
+    if os.path.exists(tarolt):
+        with lzma.open(tarolt) as q:
+            regi, ki = pickle.load(q)
+        if regi == kulcs:
+            return ki
+    F, nyers, sav = ut_kepek(), b"", []
+    for i, k in enumerate(F):
+        a, b = 0, 240
+        if i > 1:
+            r = np.nonzero(np.any((k != T) | (F[i - 2] != T), 1))[0]
+            a, b = int(r[0]) // 2, int(r[-1]) // 2 + 1
+            a, b = 2 * a, 2 * b
+        nyers += negyes(k)[a * 128:b * 128]
+        sav.append((a // 2, (b - a) // 2))
+    darab, tabla, p = {}, [], 0
+    for h, l in helyek:
+        jo, a, b = None, 1, min(64, (len(nyers) - p) // 256)
+        while a <= b:                                                        # a leghosszabb, ami még elfér
+            c = (a + b) // 2
+            z = zx7.compress(nyers[p:p + c * 256])
+            if len(z) <= l:
+                jo, a = (c, z), c + 1
+            else:
+                b = c - 1
+        if jo:
+            darab[h] = jo[1]
+            tabla.append((h // 256, -(-len(jo[1]) // 256), jo[0]))
+            p += jo[0] * 256
+    assert p == len(nyers), "a hold útja nem fér el: %d / %d" % (p, len(nyers))
+    s = "vs_utkep:\n" + "".join("            db %d, %d\n" % q for q in sav) + "            db 0, 0\n"
+    s += "vs_utdarab:\n" + "".join("            dw %d\n            db %d, %d\n" % q for q in tabla) + "            db 0, 0, 0\n"
+    ki = darab, s + "UT_HOSSZ    equ %d\n" % (len(nyers) // 256)
+    with lzma.open(tarolt, "wb") as q:
+        pickle.dump((kulcs, ki), q)
+    return ki
+
+
+# a fájl üres helyei: a térképek után 8 KB, a csempék és a program mögött, és minden kép alatt 2 KB
+HELYEK = [(26 * 16384, 8192), (24 * 16384 + 3584, 4608), (26 * 16384 + 14336, 2048)] + [(i * 32768 + 30720, 2048) for i in range(12)] + [(28 * 16384 + i * 32768 + 30720, 2048) for i in range(2)]
+
+
 def fajl(sajat):
     """-> 32 x 16 KB: 0-23 a képek (12 x 32 KB), 24 csempék, 25 térképek, 26 felső fele a program, 27 sprite-ok, 28-31 két kép"""
+    assert len(sajat) <= 6144
     q = [negyes(k).ljust(32768, b"\0") for k in kepek()]
     cs, t = csempek(akna())
     terk = b"".join(np.vstack([np.roll(t, -i, 0)] * 2)[:30].tobytes().ljust(1024, b"\0") for i in range(16))
-    return (b"".join(q[:12]) + cs.ljust(8192, b"\0") + betukeszlet() + terk + bytes(8192) + sajat.ljust(8192, b"\0")
+    ki = bytearray(b"".join(q[:12]) + cs.ljust(8192, b"\0") + betukeszlet() + terk + bytes(8192) + sajat.ljust(8192, b"\0")
             + b"".join(negyes(k).ljust(256, b"\0") for k in spriteok()) + b"".join(q[12:]))
+    for h, d in ut_adat(HELYEK)[0].items():
+        assert not any(ki[h:h + len(d)])
+        ki[h:h + len(d)] = d
+    return bytes(ki)
 
 
 if __name__ == "__main__":

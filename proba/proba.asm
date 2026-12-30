@@ -959,7 +959,7 @@ tolt:       call kartya_be          ; (a rendszer megszakítása átlapozná a m
             out (2), a
             ei
             jp tolt_os
-fej:        db "NIGHT LIGHTNINGL"
+fej:        db "NIGHT LIGHTNINGM"
 ; a pufferben a fej -> Z: ehhez a programhoz való
 fej_jo:     xor a
             ld (t_lap), a
@@ -2372,7 +2372,7 @@ vege:       ld a, (allapot)
 .go2:
             ld a, h
             cp high VEGE_IDO
-            jp z, cimre
+            jp z, csapas
             ld hl, vege_t
             ld a, (hl)
             cp 60
@@ -2388,10 +2388,7 @@ vege:       ld a, (allapot)
 .le:        ld a, (hl)
             cp 61
             ret nz
-            ld a, (allapot)
-            cp 3
-            jp z, csapas
-            jp cimre
+            jp csapas
 
 ; B = X, C = Y (sprite-koordináta) -> Z: a sprite közepe felhőben van; A, B, DE, HL elromlik
 felho_e:    ld a, (fo)              ; a főellenségnél már nincs felhő

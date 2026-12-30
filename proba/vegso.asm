@@ -311,6 +311,7 @@ vihar:      xor a
             call kepsor
             ld b, 100               ; csend
             call pihen
+            call ut_be
             ld hl, sz_vihar
             call felirat
             ld b, 150
@@ -339,9 +340,78 @@ vihar:      xor a
             call felirat
             ld b, 250
             call pihen
-            ld b, 100
+            ld b, 60
             call pihen
+; a hold elúszik a jobb felső sarokba, közben összemegy: UT_KEPEK kép, a két képlapon felváltva; ahol megáll, ott a sprite-ok veszik át
+            ld ix, vs_utkep
+            ld de, UT_ITT
+.u:         ld l, (ix)              ; a sávja: honnan, mennyi (két sorban mérve)
+            ld h, 0
+            ld a, (melyikep)
+            xor 3
+            ld (melyikep), a
+            jr z, .ub
+            ld h, 1
+            set 7, l                ; a 6. lap: 180h
+.ub:        ld a, (ix + 1)
+            push de
+            push ix
+            call masol.m
+            call kep.lap
+            ld b, 3
+            call pihen
+            pop ix
+            pop de
+            ld l, (ix + 1)
+            ld h, 0
+            add hl, de
+            ex de, hl
+            inc ix
+            inc ix
+            ld a, (ix + 1)
+            or a
+            jr nz, .u
             jp gorgo
+; a kicsinyedő hold képei: a fájl üres helyeiről a gyors RAM 4. lapjára, kibontva az 5.-re, onnan sorban a lassú memóriába
+UT_ITT      equ 4B00h               ; 4B0000h: a zenék és a címkép villáma után
+            assert UT_HOSSZ <= 500h
+ut_be:      ld ix, vs_utdarab
+.k:         ld e, (ix)
+            ld d, (ix + 1)          ; hol van a fájlban, milyen hosszú, kibontva mennyi
+            ld a, (ix + 2)
+            or a
+            ret z
+            ld hl, 104h
+            call masol
+            ld hl, .be
+            ld a, FV_ZX7
+            call .fv
+            ld a, (ix + 3)
+            ld (.ki + 7), a
+            ld hl, .ki
+            ld a, 0Eh
+            call .fv
+            ld hl, (.ki + 1)
+            ld e, (ix + 3)
+            ld d, 0
+            add hl, de
+            ld (.ki + 1), hl
+            ld de, 4
+            add ix, de
+            jr .k
+.fv:        push af
+            ld a, 4
+            call lap
+            ld de, FV_PAR
+            ld bc, 9
+            ldir
+            di
+            pop af
+            call fv
+            ld a, 3
+            jp lap                  ; (ez engedélyezi újra)
+.be:        db 0, 40h, 1, 0, 4, 1, 0, 0, 0
+.ki:        db 0, low UT_ITT, high UT_ITT, 0, 40h, 1, 0, 0, 0
 cs_tav:     db 0 | 80h, 5, 1, 5, 2, 5, 3, 5, 4, 5
             db 5, 9, 6, 9, 7, 9, 6, 9, 5, 9, 6, 9, 7, 9, 6, 9, 5, 9, 6, 9, 7, 9, 6, 9, 5, 9, 6, 9, 7, 9
             db 8 | 80h, 5, 7, 4, 9 | 80h, 6, 7, 12, 9 | 80h, 4, 8 | 80h, 12, 10, 36, 11, 36, 12, 36, 13, 2, 0FFh
@@ -439,7 +509,7 @@ kep:        cp 12
             ld hl, 6 * 40h
 .b:         ld a, 78h
             call masol
-            call varj
+.lap:       call varj
             ld a, (melyikep)
             ld b, a
             ld a, 0A4h
@@ -457,10 +527,7 @@ felirat:    ld a, (melyikep)
             ld de, 8000h + 222 * 128
             jp szoveg
 ; ---- 3. a szöveg: 8 x 16-os betűk csempékből, felfelé, két képkockánként egy képpont
-gorgo:      xor a
-            call modra
-            ld (s_be + 15), a
-            ld de, VS_CSEMPE
+gorgo:      ld de, VS_CSEMPE        ; a kis hold képe közben a 6-7. lapon áll
             ld hl, 1 * 40h
             call masol16
             ld a, 3
@@ -470,6 +537,9 @@ gorgo:      xor a
             ld bc, 7FFh
             ld (hl), 0
             ldir
+            call varj
+            xor a
+            ld (s_be + 15), a
             ld a, F_FENY            ; a készlet a csempék lapjának második fele
             ld (r_font), a
             ld a, F_TERKEP
@@ -571,7 +641,7 @@ gorgo:      xor a
             ld a, (uj_gomb)
             and 20h
             jr z, .v
-            jp cimre.cim
+            jp csapas
 pisla:      ld hl, ido
             inc (hl)
             ld a, (hl)
@@ -585,7 +655,7 @@ pisla:      ld hl, ido
             call bemenet
             ld a, (uj_gomb)
             bit 3, a                ; ESC: tovább a ranglistára
-            jp nz, cimre.cim
+            jp nz, csapas
             ret
 vs_kov:     ld hl, (vs_lista)
             ld e, (hl)
