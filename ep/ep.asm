@@ -24,6 +24,18 @@ N_FELHO     equ 4
 
 start:      di                          ; az EXOS 2.0 és 2.1 hibája: még az SP beállítása előtt befuthat egy megszakítás
             ld sp, verem
+            ld hl, 38h                  ; az EXOS megszakítása: a kilépéshez és a töltésekhez
+            ld de, exos_it
+            ld bc, 3
+            ldir
+            in a, (0B2h)
+            push af
+            ld a, 0FFh                  ; a rendszerszegmensben a RESET gombra hívott cím (RST_ADDR)
+            out (0B2h), a
+            ld hl, reset
+            ld (0BFF8h), hl
+            pop af
+            out (0B2h), a
             ei
             call ablak
             ld hl, sz_cim
@@ -34,10 +46,6 @@ start:      di                          ; az EXOS 2.0 és 2.1 hibája: még az S
             call memoria
             ld hl, sz_mem
             jr nz, hiba
-            ld hl, 38h
-            ld de, exos_it
-            ld bc, 3
-            ldir
             ld hl, valt                 ; a változók kezdőértéke
             ld de, valt_m
             ld bc, valt_v - valt
@@ -141,7 +149,7 @@ memoria:    rst 30h
             ret
 .nincs:     inc a
             ret
-szegmensek: ds 8
+szegmensek: ds 100h                     ; bővített gépen akár 4 MB is lehet
 szeg_db:    db 0
 hatar:      dw 0                    ; ennyit hagy szabadon az EXOS a saját szegmenséből (méréshez)
 video_db:   db 0
@@ -712,22 +720,26 @@ kor:        ld hl, 0
 ; vissza a géphez
 kilep:      di
             call bem_allj
-            call hg_init            ; csend
-            ld a, 8Fh
+            call hg_init                ; csend
+; a RESET gomb is ide jön (RST_ADDR): vissza a BASIC-be. A nullás lapon kell lennie
+reset:      di
+            ld sp, 100h
+            ld a, 8Fh                   ; a kártya képe eltűnik
             out (0F8h), a
-            ld a, (puffer)
-            out (0B2h), a
-            ld hl, .r
-            ld de, 8000h
-            ld bc, .rv - .r
+            ld hl, exos_it              ; a 38h újra az EXOS-é
+            ld de, 38h
+            ld bc, 3
             ldir
-            jp 8000h
-.r:         xor a                   ; mint a gép RESET-je után: mindenhol a 0. szegmens (a 3. lapon a bemondás maradt)
-            out (0B1h), a
+            ld a, 0FFh
+            out (0B2h), a
+            ld c, 40h
+            rst 30h
+            db 0
+            ld a, 1
             out (0B3h), a
-            out (0B0h), a
-            jp 0
-.rv:
+            ld a, 6
+            jp 0C00Dh
+            assert $ <= 4000h
 
 ; képkockánként 1 képpont, 8-onként új sor lép be
 gorget:     ld a, (fo)
