@@ -114,33 +114,48 @@ memoria:    rst 30h
             db 24
             or a
             jr nz, .vege
-            ld hl, szeg_db
+            ld a, c
+            sub 0FCh
+            cp 3
+            jr nc, .nv
+            ld hl, video_db
+            inc (hl)
+            jr memoria
+.nv:        ld hl, puffer           ; az első a puffer, a másodikban a bemondás
+            ld a, (hl)
+            or a
+            jr z, .ez
+            ld hl, besz_sz
+            ld a, (hl)
+            or a
+            jr z, .ez
+            ld hl, szeg_db          ; a többi nem kell, de csak a végén lehet visszaadni: különben újra ezt kapnánk
             ld e, (hl)
             inc (hl)
             ld d, 0
             ld hl, szegmensek
             add hl, de
-            ld (hl), c
-            ld a, c
-            sub 0FCh
-            cp 3
-            ld hl, video_db
-            jr nc, .nv
-            inc (hl)
+.ez:        ld (hl), c
             jr memoria
-.nv:        ld a, (puffer)          ; az utolsó a puffer, az előtte lévőben a bemondás
-            ld (besz_sz), a
-            ld a, c
-            ld (puffer), a
-            jr memoria
-.vege:      cp 7Fh                  ; .SHARE: a rendszerrel közös szegmens; vissza, hogy a fájlnak maradjon hely
+.vege:      cp 7Fh                  ; .SHARE: a rendszerrel közös szegmens; ez is vissza
             jr nz, .ns
-            push de
+            ld (hatar), de
             rst 30h
             db 25
-            pop de
-            ld (hatar), de
-.ns:
+.ns:        ld hl, szeg_db          ; így a rendszernek töltés közben is jut új szegmens, ha kell neki
+            ld b, (hl)
+            inc b
+            ld hl, szegmensek
+            jr .vk
+.v:         ld c, (hl)
+            inc hl
+            push hl
+            push bc
+            rst 30h
+            db 25
+            pop bc
+            pop hl
+.vk:        djnz .v
             ld a, (besz_sz)
             or a
             jr z, .nincs
@@ -149,7 +164,7 @@ memoria:    rst 30h
             ret
 .nincs:     inc a
             ret
-szegmensek: ds 100h                     ; bővített gépen akár 4 MB is lehet
+szegmensek: ds 100h                 ; a visszaadandók; bővített gépen akár 4 MB is lehet
 szeg_db:    db 0
 hatar:      dw 0                    ; ennyit hagy szabadon az EXOS a saját szegmenséből (méréshez)
 video_db:   db 0
