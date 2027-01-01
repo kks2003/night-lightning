@@ -11,6 +11,7 @@ import foellen
 import foellen2
 import foellen3
 import foellen4
+import foellen5
 import fogep
 import hud
 import hullam
@@ -18,6 +19,7 @@ import vilag
 import vilag2
 import vilag3
 import vilag4
+import vilag5
 import zaro
 from domborzat import EJ_FELHO, T
 from grafika import felirat
@@ -32,9 +34,10 @@ dal = dave.dal
 PALYAK = [(vilag, foellen, hullam.palya1, dal.dal, dal.fonok, "DEAD COLONY", SIMA, EJ_FELHO),
           (vilag2, foellen2, hullam.palya2, dal.furo, dal.fonok2, "CRYSTAL SHAFTS", vilag2.GOZ, vilag2.GOZ_EJ),
           (vilag3, foellen3, hullam.palya3, dal.tenger, dal.fonok3, "METHANE SEA", vilag3.KOD, vilag3.KOD_EJ),
-          (vilag4, foellen4, hullam.palya4, dal.koho, dal.fonok4, "THE FOUNDRY", vilag4.FUST, vilag4.FUST_EJ)]
-NEVEK = [p[5] for p in PALYAK][1:] + ["THE CORE"]        # a pálya végén ezek jönnek
-EROK = [foellen.adatok, foellen2.adatok, foellen3.adatok, foellen4.adatok]
+          (vilag4, foellen4, hullam.palya4, dal.koho, dal.fonok4, "THE FOUNDRY", vilag4.FUST, vilag4.FUST_EJ),
+          (vilag5, foellen5, hullam.palya5, dal.mag_zene, dal.fonok5, "THE CORE", vilag5.KOD, vilag5.KOD_EJ)]
+NEVEK = [p[5] for p in PALYAK][1:] + [None]              # a pálya végén ezek jönnek
+EROK = [foellen.adatok, foellen2.adatok, foellen3.adatok, foellen4.adatok, foellen5.adatok]
 TAR, TAR_H = 0x300000, 0xC0000                  # a tömörített adatok a kártyán: pályánként külön helyen, ott is maradnak
 DARAB = 96 * SOR * 2                            # kicsomagolva ennyi egy darab: legfeljebb 16 kicsomagolás várhat a sorban
 
@@ -144,7 +147,8 @@ def ontode():
     return lyuk, nap, ej, None, terkep, None, {"sav": sav, "maszk": m, "fele": np.array([a for a, _ in maszk]), "mintak": np.array(mintak)}
 
 
-SAVOK, SAV_H = 0x6C0000, 96 * 16                # a 4. pálya mozgó sávjai a kártyán, 192 x 16-osak
+SAVOK, SAV_H = 0x6C0000, 96 * 16                # a 4. és az 5. pálya mozgó sávjai a kártyán, 192 x 16-osak
+VILLAM = 0x2FA000                               # az 5. főellenség villámoszlopa: három rajz 2000h-nként, mind fölött 240 üres sor
 KALAPACS = 400                                  # a kalapács rajza: 160 sor szár, 40 sor fej, 200 üres
 
 
@@ -178,6 +182,69 @@ def savok(d):
     return b"".join(kartya(q) for q in k), elso, lampa
 
 
+def mag():
+    """az 5. pálya: a plazma, az erek, a jelek és a villámkapuk helye átlátszó, mögöttük mozgó sávok vannak 16 képsoronként.
+    cella: a sávok 2 x 24 cellája: a mozgó csempe száma, -1: a táj takarja, -2: a mélybe látni"""
+    v = vilag5
+    lyuk, k, e, _, _, _, moz = v.minden()
+    f, v.plazma_kep = v.plazma_kep, lambda p, n=32: np.full((n, n), T)
+    nap, ej, _ = v.palya()
+    v.plazma_kep = f
+    plazma = (nap == T) & (k != T)
+    Y, X = np.mgrid[:SOR, :W // 8]
+    van = lambda m: m.reshape(SOR, 8, W // 8, 8).any((1, 3))    # noqa: E731
+    cella = np.where(van(plazma), Y % 4 * 4 + X % 4, np.where(moz >= v.ER, moz, np.where(van(k == T), -2, -1)))
+    veg = SOR - zaro.T0                         # a pálya végén minden a rajzban marad
+    cella[:veg] = -1
+    assert not (van(plazma) & van(k == T))[veg:].any()
+    cs = np.repeat(np.repeat(cella >= v.ER, 8, 0), 8, 1) | plazma
+    cs[:veg * 8] = False
+    nap, ej = np.where(cs, T, k).astype(np.uint8), np.where(cs, T, e).astype(np.uint8)
+    terkep = np.zeros((SOR // 2, 3), np.uint8)
+    for t, q in v.KAPUK.items():
+        for i, c in enumerate(q):
+            terkep[(SOR - t - 2) // 2, i // 4] |= ".AB".find(c) * (c in "AB") << (6 - 2 * (i % 4))
+    sav, fajta = np.zeros(SOR // 2, np.uint8), [[], []]     # a tájjal takart cellák mindegyek: ami összefér, közös rajzot kap
+    for i, c in enumerate(cella.reshape(-1, 2, W // 8)):
+        if (c < 0).all():
+            continue
+        kapu = int(((c >= v.KAPU) & (c < v.JEL)).any())
+        assert not kapu or (c[c >= 0] >= v.KAPU).all() and (c < v.JEL).all()
+        for j, q in enumerate(fajta[kapu]):
+            if ((c == q) | (c == -1) | (q == -1)).all():
+                q[:] = np.where(c == -1, q, c)
+                break
+        else:
+            j = len(fajta[kapu])
+            fajta[kapu].append(c.copy())
+        sav[i] = 1 + j + 100 * kapu
+    sav[sav > 100] -= 100 - len(fajta[0])
+    return lyuk, nap, ej, None, terkep, None, {"sav": sav, "maszk": np.array(fajta[0] + fajta[1]), "kapuk": len(fajta[1])}
+
+
+def magsavok(d):
+    """-> (a sávok egymás után, az első rajz sorszáma a sáv fajtája szerint)"""
+    v = vilag5
+    k, elso, n = [], [0], len(d["maszk"]) - int(d["kapuk"])
+
+    def csempek(p, e, a=0, b=0):
+        q = [v.plazma_kep(p)] + [x if not e else np.where((x == 14) | (x == 6), v.EJ[x], x) for x in (v.er_kep(p), v.kapu_kep(a), v.kapu_kep(b), v.jel_kep(p))]
+        return [x[y:y + 8, z:z + 8] for x in q for y in range(0, len(x), 8) for z in range(0, len(x), 8)] + [np.full((8, 8), T)] * 2
+    allas = [(0, 0)] + [(a, 0) for a in range(1, 8)] + [(0, a) for a in range(1, 8)]
+    fazis = [csempek(p, e) for e in (True, False) for p in range(8)]                 # 8 éjszakai, 8 nappali
+    kapu = [csempek(0, e, a, b) for e in (True, False) for a, b in allas]           # 15 éjszakai, 15 nappali
+    for i, c in enumerate(d["maszk"]):
+        elso.append(len(k))
+        k += [np.vstack([np.hstack([q[x] for x in s]) for s in c]) for q in (kapu if i >= n else fazis)]
+    return b"".join(kartya(q) for q in k), elso
+
+
+def villamok():
+    """a villámoszlop: az előjel és a kisülés két képe; soronként váltakozva két szelet"""
+    ures = np.full((240, 32), T)
+    return b"".join(kartya(np.vstack([ures, np.tile(foellen5.villam(f), (15, 1))]).astype(np.uint8)).ljust(0x2000, b"\x88") for f in range(3))
+
+
 def kalapacsok():
     """a 4. főellenség 260000h-tól: a kalapács négy állapota, 64 KB-tal följebb világosban; 280000h: a gerenda a három lendkerék 27 állásával,
     2A0000h: világosban"""
@@ -199,13 +266,13 @@ def kalapacsok():
 def taj(n):
     """-> a táj nappal és éjjel, felhők nélkül; átlátszó sorok; kristálytömbök. Lassú: eltárolva"""
     v = PALYAK[n - 1][0]
-    kulcs = hashlib.sha256(b"".join(open(os.path.join(PROBA, x), "rb").read() for x in v.FORRAS) + {3: b"2", 4: b"1"}.get(n, b"")).hexdigest()
+    kulcs = hashlib.sha256(b"".join(open(os.path.join(PROBA, x), "rb").read() for x in v.FORRAS) + {3: b"2", 4: b"1", 5: b"1"}.get(n, b"")).hexdigest()
     nev = os.path.join(B, "taj%d-%s.npz" % (n, kulcs[:12]))
     if not os.path.exists(nev):
         f, v.FELHOK = v.FELHOK, []
-        lyuk, nap, ej, _, tomb, _, *egyeb = {3: tenger, 4: ontode}.get(n, v.minden)()
+        lyuk, nap, ej, _, tomb, _, *egyeb = {3: tenger, 4: ontode, 5: mag}.get(n, v.minden)()
         v.FELHOK = f
-        np.savez_compressed(nev, nap=nap, ej=ej, lyuk=lyuk, tomb=tomb, **(egyeb[0] if egyeb and n == 4 else {}))
+        np.savez_compressed(nev, nap=nap, ej=ej, lyuk=lyuk, tomb=tomb, **(egyeb[0] if egyeb and n >= 4 else {}))
     d = np.load(nev)
     return [d[q] for q in ("nap", "ej", "lyuk", "tomb")] + [d]
 
@@ -255,6 +322,8 @@ def furok():
 
 def nevsor(n):
     """a következő pálya neve: 4 + 6 sprite"""
+    if not NEVEK[n - 1]:
+        return b"\x88" * 2560
     k = felirat("LEVEL %d" % (n + 1), 2, 8, (15, 14, 6), 96) + felirat(NEVEK[n - 1], 1, 8, (15, 11, 3), 144)
     return b"".join(kartya(q).ljust(256, b"\x88") for q in k)
 
@@ -269,7 +338,9 @@ def rajzok(n):
     felho = [np.where(be, k[fh], T).astype(np.uint8) for k in (fj, fe)]
     reszek = [(0x000000, kartya(ej)), (0x100000, kartya(nap)), (0x200000, levag(spr)),
               (0x240000, b"".join(kartya(q).ljust(4096, b"\x88") for q in felho)), (0x260000, kalapacsok() if n == 4 else gepek(f))]
-    k = f.keszlet() if n in (1, 2, 4) else fogep.keszlet(f.gep, f.MAG_R, f.KAROK, f.HIT_MAG, str(n))
+    k = f.keszlet() if n in (1, 2, 4) else fogep.keszlet(f.gep, f.MAG_R, f.KAROK, (6, 4, 4, 8) if n == 5 else f.HIT_MAG, str(n))
+    if n == 5:
+        spr[14:16] = spr[16:18]                 # mint a TVC-n: a tüske helyén itt őrszemek keringenek
     foellen.lapok(spr, k[0])                    # a helyükön cseréli le a főellenségnél használt rajzokat
     reszek += [(0x2C0000, levag(spr)), (0x2F8A00 if n & 1 else 0x2F9400, nevsor(n))]
     if n == 2:
@@ -278,6 +349,8 @@ def rajzok(n):
         reszek.append((0x700000, vizreteg()))
     if n == 4:
         reszek.append((SAVOK, savok(d)[0]))
+    if n == 5:
+        reszek += [(VILLAM, villamok()), (SAVOK, magsavok(d)[0])]
     return reszek, lyuk, tomb
 
 
@@ -318,13 +391,17 @@ def fajl(n, ovl, hatter, tomor, bont):
 
 def szikrak(n):
     """a csillanások kezdőhelye és rajza"""
-    a, b, lep = {3: ((9, 11, 11, 9), (0, 3, 3, 3), 3), 4: ((0, 14, 12, 0), (0, 4, 4, 0), 254)}[n]
+    a, b, lep = {3: ((9, 11, 11, 9), (0, 3, 3, 3), 3), 4: ((0, 14, 12, 0), (0, 4, 4, 0), 254), 5: ((0, 13, 0, 0), (0, 15, 0, 0), 3)}[n]
     k = nick([a]) + nick([b])
     return "SZK_LEP     equ %d\n" % lep + "szk_v:\n" + "".join(db(bytes((x, y)) + k + bytes(4)) for x, y in ((3, 20), (40, 62), (21, 100), (9, 142), (33, 180), (44, 218)))
 
 
-def sav_tabla():
-    d = taj(4)[4]
+def sav_tabla(n):
+    d = taj(n)[4]
+    if n == 5:
+        return ("SV_KAPU     equ %d\nVILLAM_LAP  equ %d\nVILLAM_KOZ  equ %d\n" % (1 + len(d["maszk"]) - int(d["kapuk"]), VILLAM >> 16, VILLAM >> 8 & 255)
+                + "sav_c:\n" + "".join("            dw %d\n" % ((SAVOK >> 8) + q * (SAV_H >> 8) & 0xFFFF) for q in magsavok(d)[1])
+                + "sav_t:\n" + db(d["sav"].tobytes()))
     _, elso, lampa = savok(d)
     lapon = [(SAVOK >> 8) + q * (SAV_H >> 8) & 0xFFFF for q in elso]
     return ("SAV_LAP     equ %d\nSV_SZALAG   equ %d\nSV_LAMPA    equ %d\nLAMPA_C     equ %d\n" % (
@@ -345,7 +422,7 @@ def adat(n, lyuk, tomb):
     return ("hullamok:\n" + "".join("            db %d, %d, %d\n" % (k, x, (hull[i + 1][0] if i + 1 < len(hull) else 255)) for i, (d, k, x) in enumerate(hull))
             + "h_valt:\n" + "".join("            dw %d\n            db %d\n" % (SOR - t, h) for t, h in sorted(valt.items())) + "            dw 0FFFFh\n"
             + "felhok:\n" + "".join("            dw %d\n            db %d\n" % q for q in felhok) + "            dw 0\n"
-            + ("kr_terkep:\n" + db(np.asarray(tomb, np.uint8).tobytes()) if n in (2, 4) else "") + (sav_tabla() if n == 4 else "")
+            + ("kr_terkep:\n" + db(np.asarray(tomb, np.uint8).tobytes()) if n in (2, 4, 5) else "") + (sav_tabla(n) if n >= 4 else "")
             + (szikrak(n) if n >= 3 else "")
             + zene().asm("zene") + "\n" + fonok().asm("fonok") + "\n")
 
@@ -355,6 +432,7 @@ def gep_tablak(n):
     s = EROK[n - 1]()[1]
     sor = s.split("\n")
     i = next((i for i, q in enumerate(sor) if q.startswith("fo_hit:")), len(sor))
+    sor = sor[:next((j for j, q in enumerate(sor) if q.startswith("sz_villam:")), len(sor))]
     return "\n".join([q for q in sor if " equ " in q] + sor[i:]) + "\n"
 
 

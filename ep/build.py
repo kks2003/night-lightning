@@ -195,6 +195,12 @@ k = kivesz(k, "            ld b, a                 ; a gerenda alsó B sora", " 
 k = kivesz(k, "; A = sor, E = oszlop -> HL a látszó térképen", "; a célpontok (rakéta, Arc)", "ka_rajz:    ret                     ; (a kép a ka_kepe)\n\n")
 k = kivesz(k, "; a végén minden sor üres", "ka:         ds 3 * KA_MERET", "ka_torol:   ret\n\n")
 ki("kalapacs.inc", k)
+# ---- az 5. pálya: a villámoszlop egyetlen sprite, a HL itt a rajzának sorszáma (0: nincs) --------------------------------------
+k = open(os.path.join(PROBA, "sziv.asm"), encoding="utf-8").read()
+k = kivesz(k, "; HL = 2 x 4 csempe: a gömb alatt végig", "; három új őrszem", ".rajz:      ld a, l\n            ld (sz_rajz), a\n            ret\n")
+k = csere(k, ".nd:        ld de, 8\n", ".nd:        ld de, 1\n")
+k = csere(k, "sz_ures:    ds 8\n", "sz_rajz:    db 0\nsz_ures     equ 0\nsz_villam   equ 1                       ; 1: az előjel, 2, 3: a kisülés\n")
+ki("sziv.inc", k)
 k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
 k = k[k.index("; egy lépés: (ny_e) bájtnyi nyílásról"):]
 k = csere(k, "ny_lep:     ld a, 90h\n            out (2), a\n", "ny_lep:\n")

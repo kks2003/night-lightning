@@ -1376,6 +1376,8 @@ fo_ossze:
             include "palya3.inc"
             ELSEIF RESZ == 4
             include "palya4.inc"
+            ELSEIF RESZ == 5
+            include "palya5.inc"
             ENDIF
 ovl_v:
             assert $ <= 8000h

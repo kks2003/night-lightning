@@ -85,7 +85,12 @@ nyilas:     call hg_csend
             call ny_varj
             call ny_varj
             call ny_vissza
-; a név tíz sprite-ja, még kikapcsolva
+; a név tíz sprite-ja, még kikapcsolva; az utolsó pálya után nincs név
+            ld a, (palya)
+            sub PALYAK - 1
+            jr z, .utolso
+            ld a, 1
+.utolso:    ld (.egy + 1), a
             ld a, (palya)
             rrca
             ld a, 8Ah
@@ -126,7 +131,7 @@ nyilas:     call hg_csend
 .b:         cp (hl)
             jr c, .n
             ex de, hl
-            ld (hl), 1
+.egy:       ld (hl), 1
             ex de, hl
 .n:         inc hl
             inc de
