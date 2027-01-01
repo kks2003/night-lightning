@@ -41,3 +41,8 @@ A 4. pályán a táj mögött 16 soronként egy-egy sáv-sprite mozog (folyó f�
 ([`palya5.inc`](palya5.inc)). A befejezés ugyanilyen
 fájl, mint egy pálya: a képei a [`befejezes.py`](befejezes.py)-ban készülnek, a menete a [`palya6.inc`](palya6.inc). A pályaváltás: [`nyil.inc`](nyil.inc).
 A menü is ilyen fájl (`NIGHT7.DAT`): a képei a [`cimlap.py`](cimlap.py)-ban, a menete a [`menu.inc`](menu.inc)-ben; a szünet a [`szunet.inc`](szunet.inc).
+
+## Későbbre
+
+- **Várakozás pályaváltáskor:** ha a valódi gépen lassú a töltés, a szétnyílás után a pálya nevének nem kell külön várnia. Most kb. 0,8 mp telik el a töltés
+  előtt (24 + 16 képkocka a `nyilas` végén, [`nyil.inc`](nyil.inc); a 16 alatt halkul el a hang). A név töltés közben is kint marad.
