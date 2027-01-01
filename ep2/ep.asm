@@ -38,14 +38,20 @@ start:      di                          ; az EXOS 2.0 és 2.1 hibája: még az S
             out (0B2h), a
             ei
             call ablak
-            ld hl, sz_cim
-            call ir
             call kartya_be
             ld hl, sz_kartya
             jr nz, hiba
             call memoria
             ld hl, sz_mem
             jr nz, hiba
+            call lo_be
+            di
+            call kep_be                 ; innentől a játék fekete képe látszik, közepén a LOADING...
+            ld a, 1
+            call kep_sotet
+            ei
+            ld a, 110 + KP_Y
+            call lo_ki
             ld hl, valt                 ; a változók kezdőértéke
             ld de, valt_m
             ld bc, valt_v - valt
@@ -55,12 +61,83 @@ start:      di                          ; az EXOS 2.0 és 2.1 hibája: még az S
             ld hl, sz_fajl
             jr nz, hiba
             di
-            call kep_be
+            call spr_ki
             call jatek_it
             call hg_init
             jp ovl_kezd
-hiba:       call ir
+hiba:       push hl
+            call spr_ki
+            ld a, 0FFh                  ; újra a rendszer képe: a sorparaméter-táblája (LP_POINTER) a 0FFh szegmensben van
+            out (0B2h), a
+            ld hl, (0BFF4h)
+            ld a, h
+            or 0C0h
+            ld h, a
+            ld b, 4
+.l:         srl h
+            rr l
+            djnz .l
+            ld a, l
+            out (82h), a
+            ld a, h
+            or 0C0h
+            out (83h), a
+            ld hl, sz_cim
+            call ir
+            pop hl
+            call ir
             jr $
+
+; ---- LOADING... töltés közben: a saját betűinkkel, egy sprite-on. Egyszer kerül a kártyára, olyan helyre, amit semmi nem ír felül
+LO_HELY     equ 6B2C00h
+lo_be:      ld a, 80h
+            out (0F8h), a
+            ld hl, lo_fej
+            ld bc, 5 * 256 + 0F9h
+            otir
+            ld d, LO_SOR
+.s:         ld e, 77h                   ; fehér, cián, sötétcián sorok
+            ld a, d
+            cp LO_SOR - 3
+            jr nc, .b0
+            ld e, 066h
+            cp LO_SOR - 9
+            jr nc, .b0
+            ld e, 0EEh
+.b0:        ld b, 12
+.b:         push bc
+            ld c, (hl)
+            inc hl
+            ld b, 4
+.p:         xor a                       ; az alsó fél bájt a bal képpont
+            rlc c
+            jr nc, .j
+            or 0Fh
+.j:         rlc c
+            jr nc, .k
+            or 0F0h
+.k:         and e
+            out (0F9h), a
+            djnz .p
+            pop bc
+            djnz .b
+            dec d
+            jr nz, .s
+            ret
+; A = a teteje
+lo_ki:      ld (lo_spr + 3), a
+            ld hl, lo_spr
+            ld bc, 10 * 256 + 0F9h
+            ld a, (hl)
+            inc hl
+            dec b
+            out (0F8h), a
+            otir
+            ret
+lo_spr:     db 60, 90h, low (KP_X + 160), 0, low LO_HELY, high LO_HELY, LO_HELY >> 16, 80h, 96, LO_SOR
+lo_fej:     db low LO_HELY, high LO_HELY, LO_HELY >> 16
+            dw LO_SOR * 48
+            include "loading.inc"       ; LO_SOR x 12 bájt, képpontonként egy bit
 
 ; ---- EXOS: szöveg, memória, fájl ----------------------------------------------------------------------------
 ablak:      ld hl, ab_t
@@ -96,7 +173,7 @@ ir:         ld c, (hl)
             db 8
             ret
 sz_video:   db 6, "VIDEO:"
-sz_cim:     db .v - $ - 1, "NIGHT LIGHTNING", 13, 10, 10, "LOADING...", 13, 10
+sz_cim:     db .v - $ - 1, "NIGHT LIGHTNING", 13, 10, 10
 .v:
 sz_kartya:  db .v - $ - 1, "2DFX CARD NEEDED!", 13, 10
 .v:
@@ -614,6 +691,12 @@ menube:     di
             call kep_sotet
 ; a (palya) fájlja, és indul
 tolt_indul: call exos_vissza
+            ld a, (palya)
+            cp PALYAK
+            ld a, 148 + KP_Y            ; a pálya neve alatt
+            jr c, .l
+            ld a, 110 + KP_Y            ; a befejezés és a menü előtt középen
+.l:         call lo_ki
 .t:         call tolt_palya
             jr z, .jo
             ld a, 49h               ; hiba: piros keret, és újra próbálja
@@ -624,7 +707,7 @@ tolt_indul: call exos_vissza
             jr .t
 .jo:        di
             call jatek_it
-            call spr_ki             ; a név eltűnik
+            call spr_ki             ; a név és a LOADING... eltűnik
             xor a
             ld (kesz), a
             ei

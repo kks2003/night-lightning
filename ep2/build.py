@@ -216,6 +216,11 @@ r = m[168:196, 4:28]
 v = np.where(np.isin(r, (6, 14)), 15, np.where(np.isin(r, (1, 3, 9)), 11, r))    # villanás: fehér villám, világos hold
 ki("hudkep.inc", "".join("%s:\n" % q + db(nick(k)) for q, k in (("hf_vill", v), ("hf_rend", r), ("hf_szov", m[198:226]), ("hf_ikon", m[72:82, 26:32]))))
 
+# ---- LOADING... --------------------------------------------------------------------------------------------------------------
+import grafika
+k = np.isin(np.hstack(grafika.felirat("LOADING...", 1, 6, (15, 11, 3))), (15, 11, 3))[3:18]
+ki("loading.inc", "LO_SOR      equ %d\n" % len(k) + db(np.packbits(k, axis=1).tobytes(), 12))
+
 # ---- a program adatai -----------------------------------------------------------------------------------------------------
 csempe.tvc_bajtok = nick                        # a műszerfal rajzai is a NICK formájában
 import zlib                                     # noqa: E402,F401
