@@ -26,6 +26,15 @@ EFFEKTEK = dal.EFFEKTEK | {
     "loves": (1, [("z74", 8, 1), ("F4", 8, 1), ("A3", 6, 1)]),
     "talal": (1, [("z66", 8, 1), ("E4", 7, 1)]),
     "robban": (3, [("z40", 13, 2), ("z35", 13, 3), ("z29", 11, 4), ("z25", 7, 5)]),      # tompa puffanás
+    # buggyanás: mély, fölfelé szaladó hang, utána lágy hullámverés
+    "csobb": (2, [("z36", 9, 1), ("C3", 11, 1), ("E3", 11, 1), ("G#3", 10, 1), ("C4", 8, 1), ("z38", 9, 3), ("z34", 8, 4), ("z31", 6, 5),
+                  ("z28", 4, 6)]),
+    # a villám: nem csattan, hanem reccsen és morajlik
+    "arc": (5, [("z44", 15, 2), ("z34", 13, 2), ("z42", 15, 3), ("z36", 12, 2), ("z38", 14, 3), ("z30", 15, 5), ("*", 0, 0), ("z28", 14, 6),
+                ("z30", 11, 4), ("z26", 13, 8), ("z27", 9, 6), ("z24", 11, 9), ("z23", 7, 12), ("z22", 4, 14), ("z22", 2, 10)]),
+    "dorges": (5, [("z44", 15, 2), ("z34", 11, 3), ("z42", 15, 2), ("z38", 15, 3), ("z31", 12, 3), ("z37", 14, 3), ("z32", 15, 4),
+                   ("z29", 15, 8), ("*", 0, 0), ("z27", 14, 8), ("z29", 11, 5), ("z25", 14, 10), ("z26", 9, 7), ("z24", 12, 12),
+                   ("z25", 7, 8), ("z23", 9, 14), ("z22", 5, 16), ("z22", 3, 16)]),
 }
 
 
@@ -35,15 +44,15 @@ def melyebb(h):
     return h
 
 
-# a zajok teteje itt élesen csattan: legfeljebb ZAJ_MAX magasan indulnak (a felhő halk susogása maradhat)
-ZAJ_MAX = 48
+# a zajok teteje itt élesen csattan: legfeljebb ZAJ_MAX magasan indulnak
+ZAJ_MAX = 46
 
 
 def tompa(h):
     return "z%d" % min(int(h[1:]), ZAJ_MAX) if h[0] == "z" else melyebb(h)
 
 
-EFFEKTEK = {k: (f, [(h if k == "felho" else tompa(h), v, n) for h, v, n in l]) for k, (f, l) in EFFEKTEK.items()}
+EFFEKTEK = {k: (f, [(tompa(h), v, n) for h, v, n in l]) for k, (f, l) in EFFEKTEK.items()}
 
 
 def dobtest(f):
@@ -53,8 +62,8 @@ def dobtest(f):
 # képkockánként: a zajcsatorna módja, zaj bal, jobb, a test ereje (0: nincs), frekvenciája
 DOBOK = [
     [(0x00, 26, 26, 63, 210), (0, 0, 0, 63, 130), (0, 0, 0, 62, 88), (0, 0, 0, 56, 64), (0, 0, 0, 46, 52), (0, 0, 0, 30, 46)],
-    [(0x00, 42, 42, 56, 240), (0, 36, 36, 46, 185), (0, 26, 26, 30, 160), (0, 18, 18, 0, 1e3), (0, 11, 11, 0, 1e3), (0, 6, 6, 0, 1e3),
-     (0, 3, 3, 0, 1e3)],
+    [(0x00, 32, 32, 58, 240), (0, 27, 27, 50, 185), (0, 19, 19, 34, 160), (0, 13, 13, 0, 1e3), (0, 8, 8, 0, 1e3), (0, 4, 4, 0, 1e3),
+     (0, 2, 2, 0, 1e3)],
     [(0x00, 7, 12, 0, 1e3), (0, 3, 5, 0, 1e3)],
 ]
 

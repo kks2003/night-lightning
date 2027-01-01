@@ -17,9 +17,9 @@ S_VIZ       equ 17                      ;   a felhők, a felhő előtt
 S_TAJ       equ 18
 S_HATUL     equ 19
 S_BOSS      equ 35
-S_BOSS2     equ 36                      ; a főellenség mozgó része
-S_FELHO     equ 37
-S_ELOL      equ 41
+S_BOSS2     equ 36                      ; a főellenség mozgó része (a 4. pályán 35-37 a kalapácsok, 38 a gerenda)
+S_FELHO     equ 39
+S_ELOL      equ 43
 N_FELHO     equ 4
 
 start:      ld sp, 100h
@@ -330,7 +330,16 @@ kartya_be:  ld e, 1
             ret
 
 ; a sprite-ok állandó adatai: jelzők, szélesség, magasság
-spr_be:     ld hl, sp_allando
+spr_be:     xor a                       ; az előző pályáéi eltűnnek
+.ki:        out (0F8h), a
+            ld b, a
+            xor a
+            out (0F9h), a
+            ld a, b
+            inc a
+            cp 64
+            jr nz, .ki
+            ld hl, sp_allando
             ld b, 1
             ld d, S_TAJ
             call .csop
@@ -939,7 +948,7 @@ kep_lista:  xor a
             ld (iy + 6), a
             call kov
             call ovl_viz
-            call fo_kepe
+            call ovl_foe
             ld ix, felho_t
             ld bc, N_FELHO * 256 + S_FELHO
 .f:         push bc
@@ -1317,7 +1326,7 @@ ov_ossz:    dw 0                    ; az értékeléshez: a pályán eddig ennyi
 ov_lott:    dw 0                    ; és ennyi robbant fel
 sajat_v:
 lista_db:   db 0
-lista:      ds 7 * (5 + N_FELHO + 32)
+lista:      ds 7 * (5 + N_FELHO + 32 + 21)
 valt_m:     ds valt_v - valt
 prog_v:
             ds 100
@@ -1345,12 +1354,19 @@ ovl_mozg:   jp sajat_mozg
 ovl_kezd:   jp kezdet
 ovl_kep:    jp fo_mozgo             ; a főellenség mozgó részei
 ovl_viz:    jp viz                  ; réteg a táj mögött
+            IF RESZ == 4
+ovl_foe:    jp ka_kepe              ; a főellenség
+            ELSE
+ovl_foe:    jp fo_kepe
+            ENDIF
 ovl_felho:  dw felhok
 ovl_valt:   dw h_valt
 ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben, újra kell tölteni
             include "palya.inc"
+            IF RESZ != 4
 fo_ossze:
 .furok:     ret                     ; (itt a teljes rajzok készen vannak a kártyán)
+            ENDIF
             include "fonok.inc"
             IF RESZ == 1
             include "palya1.inc"
@@ -1358,6 +1374,8 @@ fo_ossze:
             include "palya2.inc"
             ELSEIF RESZ == 3
             include "palya3.inc"
+            ELSEIF RESZ == 4
+            include "palya4.inc"
             ENDIF
 ovl_v:
             assert $ <= 8000h

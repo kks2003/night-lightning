@@ -17,6 +17,7 @@ hg_sid_init:
             ld (dv_kor), a
             ld (dv_kor + 1), a
             ld (dv_kor + 2), a
+            ld (dv_fz), a
             ret
 
 ; új dob indul: a saját képkockái
@@ -42,6 +43,8 @@ hg_sid:     ld a, (bem_k)               ; a bemondásé a hang
             or a
             ret nz
             ld (.ix + 2), ix
+            xor a
+            ld (dv_fz), a
             ld hl, hg_out
             ld ix, dv_kor
             ld c, 0A0h                  ; C = a csatorna magasságának portja
@@ -87,7 +90,8 @@ hg_sid:     ld a, (bem_k)               ; a bemondásé a hang
             call hg_freq
             ld hl, dv_g_eff
             jr .er
-; hangeffekt, zaj: a 7 bites számláló a hangmagasság 16-szorosával mintavéve
+; hangeffekt, zaj: a zajcsatorna 17 bites számlálója szól, ez a csatorna némán az órajelét adja (a hangmagasság 8-szorosa).
+; (A hangcsatornák 7 bites számlálója 127 lépésenként ismétel: az nem zaj, hanem fémes zizegés.)
 .zaj:       ld a, d
             call hg_freq
             srl d
@@ -96,9 +100,20 @@ hg_sid:     ld a, (bem_k)               ; a bemondásé a hang
             rr e
             srl d
             rr e
-            set 4, d
-            set 5, d
+            out (c), e
+            inc c
+            out (c), d
+            dec c
             ld hl, dv_g_zaj
+            ld a, b
+            add a, l
+            ld l, a
+            jr nc, .z1
+            inc h
+.z1:        ld a, (hl)
+            ld (dv_fz), a
+            xor a
+            jr .nema
 .er:        ld a, b
             add a, l
             ld l, a
@@ -118,7 +133,7 @@ hg_sid:     ld a, (bem_k)               ; a bemondásé a hang
             inc c
             ld a, c
             cp 0A6h
-            jr nz, .cs
+            jp nz, .cs
 .ix:        ld ix, 0
 ; a dob: zaj a saját csatornáján, a teste a basszus helyén
 dv_dob:     ld hl, (sid_dptr)
@@ -130,13 +145,16 @@ dv_dob:     ld hl, (sid_dptr)
             inc a
             jr z, .vege
             dec a
-            out (0A6h), a
-            ld a, (hl)
+            push bc
+            push de
+            ld c, a
+            ld d, (hl)
             inc hl
-            out (0ABh), a
-            ld a, (hl)
+            ld e, (hl)
             inc hl
-            out (0AFh), a
+            call dv_zajki
+            pop de
+            pop bc
             ld a, (hl)                  ; a test hangereje, 0: a basszus szól tovább
             inc hl
             or a
@@ -156,9 +174,31 @@ dv_dob:     ld hl, (sid_dptr)
 .vege:      ld h, a
             ld l, a
             ld (sid_dptr), hl
-.csend:     out (0ABh), a
+.csend:     push bc
+            push de
+            ld d, a
+            ld e, a
+            ld c, a
+            call dv_zajki
+            pop de
+            pop bc
+            ret
+; C = mód, D, E = a dob bal, jobb ereje: vagy ez szól, vagy az effekt zaja, amelyik hangosabb
+dv_zajki:   ld a, (dv_fz)
+            cp d
+            jr c, .d
+            jr z, .d
+            ld d, a
+            ld e, a
+            ld c, 2                     ; 17 bites, az 1. csatorna órajelére
+.d:         ld a, c
+            out (0A6h), a
+            ld a, d
+            out (0ABh), a
+            ld a, e
             out (0AFh), a
             ret
+dv_fz:      db 0                        ; az effekt zajának ereje ebben a képkockában
 
 ; L, H = hangerő; C = a magasság portja: A0, A2, A4 -> a hangerőé A8, A9, AA és ACh, ADh, AEh; C marad
 dv_hangero: push bc

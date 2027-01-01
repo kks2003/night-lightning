@@ -99,7 +99,7 @@ f = f[:i] + """            call .menet
 """ + f[j:]
 f = csere(f, ".lap0:      db 9Eh, 0, 0FFh\n", "")
 i, j = f.index("; 2: a két csempekészlet az 1. lapra"), f.index("; 3: leereszkedik")
-f = f[:i] + "; 2: itt nincs mit tölteni\n.tolt:      ld a, 3\n            ld (fo), a\n            ret\n" + f[j:]
+f = f[:i] + "; 2: itt nincs mit tölteni\n.tolt:      IF RESZ == 4\n            call fo_ossze\n            ENDIF\n            ld a, 3\n            ld (fo), a\n            ret\n" + f[j:]
 i = f.index("            call fo_gorget.regi     ; a gép eltűnik")
 f = f[:i] + f[f.index("            ENDIF", i):]
 f = csere(f, "            call nz, fo_ossze.magr\n", "")
@@ -179,6 +179,22 @@ ki("kristaly.inc", csere(k[:i] + k[j:], "kr_s:       db 0", "kr_s:       dw 0"))
 k = open(os.path.join(PROBA, "elo.asm"), encoding="utf-8").read()
 k = k[k.index("; ---- 6: búvárgép"):]
 ki("elo.inc", k[:k.rindex("            ENDIF")])
+# ---- a 4. pálya prései és kalapácsai: a menetük a TVC-é, a rajzuk sprite --------------------------------------------------
+k = open(os.path.join(PROBA, "pres.asm"), encoding="utf-8").read()
+ki("pres.inc", csere(k, "kr_s:       db 0", "kr_s:       dw 0"))
+k = open(os.path.join(PROBA, "kalapacs.asm"), encoding="utf-8").read()
+
+
+def kivesz(k, a, b, mivel=""):
+    i = k.index(a)
+    return k[:i] + mivel + k[k.index(b, i):]
+
+
+k = kivesz(k, "fo_gorget:  ld a, 80h", "fo_ossze:   ld hl, ka")
+k = kivesz(k, "            ld b, a                 ; a gerenda alsó B sora", "            ld a, EFF_PANCEL")
+k = kivesz(k, "; A = sor, E = oszlop -> HL a látszó térképen", "; a célpontok (rakéta, Arc)", "ka_rajz:    ret                     ; (a kép a ka_kepe)\n\n")
+k = kivesz(k, "; a végén minden sor üres", "ka:         ds 3 * KA_MERET", "ka_torol:   ret\n\n")
+ki("kalapacs.inc", k)
 k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
 k = k[k.index("; egy lépés: (ny_e) bájtnyi nyílásról"):]
 k = csere(k, "ny_lep:     ld a, 90h\n            out (2), a\n", "ny_lep:\n")
