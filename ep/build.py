@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Night Lightning, Enterprise 128 + 2DFX: futtatható próba az első pályával -> ../ep/build/NIGHTEP.COM, NIGHTEP.DAT
+"""Night Lightning, Enterprise 128 + 2DFX: -> build/NIGHTEP.COM, NIGHTEP.DAT (bemondás), NIGHT1.DAT ... (pályák)
 
 A játék menete ugyanaz a forrás, mint a TVC-n: a ../proba/proba.asm szakaszai kerülnek át (jatek.inc), a gépfüggő rész
 az ep.asm-ban van. A grafika a TVC képeiből készül, de a táj itt egyben van, csempék és összevonás nélkül."""
@@ -8,6 +8,7 @@ import re
 import struct
 import subprocess
 import sys
+from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
@@ -18,147 +19,31 @@ import beszed                                   # noqa: E402
 import dave                                     # noqa: E402
 import betu                                     # noqa: E402
 import csempe                                   # noqa: E402
-import foellen                                  # noqa: E402
-import grafika                                  # noqa: E402
 import hud                                      # noqa: E402
-import hullam                                   # noqa: E402
+import palyak                                   # noqa: E402
 import vilag                                    # noqa: E402
 import zaro                                     # noqa: E402
-from domborzat import EJ, EJ_FELHO, T           # noqa: E402
+from palyak import B, EP, PALYAK, db, ki, nick  # noqa: E402
 
-B = os.path.join(HERE, "build")
 os.makedirs(B, exist_ok=True)
-SOR, W = vilag.SOR, vilag.W
+SOR = vilag.SOR
 
-# IRGB szín -> Enterprise színindex: 1-7 a világosak, 8-15 a sötétek (FIXBIAS = 0); 0 fekete, 8 átlátszó
-EP = np.array([0] + [8 + (c >> 2 & 1 | c & 2 | (c & 1) << 2) for c in range(1, 8)] + [8] + [c >> 2 & 1 | c & 2 | (c & 1) << 2 for c in range(1, 8)], np.uint8)
-
-
-def kartya(k):
-    """IRGB kép -> a 2dfx képpontjai: az alsó fél bájt a bal"""
-    k = EP[k]
-    return (k[:, ::2] | k[:, 1::2] << 4).astype(np.uint8).tobytes()
-
-
-def nick(k):
-    """IRGB kép -> a NICK 16 színű bájtjai"""
-    k = EP[np.asarray(k)].astype(int)
-    b, j = k[:, ::2], k[:, 1::2]
-    f = lambda q, h: sum((q >> i & 1) << x for i, x in enumerate(h))  # noqa: E731
-    return (f(b, (7, 3, 5, 1)) | f(j, (6, 2, 4, 0))).astype(np.uint8).tobytes()
-
-
-def ki(nev, s):
-    with open(os.path.join(B, nev), "w") as f:
-        f.write(s)
-
-
-def db(b, n=24):
-    b = list(b)
-    return "".join("            db " + ", ".join(map(str, b[i:i + n])) + "\n" for i in range(0, len(b), n))
-
-
-# ---- a táj, a felhők, a hátterek --------------------------------------------------------------------------------------
-def taj():
-    nev = os.path.join(B, "palya.npy")
-    kell = max(os.path.getmtime(os.path.join(PROBA, q)) for q in vilag.FORRAS)
-    if not os.path.exists(nev) or os.path.getmtime(nev) < kell:
-        np.save(nev, vilag.palya())
-    return np.load(nev)
-
-
-fold = taj()
-nap, ej = fold.copy(), EJ[fold]
-cella = vilag.felhokkel(fold)[2]
-# a pálya vége: letört perem, fölötte már nincs táj
-T0, SV = zaro.T0, zaro.SOROK
-for q in (nap, ej):
-    r = q[::-1].copy()                          # alulról fölfelé
-    for honnan, hova, x0, x1 in zaro.MASOL[1]:
-        r[hova * 8:hova * 8 + 8, x0 * 8:x1 * 8] = r[honnan * 8:honnan * 8 + 8, x0 * 8:x1 * 8].copy()
-    r[(T0 + SV) * 8:] = T
-    q[:] = r[::-1]
-a, b = (q[::-1][T0 * 8:(T0 + SV) * 8].copy() for q in (nap, ej))
-zaro.perem(1, a, b)
-for q, k in ((nap, a), (ej, b)):
-    q[::-1][T0 * 8:(T0 + SV) * 8] = k
-FELHOK = [q for q in vilag.FELHOK if q[1] < T0]
-cella[:SOR - T0 - SV] = False
-f, be, _ = vilag.felho()
-felho = [np.where(be, k[f], T).astype(np.uint8) for k in (EJ_FELHO, np.arange(16))]
-muszer = hud.panelra(vilag.muszer())
-hatterek = [nick(np.hstack([vilag.hatter(i), muszer])) for i in range(3)]
-
-lyuk = np.nonzero((fold == T).reshape(SOR, 8, 24, 8).all((1, 3)).any(1)[::-1])[0]
-veg = [a for a, b in zip(lyuk, lyuk[1:]) if b - a > 37]
-assert len(veg) + 1 == len(vilag.HATTEREK)
-valt = {int(a) + csempe.ABLAK + 1: h for a, h in zip(veg, vilag.HATTEREK[1:])}
-
-# ---- sprite-ok: 64 rajz, 256 bájtonként; 13 változatban, a jobb szélükről 0-12 képpont levágva (a műszerfal előtt ne látszódjon)
-rajzok = vilag.spriteok()
-
-
-def levag(n):
-    k = []
-    for r in rajzok:
-        r = np.asarray(r, np.uint8).copy()
-        if n:
-            r[:, 24 - n:] = T
-        k.append(kartya(r).ljust(256, b"\x88"))
-    return b"".join(k)
-
-
-# a főellenség: 32 rajz 3000h-nként (fény, a mag 4 képe, bal, jobb ágyú), mindegyik alatt ugyanannyi üres sor
-def gepek():
-    k = b""
-    for i in range(32):
-        g = foellen.gep(i >> 2 & 3, i >> 1 & 1, i & 1)
-        k += kartya(np.asarray(foellen.VILAGOS[g] if i & 16 else g)).ljust(0x3000, b"\x88")
-    return k
-
-
-reszek = [(0x000000, kartya(ej)), (0x100000, kartya(nap)), (0x200000, b"".join(levag(n) for n in range(13))),
-          (0x240000, kartya(felho[0]).ljust(4096, b"\x88") + kartya(felho[1]))]
-t, fo_alap, fo_mag, fo_kar, fo_hit = foellen.keszlet()
-foellen.lapok(rajzok, t)                        # a helyükön cseréli le a főellenségnél használt rajzokat
-reszek += [(0x260000, gepek()), (0x2C0000, b"".join(levag(n) for n in range(13)))]
-ER_TAR = 0x2F8000                               # az értékelés tíz sprite-ja
-DARAB = 96 * vilag.SOR * 2                       # kicsomagolva ennyi egy darab: összesen legfeljebb 16 kicsomagolás várhat a sorban
 zx1 = os.path.join(B, "zx1")
-subprocess.check_call(["gcc", "-O2", "-o", zx1, os.path.join(HERE, "zx1.c"), "-lpthread"])
-tomor, bont = b"", b""
-TAR = 0x300000                                  # a tömörített adatok helye a kártyán
-for cim, d in reszek:
-    nev = os.path.join(B, "resz%06x" % cim)
-    if not (os.path.exists(nev + ".zx1") and open(nev, "rb").read() == d and os.path.getmtime(nev + ".zx1") > max(
-            os.path.getmtime(os.path.join(HERE, q)) for q in ("zx1.c", "build.py"))):
-        with open(nev, "wb") as q:
-            q.write(d)
-        subprocess.check_call([zx1, nev, nev + ".zx1", str(DARAB)])
-    t, p, c = open(nev + ".zx1", "rb").read(), 0, cim
-    while p < len(t):
-        n, = struct.unpack_from("<I", t, p)
-        bont += b"\x83" + (TAR + len(tomor)).to_bytes(3, "little") + c.to_bytes(3, "little")
-        tomor += t[p + 4:p + 4 + n]
-        p, c = p + 4 + n, c + DARAB
-    print("%06x: %d -> %d" % (cim, len(d), len(t)))
-assert len(bont) <= 16 * 7
-dat = b"".join(hatterek)
-for i in range(0, len(tomor), 16384):
-    d = tomor[i:i + 16384]
-    dat += b"\x80" + (TAR + i).to_bytes(3, "little") + struct.pack("<H", len(d)) + d
+if not os.path.exists(zx1) or os.path.getmtime(zx1) < os.path.getmtime(os.path.join(HERE, "zx1.c")):
+    subprocess.check_call(["gcc", "-O2", "-o", zx1, os.path.join(HERE, "zx1.c"), "-lpthread"])
+ER_TAR = 0x2F8000                               # az értékelés tíz sprite-ja
+
 # a bemondás: 4 bites minták, a lejátszó egy képkockában 156-ot vesz
 beszedek, besz, cimek = beszed.reszek() + beszed.olvas("gameover.bin"), [b"", b""], []
 for i, m in enumerate(beszedek):
     db_ = -(-len(m) // 156) + 1
     m = np.pad(m, (0, (db_ + 2) * 156 - len(m))).astype(np.uint8)
     h = i == 2
-    cimek.append((("besz_sz", "puffer")[h], 0xC000 + len(besz[h]), db_))
+    cimek.append((("besz_sz", "puffer")[h], (0xC000, 0xE000)[h] + len(besz[h]), db_))
     besz[h] += (m[::2] << 4 | m[1::2]).tobytes()
-assert max(map(len, besz)) <= 16384
-dat += bont + bytes(6) + b"".join(besz)
+assert len(besz[0]) <= 16384 and len(besz[1]) <= 8192
 with open(os.path.join(B, "NIGHTEP.DAT"), "wb") as q:
-    q.write(dat)
+    q.write(b"".join(besz))
 
 # ---- a játék menete a TVC változat forrásából --------------------------------------------------------------------------
 src = open(os.path.join(PROBA, "proba.asm"), encoding="utf-8").read().split("\n")
@@ -191,7 +76,7 @@ jatek[4] = j4
 jatek[5] = csere(csere(jatek[5], "sor:        db KEZDO_SOR", "sor:        dw KEZDO_SOR"), "forras:     db KEZDO_SOR", "forras:     db 0")
 s = "".join(jatek)
 ki("jatek.inc", s)
-dave.ir(B, {"zene": dave.dal.dal(), "gyoz": dave.dal.gyozelem(), "vege": dave.dal.vege(), "riado": dave.dal.riado(), "fonok": dave.dal.fonok(), "csend": dave.dal.csend()})
+dave.ir(B, {"gyoz": dave.dal.gyozelem(), "vege": dave.dal.vege(), "riado": dave.dal.riado(), "csend": dave.dal.csend()})
 
 # ---- a főellenség és az értékelés ------------------------------------------------------------------------------------------
 f = open(os.path.join(PROBA, "fonok.asm"), encoding="utf-8").read()
@@ -276,10 +161,26 @@ i = t.index("ERTEKEL = [(100")
 t = t[i:t.index('ki("betuk.bin"', i)]
 t = csere(t, "c * 17, {14: 6, 10: 2, 11: 3, 13: 5, 15: 7}[c] * 17", "EP[c] * 17, EP[{14: 6, 10: 2, 11: 3, 13: 5, 15: 7}[c]] * 17")
 exec(t, globals())
-ki("foellen.inc", "ER_TAR      equ %d\n" % ER_TAR + e + foellen.asm({"FO_HP0": 32, "FO_HP1": 32, "FO_HP2": 96, "FO_AX0": 29, "FO_AX1": 123, "FO_AY": 3,
-                                                       "FO_SZY": 256 - 37}, fo_hit=fo_hit) + f
-   + "bem_reszek:\n" + "".join("            dw %s, %d\n            db %d, 0\n" % q for q in cimek)
-   + "            align 256\ner_kep      equ $\n            assert er_kep + 2560 <= 8000h\n")
+ki("ertek.inc", "ER_TAR      equ %d\n" % ER_TAR + e + "bem_reszek:\n" + "".join("            dw %s, %d\n            db %d, 0\n" % q for q in cimek))
+ki("fonok.inc", f)
+# ---- a 2. pálya kristályai, a pályák végének villáma -----------------------------------------------------------------------
+k = open(os.path.join(PROBA, "kristaly.asm"), encoding="utf-8").read()
+i, j = k.index("            ld a, (kr_s)\n            call sor_cim"), k.index("; robbanás, ha van szabad gép-hely")
+k = k[:i] + """            call kr_torol           ; a tájból, éjjel és nappal
+            ld hl, sor
+            ld a, (kr_s)
+            sub (hl)
+            ld e, a                 ; E = sor a képen
+""" + k[j:]
+i, j = k.index("; A = a térkép (0, 4), E = sor: két sor"), k.index("; visszavert lövés: B = X")
+ki("kristaly.inc", csere(k[:i] + k[j:], "kr_s:       db 0", "kr_s:       dw 0"))
+k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
+k = k[k.index("; egy lépés: (ny_e) bájtnyi nyílásról"):]
+k = csere(k, "ny_lep:     ld a, 90h\n            out (2), a\n", "ny_lep:\n")
+k = csere(k, "            ld a, 0B0h\n            out (2), a\n", "")
+V1, V2 = nick([[13, 15]])[0], nick([[15, 13]])[0]
+k = csere(k, "0DFh, 0EFh", "%d, %d" % (V1, V2))
+ki("nyilas.inc", "NY_V1       equ %d\nNY_V2       equ %d\nNY_FEHER    equ %d\n" % (V1, V2, nick([[15, 15]])[0]) + k)
 
 # ---- a program adatai -----------------------------------------------------------------------------------------------------
 csempe.tvc_bajtok = nick                        # a műszerfal rajzai is a NICK formájában
@@ -289,21 +190,28 @@ cim = re.sub(r"equ (\d+)$", lambda m: "equ h_adat + %d" % (int(m[1]) - 0x8000 - 
     q for q in eredeti[0].split("\n") if re.match(r"h_\w+ +equ", q)), flags=re.M)
 tobbi = "\n".join(q for q in eredeti[0].split("\n") if not re.match(r"h_\w+ +equ", q))
 szin = [round(24 * np.sin(2 * np.pi * i / 256)) & 255 for i in range(256)]
-hull = hullam.palya1()
-uj_valt = sorted(valt.items())
-felhok = [(SOR - t, x) for x, t in FELHOK]            # (a "sor" értéke, amikor az alja belép; oszlop)
-felhok.sort(key=lambda q: -q[0])
-ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_RESZ      equ %d\nTAJ_VEGE    equ %d\nBESZ_H      equ %d\nGO_H        equ %d\n" % (SOR - 30, SOR, len(hatterek[0]), T0 + SV, *map(len, besz))
-   + "h_adat:\n" + db(eredeti[1]) + cim + "\n" + tobbi + "\n"
-   + "hullamok:\n" + "".join("            db %d, %d, %d\n" % (k, x, (hull[i + 1][0] if i + 1 < len(hull) else 255))
-                                 for i, (d, k, x) in enumerate(hull))
-   + "h_valt:\n" + "".join("            dw %d\n            db %d\n" % (SOR - t, h) for t, h in uj_valt) + "            dw 0FFFFh\n"
-   + "felhok:\n" + "".join("            dw %d\n            db %d\n" % q for q in felhok) + "            dw 0\n"
-   + "maszk:\n" + db(np.packbits(cella, axis=1).tobytes())
-   + "            align 256\nszinusz:\n" + db(szin, 16))
-subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "-i" + B, "--raw=" + os.path.join(B, "ep.bin"), "--sym=" + os.path.join(B, "ep.sym"),
-                       os.path.join(HERE, "ep.asm")], cwd=B)
-p = open(os.path.join(B, "ep.bin"), "rb").read()
+ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_RESZ      equ 15360\nTAJ_VEGE    equ %d\nBESZ_H      equ %d\nGO_H        equ %d\nPALYAK      equ %d\n" % (
+    SOR - 30, SOR, zaro.T0 + zaro.SOROK, *map(len, besz), len(PALYAK))
+   + "felho_m:\n" + db(np.packbits((vilag.felho()[2].reshape(7, 8, 10, 8) > .35).mean((1, 3)) > .5, axis=1).tobytes()) + "h_adat:\n" + db(eredeti[1]) + cim + "\n" + tobbi + "\n" + "            align 256\nszinusz:\n" + db(szin, 16))
+
+with ProcessPoolExecutor(4) as tobb:
+    keszek = list(tobb.map(palyak.keszit, range(1, len(PALYAK) + 1)))
+kozos = None
+for n, (hatter, tomor, bont, tablak) in enumerate(keszek, 1):
+    ki("palya.inc", tablak)
+    nev = os.path.join(B, "ep%d" % n)
+    subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "-DRESZ=%d" % n, "-i" + B, "-i" + PROBA, "--raw=" + nev + ".bin", "--sym=" + nev + ".sym",
+                           os.path.join(HERE, "ep.asm")], cwd=B)
+    p = open(nev + ".bin", "rb").read()
+    jel = dict(q.split(": EQU ") for q in open(nev + ".sym").read().splitlines() if ": EQU " in q)
+    ovl = int(jel["OVL"], 16) - 0x100
+    assert kozos in (None, p[:ovl]), "a közös rész eltér"
+    kozos = p[:ovl]
+    assert len(p) == 0x7F00, len(p)
+    d = palyak.fajl(n, p[ovl:], hatter, tomor, bont)
+    with open(os.path.join(B, "NIGHT%d.DAT" % n), "wb") as q:
+        q.write(d)
+    print("NIGHT%d.DAT: %d bájt, a cserélhető rész %d (legfeljebb %d), %d kibontás" % (n, len(d), int(jel["ovl_v"], 16) - ovl - 0x100, 0x7F00 - ovl, len(bont) // 6))
 with open(os.path.join(B, "NIGHTEP.COM"), "wb") as q:
-    q.write(struct.pack("<BBH12x", 0, 5, len(p)) + p)
-print("program: %d bájt, adatok: %d bájt" % (len(p), len(dat)))
+    q.write(struct.pack("<BBH12x", 0, 5, len(kozos)) + kozos)
+print("program: %d bájt; a nullás lapon szabad: %d, az elsőn: %d" % (len(kozos), 0x4000 - int(jel["verem"], 16), int(jel["OVL"], 16) - int(jel["kozos_v"], 16)))

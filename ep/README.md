@@ -1,9 +1,9 @@
 # Night Lightning – Enterprise 128 + 2dfx (próba)
 
-Az első pálya a hajóval, az ellenfelekkel, a felhőkkel és a villámlással, zenével és hangeffektekkel, a végén a riadóval, a THE WARDEN főellenséggel
-és a kiértékeléssel. Menü és a többi pálya még nincs.
+Az első két pálya (DEAD COLONY, CRYSTAL SHAFTS) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
+pályaváltással. Menü és a többi pálya még nincs: a második után az első jön újra.
 
-- Kell hozzá: Enterprise 128, 2dfx kártya, és a két fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`) egy meghajtón.
+- Kell hozzá: Enterprise 128, 2dfx kártya, és a négy fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`) egy meghajtón.
 - SD-kártyáról (SDEXT, FAT12-es partíció): `:F:`, aztán `LOAD "NIGHTEP.COM"`.
 - Irányítás: nyilak, WASD vagy joystick; SPACE lövés; CTRL, ALT vagy ENTER Arc; ESC kilép.
 - Fordítás: `python3 ep/build.py` (kell: sjasmplus, gcc, numpy, pillow, scipy) → `ep/build/`.
@@ -14,3 +14,7 @@ A zene a DAVE-en szól, ugyanazokból a kottákból, mint a TVC-n ([`dal.py`](..
 a meghajtó a [`dave.inc`](dave.inc)-ben.
 A bemondás a DAVE D/A módján szól ([`beszed.inc`](beszed.inc)), 7812 Hz-en. A főellenség egyetlen 128 × 96-os sprite, minden állapota előre
 megrajzolva a kártyán; a logikája ([`fonok.asm`](../proba/fonok.asm), [`ertekel.asm`](../proba/ertekel.asm)) szintén a TVC-é.
+
+Pályánként egy fájl van ([`palyak.py`](palyak.py)): a program cserélhető része (az 5000h címtől: hullámok, zene, főellenség, a pálya
+saját kódja), a három háttér és a kártya tömörített rajzai. Ami egyszer felkerült a kártyára, ott marad, újra csak kibontani kell.
+A 2. pálya kristályait a program a kártyán lévő tájból törli ki ([`palya2.inc`](palya2.inc)). A pályaváltás: [`nyil.inc`](nyil.inc).

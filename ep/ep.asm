@@ -1,5 +1,5 @@
 ; ============================================================================
-; Night Lightning - Enterprise 128 + 2DFX: futtatható próba az első pályával
+; Night Lightning - Enterprise 128 + 2DFX: a pályákkal
 ; Copyright (C) 2026 kks2003 és a közreműködők. GNU GPL 2 vagy későbbi (../COPYING).
 ;
 ; A kép rétegei, alulról: a NICK 16 színű képe (a mélység és a műszerfal), a táj (egyetlen nagy sprite, képkockánként
@@ -15,6 +15,7 @@ LPT         equ 3C00h                   ; a 0FCh szegmensben, a háttérkép ut�
 S_TAJ       equ 0                       ; 2dfx sprite-ok: a táj, a felhő mögött, a felhők, a felhő előtt
 S_HATUL     equ 1
 S_BOSS      equ 17
+S_BOSS2     equ 18                      ; a főellenség mozgó része
 S_FELHO     equ 20
 S_ELOL      equ 32
 N_FELHO     equ 4
@@ -31,11 +32,17 @@ start:      ld sp, 100h
             call memoria
             ld hl, sz_mem
             jr nz, hiba
+            ld hl, 38h
+            ld de, exos_it
+            ld bc, 3
+            ldir
             call betolt
+            call z, tolt_palya
             ld hl, sz_fajl
             jr nz, hiba
             di
             call kep_be
+            call jatek_it
             call hg_init
             jp uj_jatek
 hiba:       call ir
@@ -81,10 +88,12 @@ sz_kartya:  db .v - $ - 1, "2DFX CARD NEEDED!", 13, 10
 .v:
 sz_mem:     db .v - $ - 1, "128K MEMORY NEEDED!", 13, 10
 .v:
-sz_fajl:    db .v - $ - 1, "CANNOT LOAD NIGHTEP.DAT", 13, 10
+sz_fajl:    db .v - $ - 1, "CANNOT LOAD THE DAT FILES", 13, 10
 .v:
 nev:        db 11, "NIGHTEP.DAT"
 nev2:       db 16, "FILE:NIGHTEP.DAT"
+pnev:       db 10, "NIGHT1.DAT"
+pnev2:      db 15, "FILE:NIGHT1.DAT"
 
 ; az összes szabad szegmens; a három videoszegmens és egy puffer kell -> Z: megvan
 memoria:    rst 30h
@@ -134,30 +143,62 @@ puffer:     db 0                    ; a betöltés után a GAME OVER hangja van 
 besz_sz:    db 0
 hibakod:    db 0
 
-; BC bájt az 1. lapra -> NZ: hiba
-nyit:       push de
-            ld a, 1                 ; a sikertelen nyitás is foglalva hagyhatja a csatornát
-            rst 30h
-            db 3
+; DE, HL = a fájl neve, és ugyanaz a FILE: eszközön -> NZ: nincs
+nyit:       push hl
+            call .egy
+            pop de
+            ret z
+.egy:       push de
+            call zar                ; a sikertelen nyitás is foglalva hagyhatja a csatornát
             pop de
             ld a, 1
             rst 30h
             db 1
-            ld (hibakod), a
-            or a
+            jr olvas.v
+zar:        ld a, 1
+            rst 30h
+            db 3
             ret
+; BC bájt a puffer szegmensébe, illetve DE-re -> NZ: hiba
 olvas:      ld de, 8000h
-            ld a, 1
+.ide:       ld a, 1
             rst 30h
             db 6
-            ld (hibakod), a
+.v:         ld (hibakod), a
             or a
             ret
-; a fájl: három háttér a videomemóriába, aztán a 2dfx parancsai a paramétereikkel és az adataikkal; a végén 0 és a bemondás mintái
-betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ott nincs, a FILE: eszközről
+; ---- NIGHTEP.DAT: a bemondás mintái
+betolt:     ld de, nev
+            ld hl, nev2
             call nyit
-            ld de, nev2
-            call nz, nyit
+            ret nz
+            ld a, (besz_sz)
+            out (0B2h), a
+            ld bc, BESZ_H
+            call olvas
+            ret nz
+            ld a, (puffer)
+            out (0B2h), a
+            ld bc, GO_H
+            ld de, 0A000h           ; (az alja a töltés puffere)
+            call olvas.ide
+            ret nz
+            call zar
+            xor a
+            ret
+; ---- NIGHTn.DAT: a cserélhető programrész, a három háttér, a kibontás parancsai, aztán a kártya adatai. Ami egyszer már a
+;      kártyán van, azt nem tölti fel újra, csak kibontja. Az EXOS megszakításával fut -> NZ: hiba
+tolt_palya: ld a, (palya)
+            add a, '1'
+            ld (pnev + 6), a
+            ld (pnev2 + 11), a
+            ld de, pnev
+            ld hl, pnev2
+            call nyit
+            ret nz
+            ld de, OVL
+            ld bc, 8000h - OVL
+            call olvas.ide
             ret nz
             ld a, 0FCh
 .h:         push af
@@ -172,22 +213,62 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             jr nz, .h
             ld a, (puffer)
             out (0B2h), a
-.d:         ld a, (puffer)
-            out (0B2h), a
-            ld bc, 6
+            ld bc, 128
+            ld de, bont
+            call olvas.ide
+            ret nz
+            ld a, (palya)
+            ld e, a
+            ld d, 0
+            ld hl, fent
+            add hl, de
+            ld a, (hl)
+            or a
+            jr nz, .vege
+            push hl
+            call .d
+            pop hl
+            ret nz
+            inc (hl)
+.vege:      call zar
+            ld hl, bont
+            ld b, (hl)
+            inc hl
+.b:         push bc
+            ld a, 83h               ; UNZX1_RAW: honnan, hová
+            out (0F8h), a
+            ld bc, 6 * 256 + 0F9h
+            otir
+            pop bc
+            djnz .b
+            ei
+            halt                    ; amíg kicsomagol, nem rajzol (a 0. bit 1): az első rajzolásig vár, legfeljebb 2 mp-et
+            halt
+            ld de, 2 * 250
+.v:         ld b, 200               ; 4 ezredmásodperc
+.w:         in a, (0F8h)
+            rrca
+            jr nc, .kesz
+            djnz .w
+            dec de
+            ld a, d
+            or e
+            jr nz, .v
+.kesz:      ld (ido_db), de
+            xor a
+            ret
+; 80h: UPLOAD_RAW, cím, a hossza (legfeljebb 8 KB) és az adat; a végén 0
+.d:         ld bc, 6
             call olvas
             ret nz
             ld hl, 8000h
             ld a, (hl)
             or a
-            jr z, .vege
-            out (0F8h), a           ; 80h: UPLOAD_RAW, a hossza és legfeljebb 16 KB adat; 83h: UNZX1_RAW
+            ret z
+            out (0F8h), a
             inc hl
             ld bc, 5 * 256 + 0F9h
             otir
-            cp 80h
-            ld b, 1
-            jr nz, .ki              ; (a cél felső bájtja)
             ld bc, (8004h)
             push bc
             call olvas
@@ -204,40 +285,9 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             dec d
             jr nz, .o
             jr .d
-.ki:        ld bc, 1
-            call olvas
-            ret nz
-            ld a, (8000h)
-            out (0F9h), a
-            jr .d
-.vege:      ld a, (besz_sz)         ; a végén a bemondás
-            out (0B2h), a
-            ld bc, BESZ_H
-            call olvas
-            ret nz
-            ld a, (puffer)
-            out (0B2h), a
-            ld bc, GO_H
-            call olvas
-            ret nz
-            ld a, 1
-            rst 30h
-            db 3
-            halt                    ; amíg kicsomagol, nem rajzol (a 0. bit 1): az első rajzolásig vár, legfeljebb 2 mp-et
-            halt
-            ld de, 2 * 250
-.v:         ld b, 200               ; 4 ezredmásodperc
-.w:         in a, (0F8h)
-            rrca
-            jr nc, .kesz
-            djnz .w
-            dec de
-            ld a, d
-            or e
-            jr nz, .v
-.kesz:      ld (ido_db), de
-            xor a
-            ret
+bont:       ds 128
+fent:       ds 8                    ; melyik pálya rajza van már a kártyán
+exos_it:    ds 3
 ido_db:     dw 0
 
 ; ---- 2dfx ------------------------------------------------------------------------------------------------------
@@ -308,6 +358,22 @@ spr_be:     ld hl, sp_allando
             ld bc, 9
             add hl, bc
             ret
+; L = sprite, D, E = szélesség, magasság
+spr_meret:  ld a, l
+            out (0F8h), a
+            xor a
+            ld b, 5
+.n:         out (0F9h), a
+            djnz .n
+            ld a, 26h
+            out (0F9h), a
+            ld a, 80h
+            out (0F9h), a
+            ld a, d
+            out (0F9h), a
+            ld a, e
+            out (0F9h), a
+            ret
 sp_allando: db 0, 0, 0, 0, 0, 0, 80h, 192, 240
             db 0, 0, 0, 0, 0, 24h, 80h, 80, 56
             db 0, 0, 0, 0, 0, 20h, 80h, 24, 21
@@ -327,13 +393,45 @@ kep_be:     ld a, 0FCh
             out (82h), a
             ld a, LPT >> 12 | 0C0h
             out (83h), a
-            ld a, 0C3h
+            ret
+; a játék megszakítása (letiltva hívandó)
+jatek_it:   ld a, 0C3h
             ld (38h), a
             ld hl, irq
             ld (39h), hl
             im 1
             ld a, 30h               ; csak a képmegszakítás
             out (0B4h), a
+            xor a                   ; (az EXOS a sajátjára írhatta)
+            out (80h), a
+            out (81h), a
+            ret
+; vissza az EXOS-é, hogy tölteni lehessen
+exos_vissza:
+            di
+            call bem_allj
+            call hg_init
+            ld hl, exos_it
+            ld de, 38h
+            ld bc, 3
+            ldir
+            ld a, 0FFh
+            out (0B3h), a
+            ld a, 30h
+            out (0B4h), a
+            ei
+            ret
+; A = 0: a NICK képe látszik, 1: fekete (kétszínű mód fekete palettával; zárt margóknál a kártya képe is eltűnne)
+kep_sotet:  ld b, a
+            ld a, 0FCh
+            out (0B2h), a
+            ld hl, 4952h            ; az 1. szín és a mód
+            djnz .k
+            ld hl, 12h
+.k:         ld a, l
+            ld (LP_CIM - 3), a
+            ld a, h
+            ld (LP_CIM + 5), a
             ret
             MACRO LPB sorok, mod, bal, jobb, cim
             db 256 - sorok, mod, bal, jobb
@@ -397,7 +495,50 @@ irq_kep:
             ret
 
 ; ---- játék -------------------------------------------------------------------------------------------------------
-csapas:
+; a pálya vége: a következő; vagy GAME OVER után elölről
+csapas:     ld sp, verem
+            ld a, (allapot)
+            cp 3
+            jr nz, .elol
+            call nyilas
+            ld hl, fegyver
+            ld de, atvitt
+            ld bc, 3
+            ldir
+            ld hl, palya
+            inc (hl)
+            ld a, (hl)
+            cp PALYAK
+            jr c, .toltes
+            ld (hl), 0              ; (a befejezés helyett)
+            jr .toltes
+.elol:      xor a
+            ld (atvitt + 2), a
+            ld a, (palya)
+            ld hl, ovl_ujra
+            or (hl)
+            jr z, uj_jatek          ; az első pálya elölről: nem kell tölteni
+            xor a
+            ld (palya), a
+            di
+            call spr_el
+            ld a, 1
+            call kep_sotet
+.toltes:    call exos_vissza
+.t:         call tolt_palya
+            jr z, .jo
+            ld a, 49h               ; hiba: piros keret, és újra próbálja
+            out (81h), a
+            ld b, 100
+.v:         halt
+            djnz .v
+            jr .t
+.jo:        di
+            call jatek_it
+            call spr_el             ; a név eltűnik
+            call ny_varj            ; (a kártya egy képpel később mutatja)
+            call ny_varj
+            di
 uj_jatek:   di
             ld sp, verem
             ld a, (elso)
@@ -418,16 +559,24 @@ uj_jatek:   di
             ld bc, sajat_v - sajat - 1
             ld (hl), 0
             ldir
-            ld hl, pont
+            ld a, (atvitt + 2)      ; az előző pályáról: a fegyver, a hajók, a pontok
+            or a
+            jr z, .ujra
+            ld hl, atvitt
+            ld de, fegyver
+            ld bc, 3
+            ldir
+            jr .vitt
+.ujra:      ld hl, pont
             ld b, 7
 .p:         ld (hl), '0'
             inc hl
             djnz .p
-            call neh_be
+.vitt:      call neh_be
             ld a, 2
             ld (r_spr), a
             call er_elol
-            ld hl, fo_ero           ; a főellenség ereje a fokozat szerint
+            ld hl, ovl_hp           ; a főellenség ereje a fokozat szerint
             ld de, fo_hp
             ld b, 3
 .hp:        push bc
@@ -443,21 +592,24 @@ uj_jatek:   di
             inc de
             pop bc
             djnz .hp
-            ld hl, hullamok
+            ld hl, (ovl_hull)
             ld (hull_p), hl
-            ld hl, felhok
+            ld hl, (ovl_felho)
             ld (felho_p), hl
-            ld hl, h_valt
+            ld hl, (ovl_valt)
             ld (valt_p), hl
             ld hl, KEZDO_SOR * 8 & 0FFFFh           ; a táj címe: * 96
             ld (taj_y), hl
             ld a, 0FCh
             ld (hud_lap), a
             ld (lat_lap), a
-            ld hl, hz_zene
+            ld hl, (ovl_zene)
             call hg_zene
+            xor a
+            call kep_sotet
             call lap_ir
             call spr_be
+            call ovl_kezd
             call felho_be           ; ami már az induló képen is látszik
             ei
 
@@ -479,10 +631,11 @@ kor:        ld hl, 0
             call felhoben
             call arc
             call lovesek
+            call ovl_kris
             call roncs
             call ellenseg
             call golyok
-            call fonok
+            call ovl_fonok
             call targy
             call villam
             call vege
@@ -659,48 +812,79 @@ lap_ir:     ld a, 0FCh
 felho_e:    ld a, c
             sub 11
             jr c, .nem
+            push bc
+            add a, 57               ; DE = sor + 57: ahogy a felho_t is számol
             ld e, a
-            ld a, (finom)
+            sbc a, a
+            and 1
             ld d, a
-            ld a, e
-            sub d
-            jr c, .nem
+            ld a, b
+            sub 12
             rrca
             rrca
             rrca
             and 1Fh
-            ld e, a
-            ld d, 0
-            ld hl, (sor)
-            add hl, de
-            ld d, h
-            ld e, l
-            add hl, hl
-            add hl, de
-            ld de, maszk
-            add hl, de
-            ld a, b
-            sub 12
-            rlca
-            rlca
-            and 3
-            ld e, a
-            ld d, 0
-            add hl, de
-            ld a, b
-            sub 12
-            rrca
-            rrca
-            rrca
-            and 7
-            ld b, a
-            inc b
+            ld c, a
+            ld hl, felho_t
+            ld b, N_FELHO
+.k:         push hl
+            ld a, c
+            sub (hl)
+            cp 10
+            jr nc, .n
+            ld (.o + 1), a
+            inc hl
             ld a, (hl)
-.b:         rlca
-            djnz .b
-            ccf
-            sbc a, a
+            inc hl
+            ld h, (hl)
+            ld l, a
+            or h
+            jr z, .n                ; üres hely
+            push de
+            ex de, hl
+            or a
+            sbc hl, de
+            pop de
+            jr c, .n
+            ld a, h
+            or a
+            jr nz, .n
+            ld a, l
+            cp 56
+            jr nc, .n
+            rrca
+            rrca
+            and 3Eh
+            ld hl, felho_m
+            res 0, a
+            add a, l
+            ld l, a
+            jr nc, .h
+            inc h
+.h:         push de
+            ld d, (hl)
+            inc hl
+            ld e, (hl)
+.o:         ld a, 0
+            inc a
+.r:         sla e
+            rl d
+            dec a
+            jr nz, .r
+            pop de
+            jr nc, .n
+            pop hl
+            pop bc
+            xor a
             ret
+.n:         pop hl
+            ld a, 4
+            add a, l
+            ld l, a
+            jr nc, .l
+            inc h
+.l:         djnz .k
+            pop bc
 .nem:       or 1
             ret
 
@@ -940,6 +1124,9 @@ fo_kepe:    ld a, (fo)
             ld (hl), 0
             ld (iy), S_BOSS
             ld (iy + 1), 0
+            call kov
+            ld (iy), S_BOSS2
+            ld (iy + 1), 0
             jr kov
 .van:       ld a, 1
             ld (fo_lat), a
@@ -1010,6 +1197,8 @@ fo_kepe:    ld a, (fo)
             or 80h
             ld (iy + 1), a
             ld (iy), S_BOSS
+            call kov
+            jp ovl_kep
 kov:        push de
             ld de, 7
             add iy, de
@@ -1083,10 +1272,6 @@ go_kezd:    ld a, 4
             ret
 eg_gyors:
             ret
-ovl_arc     equ fo_arc
-ovl_mozg:   ld a, (ix + 3)
-            or a
-            ret
 eg_told:    ld d, 0
             ret
 eg_px:      dw 0
@@ -1104,6 +1289,8 @@ vilagos:    db 0
 hud_lap:    db 0FCh                 ; ide rajzol a műszerfal
 lat_lap:    db 0FCh                 ; ez látszik
 fo_lat:     db 0
+palya:      db 0
+atvitt:     ds 3                    ; fegyver, szint, hajók (0: új játék)
 taj_y:      dw 0                    ; a kép teteje a tájban, képpont
 felho_p:    dw 0
 valt_p:     dw 0
@@ -1114,7 +1301,7 @@ ov_ossz:    dw 0                    ; az értékeléshez: a pályán eddig ennyi
 ov_lott:    dw 0                    ; és ennyi robbant fel
 sajat_v:
 lista_db:   db 0
-lista:      ds 7 * (1 + N_FELHO + 32)
+lista:      ds 7 * (4 + N_FELHO + 32)
 valt_m:     ds valt_v - valt
 prog_v:
             ds 100
@@ -1122,7 +1309,44 @@ verem:
             assert $ <= 4000h
             include "dave.inc"
             include "beszed.inc"
-RESZ        equ 1
-fo_ero:     db FO_HP0, FO_HP1, FO_HP2
-            include "foellen.inc"
+ER_KEP      equ 0C000h              ; a puffer szegmensének alja, a 3. lapon
+er_kep      equ ER_KEP
+            include "ertek.inc"
+            include "nyil.inc"
+kozos_v:
+
+; ---- a pálya cserélhető része: a NIGHTn.DAT eleje ----------------------------------------------------------------
+OVL         equ 5000h
+            assert $ <= OVL
+            ds OVL - $
+ovl_zene:   dw hz_zene
+ovl_hull:   dw hullamok
+ovl_hp:     db FO_HP0, FO_HP1, FO_HP2
+ovl_fonok:  jp fonok
+ovl_arc:    jp fo_arc
+ovl_kris:   jp kristalyok
+ovl_mozg:   jp sajat_mozg
+ovl_kezd:   jp kezdet
+ovl_kep:    jp fo_mozgo             ; a főellenség mozgó részei
+ovl_felho:  dw felhok
+ovl_valt:   dw h_valt
+ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben, újra kell tölteni
+            include "palya.inc"
+fo_ossze:
+.furok:     ret                     ; (itt a teljes rajzok készen vannak a kártyán)
+            include "fonok.inc"
+sajat_mozg: scf
+            IF RESZ == 1
+kristalyok:
+fo_mozgo:
+            ENDIF
+kezdet_n:   ret
+            IF RESZ == 1
+kezdet      equ kezdet_n
+            ENDIF
+            IF RESZ == 2
+            include "palya2.inc"
+            ENDIF
+ovl_v:
             assert $ <= 8000h
+            ds 8000h - $
