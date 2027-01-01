@@ -5,7 +5,8 @@
 ; A kép rétegei, alulról: a NICK 16 színű képe (a mélység és a műszerfal), a táj (egyetlen nagy sprite, képkockánként
 ; egy sorral feljebbről), a felhők mögötti gépek, a felhők, a felhők előtti gépek, lövések. Minden sprite a 2dfx-en.
 ; A játék menete a TVC változaté (build/jatek.inc, a ../proba/proba.asm-ból).
-; A nullás lapon fut a program; az 1. lap a töltés puffere, a 2. a műszerfal rajzolásáé (videomemória).
+; A nullás lapon fut a program, az 1. lapon a zene és az adatai (a betöltő adja hozzá a memóriát); a 2. lap a töltés puffere, játék
+; közben a műszerfalé (videomemória).
 ; ============================================================================
             org 100h
 KP_X        equ 188                     ; a kép bal felső sarka a 2dfx képpontjaiban
@@ -34,6 +35,7 @@ start:      ld sp, 100h
             jr nz, hiba
             di
             call kep_be
+            call hg_init
             jp uj_jatek
 hiba:       call ir
             jr $
@@ -140,7 +142,7 @@ nyit:       push de
             ld (hibakod), a
             or a
             ret
-olvas:      ld de, 4000h
+olvas:      ld de, 8000h
             ld a, 1
             rst 30h
             db 6
@@ -155,7 +157,7 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             ret nz
             ld a, 0FCh
 .h:         push af
-            out (0B1h), a
+            out (0B2h), a
             ld bc, H_RESZ
             call olvas
             pop bc
@@ -165,13 +167,13 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             cp 0FFh
             jr nz, .h
             ld a, (puffer)
-            out (0B1h), a
+            out (0B2h), a
 .d:         ld a, (puffer)
-            out (0B1h), a
+            out (0B2h), a
             ld bc, 6
             call olvas
             ret nz
-            ld hl, 4000h
+            ld hl, 8000h
             ld a, (hl)
             or a
             jr z, .vege
@@ -182,12 +184,12 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             cp 80h
             ld b, 1
             jr nz, .ki              ; (a cél felső bájtja)
-            ld bc, (4004h)
+            ld bc, (8004h)
             push bc
             call olvas
             pop de
             ret nz
-            ld hl, 4000h
+            ld hl, 8000h
             ld c, 0F9h
             ld b, e
             ld a, e
@@ -201,7 +203,7 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
 .ki:        ld bc, 1
             call olvas
             ret nz
-            ld a, (4000h)
+            ld a, (8000h)
             out (0F9h), a
             jr .d
 .vege:      ld a, 1
@@ -353,7 +355,10 @@ irq:        push af
             otir
             jr .s
 .k:         ld (kesz), a
-.vege:      pop hl
+.vege:      push de
+            call hg_tick
+            pop de
+            pop hl
             pop bc
             pop af
             ei
@@ -398,6 +403,8 @@ uj_jatek:   di
             ld a, 0FCh
             ld (hud_lap), a
             ld (lat_lap), a
+            ld hl, hz_zene
+            call hg_zene
             call lap_ir
             call spr_be
             call felho_be           ; ami már az induló képen is látszik
@@ -436,15 +443,16 @@ kor:        ld hl, 0
             jr z, kor
 ; ESC: vissza a géphez
             di
+            call hg_init            ; csend
             ld a, 8Fh
             out (0F8h), a
             ld a, (puffer)
-            out (0B1h), a
+            out (0B2h), a
             ld hl, .r
-            ld de, 4000h
+            ld de, 8000h
             ld bc, .rv - .r
             ldir
-            jp 4000h
+            jp 8000h
 .r:         xor a
             out (0B0h), a
             jp 0
@@ -900,11 +908,13 @@ joy_t:      db 20h, 4, 10h, 2, 1
 gomb_v:     db 0
 uj_gomb:    db 0
 
-; ---- ami ebben a próbában nincs: hang, egér, főellenség -----------------------------------------------------------
-go_kezd:
-zaro_zene:
-hg_zene:
-hg_effekt:
+; ---- ami ebben a próbában nincs: egér, főellenség -----------------------------------------------------------
+; HL = záró zene, teljes hangerővel (a hajó a felhőben is lehetett)
+zaro_zene:  ld a, HANGERO
+            ld (cel_hang), a
+            jp hg_zene
+go_kezd:    ld hl, hz_vege
+            ret
 eg_gyors:
 ovl_arc:    ret
 ovl_mozg:   ld a, (ix + 3)
@@ -942,3 +952,5 @@ prog_v:
             ds 100
 verem:
             assert $ <= 4000h
+            include "dave.inc"
+            assert $ <= 8000h

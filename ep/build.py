@@ -14,6 +14,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROBA = os.path.join(HERE, "..", "proba")
 sys.path.insert(0, PROBA)
+import dave                                     # noqa: E402
 import csempe                                   # noqa: E402
 import grafika                                  # noqa: E402
 import hud                                      # noqa: E402
@@ -149,8 +150,8 @@ j4 = csere(j4, "            and 3\n            add a, a\n            add a, a\n 
 jatek[4] = j4
 jatek[5] = csere(csere(jatek[5], "sor:        db KEZDO_SOR", "sor:        dw KEZDO_SOR"), "forras:     db KEZDO_SOR", "forras:     db 0")
 s = "".join(jatek)
-hangok = sorted(set(re.findall(r"\b(?:EFF_[A-Z]+|hz_[a-z]+)\b", s)))
-ki("jatek.inc", s + "".join("%-11s equ 0\n" % q for q in hangok))
+ki("jatek.inc", s)
+dave.ir(B, {"zene": dave.dal.dal(), "gyoz": dave.dal.gyozelem(), "vege": dave.dal.vege()})
 
 # ---- a program adatai -----------------------------------------------------------------------------------------------------
 csempe.tvc_bajtok = nick                        # a műszerfal rajzai is a NICK formájában
