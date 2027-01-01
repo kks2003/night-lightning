@@ -269,4 +269,4 @@ for n, (hatter, tomor, bont, tablak) in enumerate(keszek, 1):
     print("NIGHT%d.DAT: %d bájt, a cserélhető rész %d (legfeljebb %d), %d kibontás" % (n, len(d), int(jel["ovl_v"], 16) - ovl - 0x100, 0x7F00 - ovl, len(bont) // 6))
 with open(os.path.join(B, "NIGHTEP.COM"), "wb") as q:
     q.write(struct.pack("<BBH12x", 0, 5, len(kozos)) + kozos)
-print("program: %d bájt; a nullás lapon szabad: %d, az elsőn: %d" % (len(kozos), 0x4000 - int(jel["verem"], 16), int(jel["OVL"], 16) - int(jel["kozos_v"], 16)))
+print("program: %d bájt; a cserélhető rész előtt szabad: %d" % (len(kozos), int(jel["OVL"], 16) - int(jel["kozos_v"], 16)))

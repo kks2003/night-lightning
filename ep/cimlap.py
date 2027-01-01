@@ -1,6 +1,7 @@
 """A menü (NIGHT7.DAT): címkép, ranglista, és a szünet feliratai a 2dfx-re"""
 import os
 import re
+import subprocess
 
 import numpy as np
 from PIL import Image
@@ -11,12 +12,13 @@ import fejlec
 import grafika as g
 import vilag
 from domborzat import T
-from palyak import EP, HERE, NEVEK, PALYAK, dal, db, kartya, nick
+from palyak import B, EP, HERE, NEVEK, PALYAK, dal, db, kartya, nick
 
 PROBA = os.path.join(HERE, "..", "proba")
 VILLAM, FOKOZAT, KERDES, FEJLEC, FEHER, SOROK = 0x8000, 0x9000, 0xA000, 0xB000, 0xDC00, 0xE000
 CSILLAG, SPR, ALLANDO = 0x020000, 0x200000, 0x6B0000        # az ALLANDO-t egyik pálya sem írja felül: szünet, az 1. pálya neve
-SOR_DB = 10                                                 # szövegsorok: oszlopnevek, nyolc helyezés, üzenet
+SOR_DB = 11                                                 # szövegsorok: oszlopnevek, nyolc helyezés, üzenet; a zenehallgatóé 11
+SAV, RFEJLEC = SOROK + SOR_DB * 0x800, SOROK + SOR_DB * 0x800 + 11 * 0x400
 LANGOK = 105, 151, 92                                       # mint a ../proba/build.py-ban
 IZZIK = [0, 1, 2, 3, 14, 5, 14, 7, 8, 11, 10, 11, 14, 13, 15, 15]
 
@@ -46,7 +48,14 @@ def rajzok():
     f = lambda q: befejezes.felek(np.asarray(q, np.uint8))  # noqa: E731
     fok = [g.fokozat(s, (15, a, {10: 2, 11: 3, 12: 4, 14: 6}[a]), "NORMAL" if i < 3 else "YES")
            for i, (s, a) in enumerate((("EASY", 10), ("NORMAL", 11), ("HARD", 12), ("NO", 11), ("YES", 14)))]
-    egy = resze(SOROK + SOR_DB * 0x800, (0, b"".join(f(k))), (VILLAM, kartya(izzo[60:108, 4:68]) + kartya(izzo[60:108, 190:254])),
+    savok = []                                              # a zenehallgató oszlopai, 0-10 magasan
+    for h in range(11):
+        o = np.full((40, 40), T, np.uint8)
+        for i in range(10):
+            o[36 - 4 * i:39 - 4 * i] = 1 if i >= h else 10 if i < 5 else 14 if i < 8 else 12
+        savok.append(kartya(o))
+    egy = resze(RFEJLEC + 0x1600, *[(SAV + i * 0x400, q) for i, q in enumerate(savok)],
+                (RFEJLEC, b"".join(f(fejlec.fejlec(szavak=("WISP", "RADIO"), X=55, szokoz=8, koz=4)))), (0, b"".join(f(k))), (VILLAM, kartya(izzo[60:108, 4:68]) + kartya(izzo[60:108, 190:254])),
                 *[(FOKOZAT + i * 0x300, kartya(q)) for i, q in enumerate(fok)], (KERDES, kartya(np.hstack(g.felirat("QUIT GAME?", 1, 8, (15, 14, 6), 144)))),
                 (FEJLEC, b"".join(f(fejlec.fejlec()) + f(fejlec.fejlec(feny=True)))), (FEHER, kartya(np.full((2, 128), 15))))
     spr = [np.asarray(q, np.uint8) for q in PALYAK[0][0].spriteok()]
@@ -66,7 +75,32 @@ def rajzok():
 
 def hatterek():
     """a NICK képe: soronként egy szín (a menü alatt minden képsor ugyanaz a sor)"""
-    return nick(np.repeat(np.arange(16)[:, None] % 16, 128, 1)).ljust(3 * 15360, b"\0")
+    return nick(np.repeat(np.arange(16)[:, None] % 16, 128, 1)).ljust(15360, b"\0") + dalok()[0].ljust(2 * 15360, b"\0")
+
+
+DAL_ITT = 0x4800                                            # radio.inc
+
+
+def dalok():
+    """a zenehallgató: (a 2. háttér helyére kerülő dalok, a nevek és a címek)"""
+    lista = [("NIGHT LIGHTNING", "hz_intro")] + [(p[5], p[3]) for p in PALYAK] + [
+        ("ESCAPE", dal.szokes), ("ENDING", dal.befejezes), ("HIGH SCORES", "hz_tabla"), ("RED ALERT", "hz_riado")] + [
+        (n, p[4]) for n, p in zip(("THE WARDEN", "THE OREBREAKER", "THE LEVIATHAN", "THE HAMMERWORKS", "HEART OF STORM"), PALYAK)] + [
+        ("LEVEL CLEAR", "hz_gyoz"), ("GAME OVER", "hz_vege")]
+    o, hol = b"", []
+    for _, z in lista:
+        if isinstance(z, str):
+            hol.append(z)
+            continue
+        with open(os.path.join(B, "dal.asm"), "w") as f:
+            f.write("            org %d\n%s\n" % (DAL_ITT, z().asm("dal")))
+        subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "--raw=" + os.path.join(B, "dal.bin"), os.path.join(B, "dal.asm")])
+        d = open(os.path.join(B, "dal.bin"), "rb").read()
+        assert len(d) <= 0x5000 - DAL_ITT
+        hol.append(str(0x8000 + len(o)))
+        o += d
+    assert len(o) <= 15360 - 2048, len(o)                   # (mindig 2 KB-ot másol)
+    return o, "zn_nevek:\n" + "".join('            db " %s", 0\n' % n.ljust(15) for n, _ in lista) + "zn_dalok:\n" + "".join("            dw %s\n" % q for q in hol)
 
 
 def demo():
@@ -147,5 +181,7 @@ def forras():
 
 def adat():
     s = "".join("%-11s equ %d\n" % (n, v) for n, v in (("CSILL_C", CSILLAG >> 8), ("IZZO_C", VILLAM >> 8), ("FOK_C", FOKOZAT >> 8), ("KERD_C", KERDES >> 8),
-                                                        ("FEJ_C", FEJLEC >> 8), ("FEHER_C", FEHER >> 8), ("SOR_C", SOROK >> 8)))
-    return s + "keret_t:\n" + db(bytes([0, 73, 146, 219, 36, 109, 182, 255][c] if c < 8 else c - 8 for c in EP)) + dal.intro().asm("intro") + "\n" + dal.tabla().asm("tabla") + "\n"
+                                                        ("FEJ_C", FEJLEC >> 8), ("FEHER_C", FEHER >> 8), ("SOR_C", SOROK >> 8), ("SAV_C", SAV >> 8), ("RFEJ_C", RFEJLEC >> 8)))
+    for n, c in (("szin", (11, 11, 3, 3, 15, 15, 15, 7, 14, 14, 6, 6, 15, 14, 14, 12)), ("kek", (15, 11, 11, 3)), ("lila", (15, 13, 13, 5))):
+        s += "zn_%s:\n" % n + db(bytes(EP[q] * 17 for q in c))
+    return s + dalok()[1] + "keret_t:\n" + db(bytes([0, 73, 146, 219, 36, 109, 182, 255][c] if c < 8 else c - 8 for c in EP)) + dal.intro().asm("intro") + "\n" + dal.tabla().asm("tabla") + "\n"

@@ -76,6 +76,9 @@ cim_megint: ld hl, 0
             ld hl, uj_gomb
             bit 3, (hl)
             jp nz, kerdes
+            call lock_e
+            jp nz, radio
+            ld hl, uj_gomb
             ld a, (hl)
             bit 5, a
             jp nz, indit
@@ -207,12 +210,15 @@ cim_sprite: ld hl, s_x + 2 * S_SZOV
             ld (s_y + 2 * S_LANG), hl
             ld (s_y + 2 * S_LANG + 2), hl
             ret
-; a másik képre vált, egyetlen képváltás alatt
-valt_kep:   call csillag
+; a másik képre vált, egyetlen képváltás alatt; HL = a rétegek méretei
+valt_kep:   ld hl, vs_meret
+.hl:        push hl
+            call csillag
             call vs_epit
             halt
             call spr_ki
-            call ret_be
+            pop hl
+            call ret_be.m
             ld hl, lista
             ld a, (lista_db)
 .s:         ld b, (hl)
@@ -944,11 +950,31 @@ BE_I        = BE_I + 1
             EDUP
             RETEG 39, 0, 0, 218, SOR_C + 8 + 8 * SC_DB
             RETEG 40, 0, 128, 218, SOR_C + 12 + 8 * SC_DB
+            include "radio.inc"
+rad_t:      RETEG 1, 80h, 0, 0, CSILL_C
+            RETEG 2, 80h, 128, 0, CSILL_C + 3Ch
+            RETEG 19, 80h, 0, 0, RFEJ_C
+            RETEG 20, 80h, 128, 0, RFEJ_C + 0Bh
+BE_I        = 0
+            DUP ZN_BAL
+            RETEG 21 + 2 * BE_I, 80h, 0, 48 + 13 * BE_I, SOR_C + 8 * BE_I
+            RETEG 22 + 2 * BE_I, 80h, 128, 48 + 13 * BE_I, SOR_C + 4 + 8 * BE_I
+BE_I        = BE_I + 1
+            EDUP
+            RETEG 39, 80h, 0, 210, SOR_C + 8 * 9
+            RETEG 40, 80h, 128, 210, SOR_C + 4 + 8 * 9
+            RETEG 41, 80h, 0, 226, SOR_C + 8 * 10
+            RETEG 42, 80h, 128, 226, SOR_C + 4 + 8 * 10
+            RETEG 43, 80h, 12, 167, SAV_C
+            RETEG 44, 80h, 76, 167, SAV_C
+            RETEG 45, 80h, 140, 167, SAV_C
+            RETEG 46, 80h, 204, 167, SAV_C
+            assert $ - rad_t == RAD_DB * 7
 tab_sor     equ vs_h + 6 * 7
 tab_uz      equ vs_h + (6 + 2 * SC_DB) * 7
 rt_db:      db 0
 spr_alap:   db 47
-vs_h:       ds TAB_DB * 7
+vs_h:       ds RAD_DB * 7
 sor_puf:    ds 11 * 128
             include "keret.inc"
             include "menu_tvc.inc"
