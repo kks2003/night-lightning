@@ -10,14 +10,16 @@
 ; ============================================================================
             org 100h
 KP_X        equ 188                     ; a kép bal felső sarka a 2dfx képpontjaiban
-KP_Y        equ 30
+KP_Y        equ 41                      ; a kép első sora a szinkrontól 46 sor; a kártya 0. sora az 5.
 LPT         equ 3C00h                   ; a 0FCh szegmensben, a háttérkép után
-S_TAJ       equ 0                       ; 2dfx sprite-ok: a táj, a felhő mögött, a felhők, a felhő előtt
-S_HATUL     equ 1
-S_BOSS      equ 17
-S_BOSS2     equ 18                      ; a főellenség mozgó része
-S_FELHO     equ 20
-S_ELOL      equ 32
+S_MELY      equ 1                       ; 2dfx sprite-ok, alulról fölfelé: a víz alatt, a víz, a táj, a felhő mögött, a főellenség,
+S_VIZ       equ 17                      ;   a felhők, a felhő előtt
+S_TAJ       equ 18
+S_HATUL     equ 19
+S_BOSS      equ 35
+S_BOSS2     equ 36                      ; a főellenség mozgó része
+S_FELHO     equ 37
+S_ELOL      equ 41
 N_FELHO     equ 4
 
 start:      ld sp, 100h
@@ -340,11 +342,19 @@ spr_be:     ld hl, sp_allando
             ld d, S_HATUL
             call .csop
             pop hl
+            push hl
+            ld b, 16
+            ld d, S_MELY
+            call .csop
+            pop hl
             ld b, 16
             ld d, S_ELOL
             call .csop
             ld b, 1
             ld d, S_BOSS
+            call .csop
+            ld b, 1
+            ld d, S_VIZ
 .csop:      push hl
             push bc
             ld a, d
@@ -378,6 +388,7 @@ sp_allando: db 0, 0, 0, 0, 0, 0, 80h, 192, 240
             db 0, 0, 0, 0, 0, 24h, 80h, 80, 56
             db 0, 0, 0, 0, 0, 20h, 80h, 24, 21
             db 0, 0, 0, 0, 0, 26h, 80h, 128, 96
+            db 0, 0, 0, 0, 0, 70h, 80h, 192, 240
 
 ; ---- kép: a NICK sorparaméter-táblája -----------------------------------------------------------------------
 kep_be:     ld a, 0FCh
@@ -927,6 +938,7 @@ kep_lista:  xor a
             ld (iy + 5), h
             ld (iy + 6), a
             call kov
+            call ovl_viz
             call fo_kepe
             ld ix, felho_t
             ld bc, N_FELHO * 256 + S_FELHO
@@ -1028,6 +1040,10 @@ kep_lista:  xor a
             ld a, (hl)
             or a
             ld a, S_HATUL
+            jr z, .mog
+            ld a, (hl)
+            cp 2
+            ld a, S_MELY
             jr z, .mog
             ld a, S_ELOL
 .mog:       add a, c
@@ -1301,7 +1317,7 @@ ov_ossz:    dw 0                    ; az értékeléshez: a pályán eddig ennyi
 ov_lott:    dw 0                    ; és ennyi robbant fel
 sajat_v:
 lista_db:   db 0
-lista:      ds 7 * (4 + N_FELHO + 32)
+lista:      ds 7 * (5 + N_FELHO + 32)
 valt_m:     ds valt_v - valt
 prog_v:
             ds 100
@@ -1328,6 +1344,7 @@ ovl_kris:   jp kristalyok
 ovl_mozg:   jp sajat_mozg
 ovl_kezd:   jp kezdet
 ovl_kep:    jp fo_mozgo             ; a főellenség mozgó részei
+ovl_viz:    jp viz                  ; réteg a táj mögött
 ovl_felho:  dw felhok
 ovl_valt:   dw h_valt
 ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben, újra kell tölteni
@@ -1335,17 +1352,12 @@ ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben,
 fo_ossze:
 .furok:     ret                     ; (itt a teljes rajzok készen vannak a kártyán)
             include "fonok.inc"
-sajat_mozg: scf
             IF RESZ == 1
-kristalyok:
-fo_mozgo:
-            ENDIF
-kezdet_n:   ret
-            IF RESZ == 1
-kezdet      equ kezdet_n
-            ENDIF
-            IF RESZ == 2
+            include "palya1.inc"
+            ELSEIF RESZ == 2
             include "palya2.inc"
+            ELSEIF RESZ == 3
+            include "palya3.inc"
             ENDIF
 ovl_v:
             assert $ <= 8000h

@@ -1,5 +1,7 @@
 ; ---- a 2. pálya saját része: a kristálygátak és a fúró ----------------------------------------------------------
             include "kristaly.inc"
+sajat_mozg: scf
+viz:        ret
 
 ; B, C = képpont a képen -> A, Z: 0 semmi, 1 törhető, 2 tükör; (kr_m), (kr_s), (kr_o) a tömb helye; DE, HL elromlik
 kr_cella:   ld hl, finom

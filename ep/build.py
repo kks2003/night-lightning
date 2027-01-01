@@ -75,6 +75,8 @@ j4 = csere(j4, "            and 3\n            add a, a\n            add a, a\n 
 jatek[4] = j4
 jatek[5] = csere(csere(jatek[5], "sor:        db KEZDO_SOR", "sor:        dw KEZDO_SOR"), "forras:     db KEZDO_SOR", "forras:     db 0")
 s = "".join(jatek)
+s = csere(s, "            jr z, .elo\n            bit 0, (ix + 9)\n            jr nz, .elo\n            inc a\n",
+          "            jr z, .e0\n            inc a\n.e0:        bit 0, (ix + 9)\n            jr z, .elo\n            ld a, 2                 ; a víz alatt\n")
 ki("jatek.inc", s)
 dave.ir(B, {"gyoz": dave.dal.gyozelem(), "vege": dave.dal.vege(), "riado": dave.dal.riado(), "csend": dave.dal.csend()})
 
@@ -174,6 +176,9 @@ k = k[:i] + """            call kr_torol           ; a tájból, éjjel és napp
 """ + k[j:]
 i, j = k.index("; A = a térkép (0, 4), E = sor: két sor"), k.index("; visszavert lövés: B = X")
 ki("kristaly.inc", csere(k[:i] + k[j:], "kr_s:       db 0", "kr_s:       dw 0"))
+k = open(os.path.join(PROBA, "elo.asm"), encoding="utf-8").read()
+k = k[k.index("; ---- 6: búvárgép"):]
+ki("elo.inc", k[:k.rindex("            ENDIF")])
 k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
 k = k[k.index("; egy lépés: (ny_e) bájtnyi nyílásról"):]
 k = csere(k, "ny_lep:     ld a, 90h\n            out (2), a\n", "ny_lep:\n")
@@ -190,8 +195,8 @@ cim = re.sub(r"equ (\d+)$", lambda m: "equ h_adat + %d" % (int(m[1]) - 0x8000 - 
     q for q in eredeti[0].split("\n") if re.match(r"h_\w+ +equ", q)), flags=re.M)
 tobbi = "\n".join(q for q in eredeti[0].split("\n") if not re.match(r"h_\w+ +equ", q))
 szin = [round(24 * np.sin(2 * np.pi * i / 256)) & 255 for i in range(256)]
-ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_RESZ      equ 15360\nTAJ_VEGE    equ %d\nBESZ_H      equ %d\nGO_H        equ %d\nPALYAK      equ %d\n" % (
-    SOR - 30, SOR, zaro.T0 + zaro.SOROK, *map(len, besz), len(PALYAK))
+ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_RESZ      equ 15360\nTAJ_VEGE    equ %d\nVIZ_VEGE    equ %d\nBESZ_H      equ %d\nGO_H        equ %d\nPALYAK      equ %d\n" % (
+    SOR - 30, SOR, zaro.T0 + zaro.SOROK, zaro.T0, *map(len, besz), len(PALYAK))
    + "felho_m:\n" + db(np.packbits((vilag.felho()[2].reshape(7, 8, 10, 8) > .35).mean((1, 3)) > .5, axis=1).tobytes()) + "h_adat:\n" + db(eredeti[1]) + cim + "\n" + tobbi + "\n" + "            align 256\nszinusz:\n" + db(szin, 16))
 
 with ProcessPoolExecutor(4) as tobb:

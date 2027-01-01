@@ -1,9 +1,9 @@
 # Night Lightning – Enterprise 128 + 2dfx (próba)
 
-Az első két pálya (DEAD COLONY, CRYSTAL SHAFTS) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
-pályaváltással. Menü és a többi pálya még nincs: a második után az első jön újra.
+Az első három pálya (DEAD COLONY, CRYSTAL SHAFTS, METHANE SEA) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
+pályaváltással. Menü és a többi pálya még nincs: a harmadik után az első jön újra.
 
-- Kell hozzá: Enterprise 128, 2dfx kártya, és a négy fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`) egy meghajtón.
+- Kell hozzá: Enterprise 128, 2dfx kártya, és az öt fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`, `NIGHT3.DAT`) egy meghajtón.
 - SD-kártyáról (SDEXT, FAT12-es partíció): `:F:`, aztán `LOAD "NIGHTEP.COM"`.
 - Irányítás: nyilak, WASD vagy joystick; SPACE lövés; CTRL, ALT vagy ENTER Arc; ESC kilép.
 - Fordítás: `python3 ep/build.py` (kell: sjasmplus, gcc, numpy, pillow, scipy) → `ep/build/`.
@@ -17,4 +17,6 @@ megrajzolva a kártyán; a logikája ([`fonok.asm`](../proba/fonok.asm), [`ertek
 
 Pályánként egy fájl van ([`palyak.py`](palyak.py)): a program cserélhető része (az 5000h címtől: hullámok, zene, főellenség, a pálya
 saját kódja), a három háttér és a kártya tömörített rajzai. Ami egyszer felkerült a kártyára, ott marad, újra csak kibontani kell.
-A 2. pálya kristályait a program a kártyán lévő tájból törli ki ([`palya2.inc`](palya2.inc)). A pályaváltás: [`nyil.inc`](nyil.inc).
+A 2. pálya kristályait a program a kártyán lévő tájból törli ki ([`palya2.inc`](palya2.inc)). A 3. pálya
+tengere külön, 8 fázisban mozgó réteg a táj mögött, a víz alatti búvárgépek e mögött a réteg mögött vannak ([`palya3.inc`](palya3.inc)).
+A pályaváltás: [`nyil.inc`](nyil.inc).
