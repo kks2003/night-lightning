@@ -25,6 +25,7 @@ HANGSZEREK = [
 EFFEKTEK = dal.EFFEKTEK | {
     "loves": (1, [("z74", 8, 1), ("F4", 8, 1), ("A3", 6, 1)]),
     "talal": (1, [("z66", 8, 1), ("E4", 7, 1)]),
+    "robban": (3, [("z40", 13, 2), ("z35", 13, 3), ("z29", 11, 4), ("z25", 7, 5)]),      # tompa puffanás
 }
 
 
@@ -34,7 +35,15 @@ def melyebb(h):
     return h
 
 
-EFFEKTEK = {k: (f, [(melyebb(h), v, n) for h, v, n in l]) for k, (f, l) in EFFEKTEK.items()}
+# a zajok teteje itt élesen csattan: legfeljebb ZAJ_MAX magasan indulnak (a felhő halk susogása maradhat)
+ZAJ_MAX = 48
+
+
+def tompa(h):
+    return "z%d" % min(int(h[1:]), ZAJ_MAX) if h[0] == "z" else melyebb(h)
+
+
+EFFEKTEK = {k: (f, [(h if k == "felho" else tompa(h), v, n) for h, v, n in l]) for k, (f, l) in EFFEKTEK.items()}
 
 
 def dobtest(f):
