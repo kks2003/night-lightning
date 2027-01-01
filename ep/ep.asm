@@ -14,6 +14,7 @@ KP_Y        equ 30
 LPT         equ 3C00h                   ; a 0FCh szegmensben, a háttérkép után
 S_TAJ       equ 0                       ; 2dfx sprite-ok: a táj, a felhő mögött, a felhők, a felhő előtt
 S_HATUL     equ 1
+S_BOSS      equ 17
 S_FELHO     equ 20
 S_ELOL      equ 32
 N_FELHO     equ 4
@@ -104,7 +105,9 @@ memoria:    rst 30h
             jr nc, .nv
             inc (hl)
             jr memoria
-.nv:        ld a, c
+.nv:        ld a, (puffer)          ; az utolsó a puffer, az előtte lévőben a bemondás
+            ld (besz_sz), a
+            ld a, c
             ld (puffer), a
             jr memoria
 .vege:      cp 7Fh                  ; .SHARE: a rendszerrel közös szegmens; vissza, hogy a fájlnak maradjon hely
@@ -115,7 +118,7 @@ memoria:    rst 30h
             pop de
             ld (hatar), de
 .ns:
-            ld a, (puffer)
+            ld a, (besz_sz)
             or a
             jr z, .nincs
             ld a, (video_db)
@@ -127,7 +130,8 @@ szegmensek: ds 8
 szeg_db:    db 0
 hatar:      dw 0                    ; ennyit hagy szabadon az EXOS a saját szegmenséből (méréshez)
 video_db:   db 0
-puffer:     db 0
+puffer:     db 0                    ; a betöltés után a GAME OVER hangja van benne
+besz_sz:    db 0
 hibakod:    db 0
 
 ; BC bájt az 1. lapra -> NZ: hiba
@@ -149,7 +153,7 @@ olvas:      ld de, 8000h
             ld (hibakod), a
             or a
             ret
-; a fájl: három háttér a videomemóriába, aztán a 2dfx parancsai a paramétereikkel és az adataikkal; a végén 0
+; a fájl: három háttér a videomemóriába, aztán a 2dfx parancsai a paramétereikkel és az adataikkal; a végén 0 és a bemondás mintái
 betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ott nincs, a FILE: eszközről
             call nyit
             ld de, nev2
@@ -206,7 +210,17 @@ betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ot
             ld a, (8000h)
             out (0F9h), a
             jr .d
-.vege:      ld a, 1
+.vege:      ld a, (besz_sz)         ; a végén a bemondás
+            out (0B2h), a
+            ld bc, BESZ_H
+            call olvas
+            ret nz
+            ld a, (puffer)
+            out (0B2h), a
+            ld bc, GO_H
+            call olvas
+            ret nz
+            ld a, 1
             rst 30h
             db 3
             halt                    ; amíg kicsomagol, nem rajzol (a 0. bit 1): az első rajzolásig vár, legfeljebb 2 mp-et
@@ -278,6 +292,9 @@ spr_be:     ld hl, sp_allando
             pop hl
             ld b, 16
             ld d, S_ELOL
+            call .csop
+            ld b, 1
+            ld d, S_BOSS
 .csop:      push hl
             push bc
             ld a, d
@@ -294,6 +311,7 @@ spr_be:     ld hl, sp_allando
 sp_allando: db 0, 0, 0, 0, 0, 0, 80h, 192, 240
             db 0, 0, 0, 0, 0, 24h, 80h, 80, 56
             db 0, 0, 0, 0, 0, 20h, 80h, 24, 21
+            db 0, 0, 0, 0, 0, 26h, 80h, 128, 96
 
 ; ---- kép: a NICK sorparaméter-táblája -----------------------------------------------------------------------
 kep_be:     ld a, 0FCh
@@ -338,6 +356,15 @@ irq:        push af
             push hl
             ld a, 30h
             out (0B4h), a
+            jr irq_kep
+; ugyanez a bemondás alatt: közben a minták megszakíthatják
+irq_besz:   push af
+            push bc
+            push hl
+            ld a, 31h
+            out (0B4h), a
+            ei
+irq_kep:
             ld a, (kesz)
             or a
             jr z, .vege
@@ -357,6 +384,11 @@ irq:        push af
 .k:         ld (kesz), a
 .vege:      push de
             call hg_tick
+            di
+            ld a, (bem_k)
+            or a
+            call nz, bem_fogy
+            call bem_indit
             pop de
             pop hl
             pop bc
@@ -392,6 +424,25 @@ uj_jatek:   di
             inc hl
             djnz .p
             call neh_be
+            ld a, 2
+            ld (r_spr), a
+            call er_elol
+            ld hl, fo_ero           ; a főellenség ereje a fokozat szerint
+            ld de, fo_hp
+            ld b, 3
+.hp:        push bc
+            push de
+            ld c, (hl)
+            inc hl
+            push hl
+            ld a, (n_ero)
+            call skala
+            pop hl
+            pop de
+            ld (de), a
+            inc de
+            pop bc
+            djnz .hp
             ld hl, hullamok
             ld (hull_p), hl
             ld hl, felhok
@@ -431,6 +482,7 @@ kor:        ld hl, 0
             call roncs
             call ellenseg
             call golyok
+            call fonok
             call targy
             call villam
             call vege
@@ -443,6 +495,7 @@ kor:        ld hl, 0
             jr z, kor
 ; ESC: vissza a géphez
             di
+            call bem_allj
             call hg_init            ; csend
             ld a, 8Fh
             out (0F8h), a
@@ -453,15 +506,20 @@ kor:        ld hl, 0
             ld bc, .rv - .r
             ldir
             jp 8000h
-.r:         xor a
+.r:         xor a                   ; mint a gép RESET-je után: mindenhol a 0. szegmens (a 3. lapon a bemondás maradt)
+            out (0B1h), a
+            out (0B3h), a
             out (0B0h), a
             jp 0
 .rv:
 
 ; képkockánként 1 képpont, 8-onként új sor lép be
 gorget:     ld a, (fo)
-            or a
-            ret nz
+            cp 2
+            ret nc
+            ld a, (ures)
+            cp 40
+            ret nc
             ld hl, (taj_y)
             dec hl
             ld (taj_y), hl
@@ -484,7 +542,14 @@ gorget:     ld a, (fo)
             ld (megtett), hl
             ld a, 1
             ld (uj_sor), a
-            call valt_be
+            ld de, SOROK - TAJ_VEGE ; e fölött már nincs táj
+            ld hl, (sor)
+            or a
+            sbc hl, de
+            jr nc, .tv
+            ld hl, ures
+            inc (hl)
+.tv:        call valt_be
 .n:         ld hl, hatter_db        ; a másik háttér: előbb a műszerfala készül el, aztán vált
             ld a, (hl)
             or a
@@ -666,12 +731,19 @@ kep_lista:  xor a
             add a, b
             ld (iy), S_TAJ
             ld (iy + 1), 80h
+            push af
+            ld a, (ures)
+            cp 32
+            jr c, .tj
+            ld (iy + 1), 0
+.tj:        pop af
             ld (iy + 2), KP_X
             ld (iy + 3), KP_Y
             ld (iy + 4), l
             ld (iy + 5), h
             ld (iy + 6), a
             call kov
+            call fo_kepe
             ld ix, felho_t
             ld bc, N_FELHO * 256 + S_FELHO
 .f:         push bc
@@ -818,7 +890,17 @@ kep_lista:  xor a
             rrca
             and 3
             add a, 20h
-            ld (iy + 6), a
+            ld b, a
+            ld a, (r_spr)           ; a főellenségnél a második készlet
+            or a
+            ld a, b
+            jr nz, .k1
+            add a, 0Ch
+.k1:        bit 7, e                ; az értékelés betűi
+            jr z, .k2
+            ld (iy + 5), e
+            ld a, high (ER_TAR >> 8)
+.k2:        ld (iy + 6), a
             ld (iy + 4), 0
             pop af
             ld l, a                 ; X: KP_X + (x - 24) * 2
@@ -846,6 +928,88 @@ kep_lista:  xor a
             dec b
             jp nz, .s
             ret
+; a főellenség: a mag fázisa, az ágyúk és a villanás szerinti rajz, 3000h-nként (a képe alatt ugyanannyi üres sor van)
+fo_kepe:    ld a, (fo)
+            sub 3
+            cp 3
+            jr c, .van
+            ld hl, fo_lat
+            ld a, (hl)
+            or a
+            ret z
+            ld (hl), 0
+            ld (iy), S_BOSS
+            ld (iy + 1), 0
+            jr kov
+.van:       ld a, 1
+            ld (fo_lat), a
+            ld a, (vilagos)         ; 10h: világos
+            ld c, a
+            ld a, (fo_m)
+            add a, a
+            add a, a
+            or c
+            ld c, a
+            ld hl, fo_hp
+            ld a, (hl)
+            or a
+            jr z, .a0
+            set 1, c
+.a0:        inc hl
+            ld a, (hl)
+            or a
+            jr z, .a1
+            set 0, c
+.a1:        ld a, c                 ; * 3000h
+            add a, a
+            add a, c
+            ld c, a
+            rrca
+            rrca
+            rrca
+            rrca
+            and 0Fh
+            add a, 26h
+            ld (iy + 6), a
+            ld a, c
+            rlca
+            rlca
+            rlca
+            rlca
+            and 0F0h
+            ld d, a
+            ld e, 0                 ; DE = a rajz címének alja
+            ld a, (fo_y)
+            sub 96 - KP_Y
+            jr nc, .y
+            neg                     ; fölül kilóg: ennyi sor kimarad
+            ld h, a
+            ld l, 0
+            srl h
+            rr l
+            srl h
+            rr l                    ; * 64
+            add hl, de              ; (sosem visz át: a rajz 12 KB-os határon van, 4 KB-on belül marad)
+            ex de, hl
+            xor a
+.y:         ld (iy + 3), a
+            ld (iy + 4), e
+            ld (iy + 5), d
+            ld a, (fo_x)
+            ld l, a
+            ld h, 0
+            add hl, hl
+            ld de, KP_X
+            add hl, de
+            ld (iy + 2), l
+            ld a, h
+            add a, a
+            add a, a
+            add a, a
+            add a, a
+            or 80h
+            ld (iy + 1), a
+            ld (iy), S_BOSS
 kov:        push de
             ld de, 7
             add iy, de
@@ -908,15 +1072,18 @@ joy_t:      db 20h, 4, 10h, 2, 1
 gomb_v:     db 0
 uj_gomb:    db 0
 
-; ---- ami ebben a próbában nincs: egér, főellenség -----------------------------------------------------------
+; ---- ami ebben a próbában nincs: egér -----------------------------------------------------------
 ; HL = záró zene, teljes hangerővel (a hajó a felhőben is lehetett)
 zaro_zene:  ld a, HANGERO
             ld (cel_hang), a
             jp hg_zene
-go_kezd:    ld hl, hz_vege
+go_kezd:    ld a, 4
+            call bem_kerj
+            ld hl, hz_vege
             ret
 eg_gyors:
-ovl_arc:    ret
+            ret
+ovl_arc     equ fo_arc
 ovl_mozg:   ld a, (ix + 3)
             or a
             ret
@@ -925,8 +1092,6 @@ eg_told:    ld d, 0
 eg_px:      dw 0
 eg_py:      dw 0
 csalas:     db 0
-ov_ossz:    dw 0
-ov_lott:    dw 0
 F_EJ        equ 8
 F_FENY      equ 12
 F_TERKEP    equ 48
@@ -938,12 +1103,15 @@ elso:       db 0
 vilagos:    db 0
 hud_lap:    db 0FCh                 ; ide rajzol a műszerfal
 lat_lap:    db 0FCh                 ; ez látszik
+fo_lat:     db 0
 taj_y:      dw 0                    ; a kép teteje a tájban, képpont
 felho_p:    dw 0
 valt_p:     dw 0
 sajat:                              ; új játéknál nullák
 felho_t:    ds 4 * N_FELHO          ; oszlop, hely + 1 (2), látszott-e
 volt:       ds 16
+ov_ossz:    dw 0                    ; az értékeléshez: a pályán eddig ennyi gép jött,
+ov_lott:    dw 0                    ; és ennyi robbant fel
 sajat_v:
 lista_db:   db 0
 lista:      ds 7 * (1 + N_FELHO + 32)
@@ -953,4 +1121,8 @@ prog_v:
 verem:
             assert $ <= 4000h
             include "dave.inc"
+            include "beszed.inc"
+RESZ        equ 1
+fo_ero:     db FO_HP0, FO_HP1, FO_HP2
+            include "foellen.inc"
             assert $ <= 8000h

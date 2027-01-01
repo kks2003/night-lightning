@@ -38,7 +38,10 @@ sid_dptr:   dw 0                        ; 0: nem szól dob
 dv_kor:     db 0, 0, 0                  ; csatornánként a hang kora
 
 ; képkockánként: a hg_out kiírása
-hg_sid:     ld (.ix + 2), ix
+hg_sid:     ld a, (bem_k)               ; a bemondásé a hang
+            or a
+            ret nz
+            ld (.ix + 2), ix
             ld hl, hg_out
             ld ix, dv_kor
             ld c, 0A0h                  ; C = a csatorna magasságának portja
