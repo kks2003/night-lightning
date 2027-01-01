@@ -269,4 +269,12 @@ for n, (hatter, tomor, bont, tablak) in enumerate(keszek, 1):
     print("NIGHT%d.DAT: %d bájt, a cserélhető rész %d (legfeljebb %d), %d kibontás" % (n, len(d), int(jel["ovl_v"], 16) - ovl - 0x100, 0x7F00 - ovl, len(bont) // 6))
 with open(os.path.join(B, "NIGHTEP.COM"), "wb") as q:
     q.write(struct.pack("<BBH12x", 0, 5, len(kozos)) + kozos)
+# a tesztváltozat: csak a közös program más, a pályák fájljai ugyanazok
+ki("palya.inc", keszek[0][3])
+subprocess.check_call(["sjasmplus", "--nologo", "--msg=war", "-DRESZ=1", "-DTESZT", "-i" + B, "-i" + PROBA, "--raw=" + os.path.join(B, "teszt.bin"),
+                       "--sym=" + os.path.join(B, "teszt.sym"), os.path.join(HERE, "ep.asm")], cwd=B)
+p = open(os.path.join(B, "teszt.bin"), "rb").read()
+assert p[ovl:] == open(os.path.join(B, "ep1.bin"), "rb").read()[ovl:], "a cserélhető rész eltér"
+with open(os.path.join(B, "NIGHTEPT.COM"), "wb") as q:
+    q.write(struct.pack("<BBH12x", 0, 5, ovl) + p[:ovl])
 print("program: %d bájt; a cserélhető rész előtt szabad: %d" % (len(kozos), int(jel["OVL"], 16) - int(jel["kozos_v"], 16)))

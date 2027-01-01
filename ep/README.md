@@ -9,6 +9,9 @@ pályaváltással. Utána jön a befejezés a görgetett szöveggel. Van címké
   a nyilakkal, joystickkal lehet beírni, a SPACE vagy az ENTER fejezi be.
 - A ranglista a `NIGHTEP.SCR` fájlba mentődik ugyanarra a meghajtóra; ha nem lehet írni, kikapcsolásig marad meg.
 - A 2dfx kártyát Vaczkó Károly készítette.
+- **Tesztváltozat:** `NIGHTEPT.COM`, a `NIGHT*.DAT` fájlok közösek. A gombjai a [`TESZT.TXT`](TESZT.TXT)-ben (1-6 a címképen, I B N U K G játék közben), a kódja a
+  [`teszt.inc`](teszt.inc)-ben. A `NIGHTEP.COM`-ban ezek nincsenek benne.
+- A RESET gomb és a kilépés is a BASIC-be visz vissza.
 - Fordítás: `python3 ep/build.py` (kell: sjasmplus, gcc, numpy, pillow, scipy) → `ep/build/`.
 
 A táj egyetlen nagy 2dfx sprite, a felhők és a gépek fölötte külön sprite-ok; a műszerfal a NICK 16 színű képe.

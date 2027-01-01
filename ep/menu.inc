@@ -76,6 +76,7 @@ cim_megint: ld hl, 0
             ld hl, uj_gomb
             bit 3, (hl)
             jp nz, kerdes
+            call teszt_cim
             call lock_e
             jp nz, radio
             ld hl, uj_gomb

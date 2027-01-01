@@ -689,6 +689,7 @@ kor:        ld hl, 0
             ld a, (demo)
             rlca
             call c, ovl_demo
+            call teszt_kor
             ld a, (allapot)
             or a
             jr z, .j
@@ -1414,6 +1415,7 @@ ER_KEP      equ 0C000h              ; a puffer szegmensének alja, a 3. lapon
 er_kep      equ ER_KEP
             include "ertek.inc"
             include "nyil.inc"
+            include "teszt.inc"
 kozos_v:
 
 ; ---- a pálya cserélhető része: a NIGHTn.DAT eleje ----------------------------------------------------------------

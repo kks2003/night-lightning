@@ -1,0 +1,29 @@
+NIGHT LIGHTNING - ENTERPRISE 128 + 2DFX - TESZTVÁLTOZAT
+
+A zip teljes tartalma menjen az SD-kártyára, egy helyre.
+  Tesztváltozat:  LOAD "F:NIGHTEPT.COM"
+  Rendes játék:   LOAD "F:NIGHTEP.COM"
+(Az F: helyett az SD-kártya meghajtójának betűjele kell.)
+A NIGHT*.DAT fájlok közösek, és a ranglista is (NIGHTEP.SCR).
+
+A CÍMKÉPEN
+  1-5   az adott pálya indul
+  6     a befejezés
+  tűz   rendes indítás
+
+JÁTÉK KÖZBEN
+  I     sérthetetlen ki-be (ilyenkor sötétzöld a keret)
+  B     ugrás a pálya végére, jön a főellenség
+  N     a pálya kész, jön a következő
+  U     erősebb fegyver; ha már a legerősebb, az Arc telik meg
+  K     sok pont (a ranglista kipróbálásához)
+  G     GAME OVER
+
+AMIRE KÍVÁNCSIAK VAGYUNK
+  - milyen gép, mennyi memória, melyik EXOS
+  - elindul-e, és mennyi ideig tölt egy pálya
+  - középen van-e a kép, a háttér és a sprite-ok együtt vannak-e
+  - sima-e a mozgás
+  - jó-e a zene, a bemondás, nincs-e zavaró magas hang
+  - megmarad-e a ranglista kikapcsolás után
+  - a RESET gomb visszavisz-e a BASIC-be
