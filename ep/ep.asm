@@ -1,0 +1,944 @@
+; ============================================================================
+; Night Lightning - Enterprise 128 + 2DFX: futtatható próba az első pályával
+; Copyright (C) 2026 kks2003 és a közreműködők. GNU GPL 2 vagy későbbi (../COPYING).
+;
+; A kép rétegei, alulról: a NICK 16 színű képe (a mélység és a műszerfal), a táj (egyetlen nagy sprite, képkockánként
+; egy sorral feljebbről), a felhők mögötti gépek, a felhők, a felhők előtti gépek, lövések. Minden sprite a 2dfx-en.
+; A játék menete a TVC változaté (build/jatek.inc, a ../proba/proba.asm-ból).
+; A nullás lapon fut a program; az 1. lap a töltés puffere, a 2. a műszerfal rajzolásáé (videomemória).
+; ============================================================================
+            org 100h
+KP_X        equ 188                     ; a kép bal felső sarka a 2dfx képpontjaiban
+KP_Y        equ 30
+LPT         equ 3C00h                   ; a 0FCh szegmensben, a háttérkép után
+S_TAJ       equ 0                       ; 2dfx sprite-ok: a táj, a felhő mögött, a felhők, a felhő előtt
+S_HATUL     equ 1
+S_FELHO     equ 20
+S_ELOL      equ 32
+N_FELHO     equ 4
+
+start:      ld sp, 100h
+            ld sp, verem
+            ei
+            call ablak
+            ld hl, sz_cim
+            call ir
+            call kartya_be
+            ld hl, sz_kartya
+            jr nz, hiba
+            call memoria
+            ld hl, sz_mem
+            jr nz, hiba
+            call betolt
+            ld hl, sz_fajl
+            jr nz, hiba
+            di
+            call kep_be
+            jp uj_jatek
+hiba:       call ir
+            jr $
+
+; ---- EXOS: szöveg, memória, fájl ----------------------------------------------------------------------------
+ablak:      ld hl, ab_t
+            ld b, 4
+.v:         push bc
+            ld c, (hl)
+            inc hl
+            ld d, (hl)
+            inc hl
+            ld b, 1
+            rst 30h
+            db 16
+            pop bc
+            djnz .v
+            ld a, 2
+            ld de, sz_video
+            rst 30h
+            db 1
+            ld a, 2
+            ld bc, 0101h
+            ld de, 1801h
+            rst 30h
+            db 11
+            ret
+ab_t:       db 22, 0, 23, 0, 24, 40, 25, 24
+; HL = hossz, szöveg
+ir:         ld c, (hl)
+            ld b, 0
+            inc hl
+            ex de, hl
+            ld a, 2
+            rst 30h
+            db 8
+            ret
+sz_video:   db 6, "VIDEO:"
+sz_cim:     db .v - $ - 1, "NIGHT LIGHTNING - ENTERPRISE TEST", 13, 10, 10, "LOADING...", 13, 10
+.v:
+sz_kartya:  db .v - $ - 1, "2DFX CARD NEEDED!", 13, 10
+.v:
+sz_mem:     db .v - $ - 1, "128K MEMORY NEEDED!", 13, 10
+.v:
+sz_fajl:    db .v - $ - 1, "CANNOT LOAD NIGHTEP.DAT", 13, 10
+.v:
+nev:        db 11, "NIGHTEP.DAT"
+nev2:       db 16, "FILE:NIGHTEP.DAT"
+
+; az összes szabad szegmens; a három videoszegmens és egy puffer kell -> Z: megvan
+memoria:    rst 30h
+            db 24
+            or a
+            jr nz, .vege
+            ld hl, szeg_db
+            ld e, (hl)
+            inc (hl)
+            ld d, 0
+            ld hl, szegmensek
+            add hl, de
+            ld (hl), c
+            ld a, c
+            sub 0FCh
+            cp 3
+            ld hl, video_db
+            jr nc, .nv
+            inc (hl)
+            jr memoria
+.nv:        ld a, c
+            ld (puffer), a
+            jr memoria
+.vege:      cp 7Fh                  ; .SHARE: a rendszerrel közös szegmens; vissza, hogy a fájlnak maradjon hely
+            jr nz, .ns
+            push de
+            rst 30h
+            db 25
+            pop de
+            ld (hatar), de
+.ns:
+            ld a, (puffer)
+            or a
+            jr z, .nincs
+            ld a, (video_db)
+            cp 3
+            ret
+.nincs:     inc a
+            ret
+szegmensek: ds 8
+szeg_db:    db 0
+hatar:      dw 0                    ; ennyit hagy szabadon az EXOS a saját szegmenséből (méréshez)
+video_db:   db 0
+puffer:     db 0
+hibakod:    db 0
+
+; BC bájt az 1. lapra -> NZ: hiba
+nyit:       push de
+            ld a, 1                 ; a sikertelen nyitás is foglalva hagyhatja a csatornát
+            rst 30h
+            db 3
+            pop de
+            ld a, 1
+            rst 30h
+            db 1
+            ld (hibakod), a
+            or a
+            ret
+olvas:      ld de, 4000h
+            ld a, 1
+            rst 30h
+            db 6
+            ld (hibakod), a
+            or a
+            ret
+; a fájl: három háttér a videomemóriába, aztán a 2dfx parancsai a paramétereikkel és az adataikkal; a végén 0
+betolt:     ld de, nev              ; az alapértelmezett eszközről, és ha ott nincs, a FILE: eszközről
+            call nyit
+            ld de, nev2
+            call nz, nyit
+            ret nz
+            ld a, 0FCh
+.h:         push af
+            out (0B1h), a
+            ld bc, H_RESZ
+            call olvas
+            pop bc
+            ret nz
+            ld a, b
+            inc a
+            cp 0FFh
+            jr nz, .h
+            ld a, (puffer)
+            out (0B1h), a
+.d:         ld a, (puffer)
+            out (0B1h), a
+            ld bc, 6
+            call olvas
+            ret nz
+            ld hl, 4000h
+            ld a, (hl)
+            or a
+            jr z, .vege
+            out (0F8h), a           ; 80h: UPLOAD_RAW, a hossza és legfeljebb 16 KB adat; 83h: UNZX1_RAW
+            inc hl
+            ld bc, 5 * 256 + 0F9h
+            otir
+            cp 80h
+            ld b, 1
+            jr nz, .ki              ; (a cél felső bájtja)
+            ld bc, (4004h)
+            push bc
+            call olvas
+            pop de
+            ret nz
+            ld hl, 4000h
+            ld c, 0F9h
+            ld b, e
+            ld a, e
+            or a
+            jr z, .o
+            inc d
+.o:         otir
+            dec d
+            jr nz, .o
+            jr .d
+.ki:        ld bc, 1
+            call olvas
+            ret nz
+            ld a, (4000h)
+            out (0F9h), a
+            jr .d
+.vege:      ld a, 1
+            rst 30h
+            db 3
+            halt                    ; amíg kicsomagol, nem rajzol (a 0. bit 1): az első rajzolásig vár, legfeljebb 2 mp-et
+            halt
+            ld de, 2 * 250
+.v:         ld b, 200               ; 4 ezredmásodperc
+.w:         in a, (0F8h)
+            rrca
+            jr nc, .kesz
+            djnz .w
+            dec de
+            ld a, d
+            or e
+            jr nz, .v
+.kesz:      ld (ido_db), de
+            xor a
+            ret
+ido_db:     dw 0
+
+; ---- 2dfx ------------------------------------------------------------------------------------------------------
+; A = parancs, E = paraméter
+par1:       out (0F8h), a
+            ld a, e
+            out (0F9h), a
+            ret
+; ébresztés -> Z: itt van
+kartya_be:  ld e, 1
+            ld a, 50h
+            call par1
+            ld b, 60
+.v:         in a, (0F8h)
+            bit 6, a
+            jr z, .van
+            halt
+            djnz .v
+            or 1
+            ret
+.van:       ld a, 8Fh               ; SYS_RESET
+            out (0F8h), a
+            halt
+            ld b, 60
+.r:         in a, (0F8h)
+            bit 0, a
+            jr nz, .kesz
+            halt
+            djnz .r
+            or 1
+            ret
+.kesz:      ld a, 48h               ; a 8-as szín átlátszó
+            out (0F8h), a
+            ld e, 1                 ; felkiáltójel, ha nem fér bele egy képkockába
+            ld a, 52h
+            call par1
+            xor a
+            ret
+
+; a sprite-ok állandó adatai: jelzők, szélesség, magasság
+spr_be:     ld hl, sp_allando
+            ld b, 1
+            ld d, S_TAJ
+            call .csop
+            ld b, N_FELHO
+            ld d, S_FELHO
+            call .csop
+            push hl
+            ld b, 16
+            ld d, S_HATUL
+            call .csop
+            pop hl
+            ld b, 16
+            ld d, S_ELOL
+.csop:      push hl
+            push bc
+            ld a, d
+            inc d
+            out (0F8h), a
+            ld bc, 9 * 256 + 0F9h
+            otir
+            pop bc
+            pop hl
+            djnz .csop
+            ld bc, 9
+            add hl, bc
+            ret
+sp_allando: db 0, 0, 0, 0, 0, 0, 80h, 192, 240
+            db 0, 0, 0, 0, 0, 24h, 80h, 80, 56
+            db 0, 0, 0, 0, 0, 20h, 80h, 24, 21
+
+; ---- kép: a NICK sorparaméter-táblája -----------------------------------------------------------------------
+kep_be:     ld a, 0FCh
+            out (0B2h), a
+            ld hl, lpt
+            ld de, 8000h + LPT
+            ld bc, lpt_v - lpt
+            ldir
+            xor a
+            out (80h), a            ; FIXBIAS: a 8-15. szín a nyolc sötét
+            out (81h), a            ; fekete keret
+            ld a, (LPT >> 4) & 0FFh
+            out (82h), a
+            ld a, LPT >> 12 | 0C0h
+            out (83h), a
+            ld a, 0C3h
+            ld (38h), a
+            ld hl, irq
+            ld (39h), hl
+            im 1
+            ld a, 30h               ; csak a képmegszakítás
+            out (0B4h), a
+            ret
+            MACRO LPB sorok, mod, bal, jobb, cim
+            db 256 - sorok, mod, bal, jobb
+            dw cim, 0
+            db 0, 49h, 92h, 0DBh, 24h, 6Dh, 0B6h, 0FFh
+            ENDM
+lpt:        LPB 24, 12h, 63, 0, 0
+            LPB 240, 52h, 15, 47, 0                 ; PIXEL, 16 szín, soronként 64 bájt
+            LPB 23, 92h, 63, 0, 0                   ; alul a megszakítás
+            LPB 3, 10h, 63, 0, 0
+            LPB 2, 10h, 6, 63, 0
+            LPB 1, 10h, 63, 32, 0
+            LPB 19, 13h, 63, 0, 0                   ; és elölről
+lpt_v:
+LP_CIM      equ 8000h + LPT + 16 + 4
+
+; a kép alján: a kész sprite-adatok a kártyának
+irq:        push af
+            push bc
+            push hl
+            ld a, 30h
+            out (0B4h), a
+            ld a, (kesz)
+            or a
+            jr z, .vege
+            ld hl, lista
+            ld a, (lista_db)
+.s:         or a
+            jr z, .k
+            dec a
+            ld b, (hl)
+            inc hl
+            ld c, 0F8h
+            out (c), b
+            inc c
+            ld b, 6
+            otir
+            jr .s
+.k:         ld (kesz), a
+.vege:      pop hl
+            pop bc
+            pop af
+            ei
+            ret
+
+; ---- játék -------------------------------------------------------------------------------------------------------
+csapas:
+uj_jatek:   di
+            ld sp, verem
+            ld a, (elso)
+            or a
+            jr nz, .nem
+            inc a
+            ld (elso), a
+            ld hl, valt
+            ld de, valt_m
+            ld bc, valt_v - valt
+            ldir
+.nem:       ld hl, valt_m
+            ld de, valt
+            ld bc, valt_v - valt
+            ldir
+            ld hl, sajat
+            ld de, sajat + 1
+            ld bc, sajat_v - sajat - 1
+            ld (hl), 0
+            ldir
+            ld hl, pont
+            ld b, 7
+.p:         ld (hl), '0'
+            inc hl
+            djnz .p
+            call neh_be
+            ld hl, hullamok
+            ld (hull_p), hl
+            ld hl, felhok
+            ld (felho_p), hl
+            ld hl, h_valt
+            ld (valt_p), hl
+            ld hl, KEZDO_SOR * 8 & 0FFFFh           ; a táj címe: * 96
+            ld (taj_y), hl
+            ld a, 0FCh
+            ld (hud_lap), a
+            ld (lat_lap), a
+            call lap_ir
+            call spr_be
+            call felho_be           ; ami már az induló képen is látszik
+            ei
+
+kor:        ld hl, 0
+.v:         inc hl
+            ld a, (kesz)
+            or a
+            jr nz, .v
+            ld (szabad), hl
+            call gorget
+            call bemenet
+            ld (nyers), a
+            ld a, (allapot)
+            or a
+            jr z, .j
+            xor a
+            ld (gombok), a
+.j:         call hajo
+            call felhoben
+            call arc
+            call lovesek
+            call roncs
+            call ellenseg
+            call golyok
+            call targy
+            call villam
+            call vege
+            call kep_lista
+            ld a, 1
+            ld (kesz), a
+            call kijelzo_frissit
+            ld a, (uj_gomb)
+            bit 3, a
+            jr z, kor
+; ESC: vissza a géphez
+            di
+            ld a, 8Fh
+            out (0F8h), a
+            ld a, (puffer)
+            out (0B1h), a
+            ld hl, .r
+            ld de, 4000h
+            ld bc, .rv - .r
+            ldir
+            jp 4000h
+.r:         xor a
+            out (0B0h), a
+            jp 0
+.rv:
+
+; képkockánként 1 képpont, 8-onként új sor lép be
+gorget:     ld a, (fo)
+            or a
+            ret nz
+            ld hl, (taj_y)
+            dec hl
+            ld (taj_y), hl
+            ld hl, (sor)
+            dec hl
+            dec hl
+            ld a, h
+            or l
+            ld hl, finom
+            ld a, (hl)
+            inc a
+            and 7
+            ld (hl), a
+            jr nz, .n
+            ld hl, (sor)
+            dec hl
+            ld (sor), hl
+            ld hl, (megtett)
+            inc hl
+            ld (megtett), hl
+            ld a, 1
+            ld (uj_sor), a
+            call valt_be
+.n:         ld hl, hatter_db        ; a másik háttér: előbb a műszerfala készül el, aztán vált
+            ld a, (hl)
+            or a
+            jr z, .f
+            dec (hl)
+            jr nz, .f
+            ld a, (hud_lap)
+            ld (lat_lap), a
+            call lap_ir
+.f:         ld ix, felho_t          ; a felhők a tájjal együtt
+            ld b, N_FELHO
+            ld de, 4
+.fk:        ld l, (ix + 1)
+            ld h, (ix + 2)
+            ld a, h
+            or l
+            jr z, .fn
+            inc hl
+            ld (ix + 1), l
+            ld (ix + 2), h
+            ld a, h
+            dec a
+            jr nz, .fn
+            ld a, l
+            cp 297 - 256
+            jr c, .fn
+            ld (ix + 1), 0
+            ld (ix + 2), 0
+.fn:        add ix, de
+            djnz .fk
+            jr felho_be
+; jön-e felhő ezzel a sorral: hely = a teteje a képen + 56, a táblában + 1 (0: szabad)
+felho_be:   ld hl, (felho_p)
+            ld e, (hl)
+            inc hl
+            ld d, (hl)
+            inc hl
+            ld bc, (sor)
+            ex de, hl
+            or a
+            sbc hl, bc
+            ret c
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            inc hl
+            ld (.hely + 1), hl
+            ld a, (de)              ; oszlop
+            inc de
+            ld (felho_p), de
+            ld c, a
+            ld hl, felho_t + 1
+            ld b, N_FELHO
+.k:         ld a, (hl)
+            inc hl
+            or (hl)
+            dec hl
+            jr z, .van
+            ld de, 4
+            add hl, de
+            djnz .k
+            ret
+.van:       ld de, (.hely + 1)
+            ld (hl), e
+            inc hl
+            ld (hl), d
+            dec hl
+            dec hl
+            ld (hl), c
+            jr felho_be             ; (ugyanabban a sorban több is lehet)
+.hely:      ld hl, 0                ; (csak tároló)
+valt_be:    ld hl, (valt_p)
+            ld e, (hl)
+            inc hl
+            ld d, (hl)
+            inc hl
+            ld bc, (sor)
+            ex de, hl
+            or a
+            sbc hl, bc
+            ret nz
+            ld a, (de)
+            inc de
+            ld (valt_p), de
+            add a, 0FCh
+            ld (hud_lap), a
+            ld a, 12
+            ld (hatter_db), a
+            ld a, 1                 ; mindent újra rajzol
+            ld (pont_uj), a
+            ld (fegy_uj), a
+            ld (hajo_uj), a
+            ld a, 0FFh
+            ld (csik_volt), a
+            ret
+; a lat_lap szegmens látszik
+lap_ir:     ld a, 0FCh
+            out (0B2h), a
+            ld a, (lat_lap)
+            rrca
+            rrca
+            and 0C0h
+            ld (LP_CIM + 1), a
+            ret
+
+; B = X, C = Y (sprite-koordináta) -> Z: a közepe felhőben van
+felho_e:    ld a, c
+            sub 11
+            jr c, .nem
+            ld e, a
+            ld a, (finom)
+            ld d, a
+            ld a, e
+            sub d
+            jr c, .nem
+            rrca
+            rrca
+            rrca
+            and 1Fh
+            ld e, a
+            ld d, 0
+            ld hl, (sor)
+            add hl, de
+            ld d, h
+            ld e, l
+            add hl, hl
+            add hl, de
+            ld de, maszk
+            add hl, de
+            ld a, b
+            sub 12
+            rlca
+            rlca
+            and 3
+            ld e, a
+            ld d, 0
+            add hl, de
+            ld a, b
+            sub 12
+            rrca
+            rrca
+            rrca
+            and 7
+            ld b, a
+            inc b
+            ld a, (hl)
+.b:         rlca
+            djnz .b
+            ccf
+            sbc a, a
+            ret
+.nem:       or 1
+            ret
+
+; ---- a képkocka sprite-jai: parancs, jelzők, X, Y, cím (3) ------------------------------------------------------
+kep_lista:  xor a
+            ld (lista_db), a
+            ld iy, lista
+            ld a, (r_font)          ; éjszaka vagy nappal
+            cp F_FENY
+            ld a, 0
+            jr nz, .ej
+            ld a, 10h
+.ej:        ld (vilagos), a
+            ld hl, (taj_y)          ; * 96
+            ld d, h
+            ld e, l
+            xor a
+            add hl, hl
+            rla
+            add hl, de
+            adc a, 0                ; * 3
+            ld b, 5
+.sz:        add hl, hl
+            rla
+            djnz .sz
+            ld b, a
+            ld a, (vilagos)
+            add a, b
+            ld (iy), S_TAJ
+            ld (iy + 1), 80h
+            ld (iy + 2), KP_X
+            ld (iy + 3), KP_Y
+            ld (iy + 4), l
+            ld (iy + 5), h
+            ld (iy + 6), a
+            call kov
+            ld ix, felho_t
+            ld bc, N_FELHO * 256 + S_FELHO
+.f:         push bc
+            ld l, (ix + 1)
+            ld h, (ix + 2)
+            ld a, h
+            or l
+            jr nz, .fv
+            ld a, (ix + 3)          ; most tűnt el?
+            or a
+            jr z, .fk
+            ld (ix + 3), 0
+            ld (iy), c
+            ld (iy + 1), 0
+            call kov
+            jr .fk
+.fv:        ld (ix + 3), 1
+            dec hl                  ; felülről belógó: a kép fölött a keret takarja (Y >= 0 kell: KP_Y)
+            ld de, KP_Y - 56
+            add hl, de
+            ld de, 2400h            ; a rajza
+            bit 7, h
+            jr z, .p
+            ld a, l                 ; a felső -HL sora kimarad
+            neg
+            ld hl, 0
+            push hl
+            ld l, a
+            ld d, h
+            ld e, l
+            add hl, hl
+            add hl, hl
+            add hl, de              ; * 40
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            ex de, hl
+            pop hl
+            jr .pc
+.p:         ld de, 0
+.pc:        ld (iy), c
+            ld (iy + 3), l
+            ld a, h
+            rlca
+            rlca
+            rlca
+            and 8
+            or 80h
+            ld b, a
+            push de
+            ld a, (ix)              ; X = oszlop * 16
+            ld l, a
+            ld h, 0
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            ld de, KP_X
+            add hl, de
+            pop de
+            ld (iy + 2), l
+            ld a, h
+            add a, a
+            add a, a
+            add a, a
+            add a, a
+            or b
+            ld (iy + 1), a
+            ld (iy + 4), e
+            ld a, (vilagos)
+            add a, d
+            ld (iy + 5), a
+            ld (iy + 6), 24h
+            call kov
+.fk:        pop bc
+            inc c
+            ld de, 4
+            add ix, de
+            dec b
+            jp nz, .f
+; a játék 16 sprite-ja: a s_elo szerint a felhő mögött vagy előtt
+            ld b, 16
+            ld c, 0
+.s:         push bc
+            ld b, 0
+            ld hl, volt
+            add hl, bc
+            ld d, (hl)              ; D = ahol most látszik (0: sehol)
+            push hl
+            ld hl, s_be
+            add hl, bc
+            ld a, (hl)
+            or a
+            ld e, 0
+            jr z, .hol
+            ld hl, s_elo
+            add hl, bc
+            ld a, (hl)
+            or a
+            ld a, S_HATUL
+            jr z, .mog
+            ld a, S_ELOL
+.mog:       add a, c
+            ld e, a
+.hol:       pop hl
+            ld (hl), e
+            ld a, d
+            or a
+            jr z, .uj
+            cp e
+            jr z, .uj
+            ld (iy), d              ; a régi helyéről eltűnik
+            ld (iy + 1), 0
+            call kov
+.uj:        ld a, e
+            or a
+            jr z, .sk
+            ld (iy), a
+            ld hl, s_x
+            add hl, bc
+            add hl, bc
+            ld a, (hl)
+            ld de, 32
+            add hl, de
+            ld d, (hl)              ; Y
+            push af
+            ld hl, s_faz
+            add hl, bc
+            ld e, (hl)
+            sub 192                 ; a műszerfal elé lógna: a levágott változat
+            jr nc, .lv
+            xor a
+.lv:        cp 13
+            jr c, .lj
+            ld a, 12
+.lj:        ld b, a                 ; 4000h-nként egy
+            rrca
+            rrca
+            and 0C0h
+            add a, e
+            ld (iy + 5), a
+            ld a, b
+            rrca
+            rrca
+            and 3
+            add a, 20h
+            ld (iy + 6), a
+            ld (iy + 4), 0
+            pop af
+            ld l, a                 ; X: KP_X + (x - 24) * 2
+            ld h, 0
+            add hl, hl
+            ld bc, KP_X - 48
+            add hl, bc
+            ld (iy + 2), l
+            ld a, h
+            add a, a
+            add a, a
+            add a, a
+            add a, a
+            or 80h
+            ld b, a
+            ld a, d
+            add a, KP_Y - 21
+            ld (iy + 3), a
+            jr nc, .y8
+            set 3, b
+.y8:        ld (iy + 1), b
+            call kov
+.sk:        pop bc
+            inc c
+            dec b
+            jp nz, .s
+            ret
+kov:        push de
+            ld de, 7
+            add iy, de
+            pop de
+            ld hl, lista_db
+            inc (hl)
+            ret
+
+; ---- irányítás -> A, (gombok): b0 jobbra, b1 balra, b2 fel, b3 ESC, b4 le, b5 tűz, b6 Arc --------------------------
+bemenet:    ld d, 0
+            ld hl, bill_t
+.k:         ld a, (hl)
+            cp 255
+            jr z, .joy
+            inc hl
+            out (0B5h), a
+            in a, (0B5h)
+            cpl
+            and (hl)
+            inc hl
+            jr z, .n
+            ld a, d
+            or (hl)
+            ld d, a
+.n:         inc hl
+            jr .k
+.joy:       ld bc, 5 * 256          ; külső botkormány: 0 tűz (1. bit: a második gomb), 1 fel, 2 le, 3 balra, 4 jobbra
+            ld hl, joy_t
+.j:         ld a, c
+            out (0B5h), a
+            in a, (0B6h)
+            rrca
+            jr c, .jn
+            ld a, d
+            or (hl)
+            ld d, a
+.jn:        inc hl
+            inc c
+            djnz .j
+            xor a
+            out (0B5h), a
+            in a, (0B6h)
+            bit 1, a
+            jr nz, .m
+            set 6, d
+.m:         ld hl, gomb_v
+            ld a, (hl)
+            cpl
+            and d
+            ld (hl), d
+            ld (uj_gomb), a
+            ld a, d
+            ld (gombok), a
+            ret
+; sor, bit, gomb: nyilak, WASD, SPACE, CTRL / ALT / ENTER, ESC
+bill_t:     db 7, 04h, 1,  7, 20h, 2,  7, 08h, 4,  7, 02h, 10h
+            db 1, 08h, 1,  1, 40h, 2,  2, 40h, 4,  1, 20h, 10h
+            db 8, 40h, 20h,  1, 80h, 40h,  7, 0C0h, 40h,  3, 80h, 8,  255
+joy_t:      db 20h, 4, 10h, 2, 1
+gomb_v:     db 0
+uj_gomb:    db 0
+
+; ---- ami ebben a próbában nincs: hang, egér, főellenség -----------------------------------------------------------
+go_kezd:
+zaro_zene:
+hg_zene:
+hg_effekt:
+eg_gyors:
+ovl_arc:    ret
+ovl_mozg:   ld a, (ix + 3)
+            or a
+            ret
+eg_told:    ld d, 0
+            ret
+eg_px:      dw 0
+eg_py:      dw 0
+csalas:     db 0
+ov_ossz:    dw 0
+ov_lott:    dw 0
+F_EJ        equ 8
+F_FENY      equ 12
+F_TERKEP    equ 48
+TERKEP      equ 0
+            include "jatek.inc"
+            include "adat.inc"
+
+elso:       db 0
+vilagos:    db 0
+hud_lap:    db 0FCh                 ; ide rajzol a műszerfal
+lat_lap:    db 0FCh                 ; ez látszik
+taj_y:      dw 0                    ; a kép teteje a tájban, képpont
+felho_p:    dw 0
+valt_p:     dw 0
+sajat:                              ; új játéknál nullák
+felho_t:    ds 4 * N_FELHO          ; oszlop, hely + 1 (2), látszott-e
+volt:       ds 16
+sajat_v:
+lista_db:   db 0
+lista:      ds 7 * (1 + N_FELHO + 32)
+valt_m:     ds valt_v - valt
+prog_v:
+            ds 100
+verem:
+            assert $ <= 4000h
