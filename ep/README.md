@@ -1,4 +1,6 @@
-# Night Lightning – Enterprise 128 + 2dfx (próba)
+# Night Lightning – Enterprise 128 + 2dfx (próba, a mentett változat NICK-háttérrel)
+
+**Az újabb változat az [`ep2/`](../ep2/README.md)-ben van**, ott a hátteret is a 2dfx rajzolja. A kettő fájljait ne keverjük: a nevük azonos.
 
 Mind az öt pálya (DEAD COLONY, CRYSTAL SHAFTS, METHANE SEA, THE FOUNDRY, THE CORE) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
 pályaváltással. Utána jön a befejezés a görgetett szöveggel. Van címkép három nehézséggel, szünet, ranglista és bemutató.
@@ -9,7 +11,7 @@ pályaváltással. Utána jön a befejezés a görgetett szöveggel. Van címké
   a nyilakkal, joystickkal lehet beírni, a SPACE vagy az ENTER fejezi be.
 - A ranglista a `NIGHTEP.SCR` fájlba mentődik ugyanarra a meghajtóra; ha nem lehet írni, kikapcsolásig marad meg.
 - A 2dfx kártyát Vaczkó Károly készítette.
-- **Letöltés:** [`night_lightning_ep128_teszt.zip`](../jatek/night_lightning_ep128_teszt.zip), benne a rendes játék és a tesztváltozat.
+- **Letöltés:** [`night_lightning_ep128_nick_hatter_teszt.zip`](../jatek/korabbi/night_lightning_ep128_nick_hatter_teszt.zip), benne a rendes játék és a tesztváltozat.
 - **Tesztváltozat:** `NIGHTEPT.COM`, a `NIGHT*.DAT` fájlok közösek. A gombjai a [`TESZT.TXT`](TESZT.TXT)-ben (1-6 a címképen, I B N U K G játék közben), a kódja a
   [`teszt.inc`](teszt.inc)-ben. A `NIGHTEP.COM`-ban ezek nincsenek benne.
 - A RESET gomb és a kilépés is a BASIC-be visz vissza.
