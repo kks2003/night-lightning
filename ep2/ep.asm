@@ -737,6 +737,7 @@ kor:        ld hl, 0
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
+            call ovl_hud
             ld a, (uj_gomb)
             bit 3, a
             call nz, szunet
@@ -1436,6 +1437,12 @@ ovl_felho:  dw felhok
 ovl_valt:   dw h_valt
 ovl_demo:   jp demo_jatek           ; a bemutató, csak az 1. pályán
 ovl_demoir: jp demo_ir
+            IF RESZ < 6
+ovl_hud:    jp hudfx                ; apró mozgások a műszerfalon
+            ELSE
+ovl_hud:    ret
+            ds 2
+            ENDIF
             include "palya.inc"
             IF RESZ != 4
 fo_ossze:
@@ -1443,6 +1450,7 @@ fo_ossze:
             ENDIF
             IF RESZ < 6
             include "fonok.inc"
+            include "hudfx.inc"
             ENDIF
             IF RESZ == 1
             include "palya1.inc"

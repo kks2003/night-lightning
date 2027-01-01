@@ -7,6 +7,8 @@ Az [`ep/`](../ep/README.md) továbbvitele. A kettő `.COM` és `.DAT` fájljait 
 - A csillogás ([`szikra.inc`](szikra.inc)) és a villámmal szétnyíló kép ([`nyil.inc`](nyil.inc)) is háttér-2DPT-vel készül.
   A villám és a vágás két széle előre megrajzolt kép ([`villam.py`](villam.py)), képkockánként négy `CROP_BLIT` húzza szét.
 - A NICK csak a műszerfalat rajzolja, ezért egy videoszegmens elég: a program összesen 3 szegmenst tart meg.
+- **Apró mozgások a műszerfalon** ([`hudfx.inc`](hudfx.inc)): a logó villanása és a feliraton végigfutó fény, a teli ARC csíkjában futó fény, a hajók
+  lángja. Csak akkor rajzol, ha az előző képkockából maradt rá idő.
 - A megszakítás 25 sorral a képváltás előtt jön, hogy a sprite-lista kiérjen. Az `ep/`-ben a lista vége egy képpel később látszott.
 - A tesztváltozatban be van kapcsolva a kártya villogó felkiáltójele (`render_overrun`), a rendes játékban nincs.
 

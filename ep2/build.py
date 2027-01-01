@@ -210,6 +210,12 @@ ki("vegso.inc", "".join(k[k.index(a):k.index(b)] for a, b in (("; robbanások: t
 # ---- a kettényílás: a villám képeinek helye és a szétcsúszás menete ----------------------------------------------------------
 ki("nyilas.inc", villam.allandok(palyak.NYILAS))
 
+# ---- a műszerfal apró mozgásai (hudfx.inc) ----------------------------------------------------------------------------------
+m = hud.panelra(vilag.muszer())
+r = m[168:196, 4:28]
+v = np.where(np.isin(r, (6, 14)), 15, np.where(np.isin(r, (1, 3, 9)), 11, r))    # villanás: fehér villám, világos hold
+ki("hudkep.inc", "".join("%s:\n" % q + db(nick(k)) for q, k in (("hf_vill", v), ("hf_rend", r), ("hf_szov", m[198:226]), ("hf_ikon", m[72:82, 26:32]))))
+
 # ---- a program adatai -----------------------------------------------------------------------------------------------------
 csempe.tvc_bajtok = nick                        # a műszerfal rajzai is a NICK formájában
 import zlib                                     # noqa: E402,F401
