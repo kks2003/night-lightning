@@ -1,6 +1,7 @@
-; ---- az 1. pályának nincs saját kódja ------------------------------------------------------------------------------
+; ---- az 1. pálya saját kódja: a bemutató (a ../proba/demo.asm) --------------------------------------------------------
 sajat_mozg: scf
 kristalyok:
 fo_mozgo:
-viz:
-kezdet:     ret
+viz:        ret
+kezdet      equ demo_kezd
+            include "demo.inc"

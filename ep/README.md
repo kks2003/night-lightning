@@ -1,13 +1,14 @@
 # Night Lightning – Enterprise 128 + 2dfx (próba)
 
 Mind az öt pálya (DEAD COLONY, CRYSTAL SHAFTS, METHANE SEA, THE FOUNDRY, THE CORE) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
-pályaváltással. Utána jön a befejezés a görgetett szöveggel. Menü és ranglista még nincs: a befejezés után elölről indul.
+pályaváltással. Utána jön a befejezés a görgetett szöveggel. Van címkép három nehézséggel, szünet, ranglista és bemutató.
 
-- Kell hozzá: Enterprise 128, 2dfx kártya, és a nyolc fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`, `NIGHT3.DAT`, `NIGHT4.DAT`, `NIGHT5.DAT`, `NIGHT6.DAT`) egy meghajtón.
+- Kell hozzá: Enterprise 128, 2dfx kártya, és a kilenc fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`, `NIGHT3.DAT`, `NIGHT4.DAT`, `NIGHT5.DAT`, `NIGHT6.DAT`, `NIGHT7.DAT`) egy meghajtón.
 - SD-kártyáról (SDEXT, FAT12-es partíció): `:F:`, aztán `LOAD "NIGHTEP.COM"`.
-- Irányítás: nyilak, WASD vagy joystick; SPACE lövés; CTRL, ALT vagy ENTER Arc; ESC kilép.
+- Irányítás: nyilak, WASD vagy joystick; SPACE lövés; CTRL, ALT vagy ENTER Arc; ESC szünet, a címképen kilépés. A nevet a ranglistába billentyűről vagy
+  a nyilakkal, joystickkal lehet beírni, a SPACE vagy az ENTER fejezi be.
+- A ranglista a `NIGHTEP.SCR` fájlba mentődik ugyanarra a meghajtóra; ha nem lehet írni, kikapcsolásig marad meg.
 - A 2dfx kártyát Vaczkó Károly készítette.
-- Hátravan: menü, szünet, ranglista.
 - Fordítás: `python3 ep/build.py` (kell: sjasmplus, gcc, numpy, pillow, scipy) → `ep/build/`.
 
 A táj egyetlen nagy 2dfx sprite, a felhők és a gépek fölötte külön sprite-ok; a műszerfal a NICK 16 színű képe.
@@ -25,3 +26,4 @@ A 4. pályán a táj mögött 16 soronként egy-egy sáv-sprite mozog (folyó f�
 ([`palya4.inc`](palya4.inc)). Az 5. pálya plazmája, villámkapui és forgó jelei ugyanilyen sávok, a villámoszlop egy sprite
 ([`palya5.inc`](palya5.inc)). A befejezés ugyanilyen
 fájl, mint egy pálya: a képei a [`befejezes.py`](befejezes.py)-ban készülnek, a menete a [`palya6.inc`](palya6.inc). A pályaváltás: [`nyil.inc`](nyil.inc).
+A menü is ilyen fájl (`NIGHT7.DAT`): a képei a [`cimlap.py`](cimlap.py)-ban, a menete a [`menu.inc`](menu.inc)-ben; a szünet a [`szunet.inc`](szunet.inc).

@@ -37,7 +37,7 @@ bem_indit:  ld hl, (bem_ker)
             exx
             pop hl
             exx
-            ld a, 1Fh                   ; 250000 / 32
+.hang:      ld a, 1Fh                   ; 250000 / 32
             out (0A0h), a
             xor a
             out (0A1h), a
@@ -89,6 +89,19 @@ bem_b:      ex af, af'
             ex af, af'
             jp irq_besz
             assert high bem_a == high $
+; szünet: megáll, a mutató az árnyék-HL-ben marad; folytatás: bem_indit.hang (letiltott megszakítással)
+bem_megall: ld a, (3Ah)
+            cp high bem_a
+            ret nz
+            ld (bem_all), a
+            ld hl, irq
+            ld (39h), hl
+            ld a, 30h
+            out (0B4h), a
+            xor a
+            out (0A7h), a
+            ret
+bem_all:    db 0                        ; nem 0: a szünet előtt szólt
 ; képkockánként
 bem_fogy:   ld hl, bem_k
             dec (hl)

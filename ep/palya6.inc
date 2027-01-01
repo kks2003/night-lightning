@@ -10,39 +10,8 @@ fo_mozgo:
 viz:        ret
 kezdet:     di
             ld sp, verem
-            xor a
-.ki:        out (0F8h), a               ; minden sprite ki
-            ld b, a
-            xor a
-            out (0F9h), a
-            ld a, b
-            inc a
-            cp 64
-            jr nz, .ki
-            ld hl, vs_meret
-.m:         ld a, (hl)
-            or a
-            jr z, .mv
-            push hl
-            inc hl
-            ld d, (hl)
-            inc hl
-            ld e, (hl)
-            ld l, a
-            call spr_meret
-            pop hl
-            inc hl
-            inc hl
-            inc hl
-            jr .m
-.mv:        ld b, 16
-            ld l, S_ELOL
-.s:         push bc
-            ld de, 24 * 256 + 21
-            call spr_meret
-            pop bc
-            inc l
-            djnz .s
+            call spr_ki
+            call ret_be
             ld hl, s_be
             ld b, 16
 .b:         ld (hl), 0
@@ -545,10 +514,7 @@ vs_vege:    ld sp, verem
             di
             ld a, 1
             call kep_sotet
-            xor a
-            ld (palya), a
-            ld (atvitt + 2), a
-            jp csapas.toltes
+            jp csapas.rang
 pisla:      ld hl, ido
             inc (hl)
             call csill_pal
@@ -563,73 +529,6 @@ vs_varj:    call vs_var
             bit 3, a
             ret z
             jp vs_vege
-vs_var:     push bc
-            push ix
-            ld hl, vs_h
-            ld de, lista
-            ld bc, 63
-            ldir
-            ld iy, lista + 63
-            ld a, 9
-            ld (lista_db), a
-            ld bc, 0
-.s:         ld a, S_ELOL
-            add a, c
-            ld (iy), a
-            ld hl, s_be
-            add hl, bc
-            ld a, (hl)
-            or a
-            jr z, .ki
-            ld hl, s_faz
-            add hl, bc
-            ld a, (hl)
-            ld (iy + 4), b
-            ld (iy + 5), a
-            ld (iy + 6), 20h
-            ld hl, s_x
-            add hl, bc
-            add hl, bc
-            ld a, (hl)
-            ld de, 32
-            add hl, de
-            ld d, (hl)
-            ld l, a
-            ld h, b
-            add hl, hl
-            push de
-            ld de, KP_X - 48
-            add hl, de
-            pop de
-            ld (iy + 2), l
-            ld a, h
-            rlca
-            rlca
-            rlca
-            rlca
-            or 80h
-            ld e, a
-            ld a, d
-            add a, KP_Y - 21
-            ld (iy + 3), a
-            jr nc, .y8
-            set 3, e
-.y8:        ld a, e
-.ki:        ld (iy + 1), a
-            call kov
-            inc c
-            ld a, c
-            cp 16
-            jr nz, .s
-            ld a, 1
-            ld (kesz), a
-.v:         ld a, (kesz)
-            or a
-            jr nz, .v
-            call lap_ir
-            pop ix
-            pop bc
-            ret
 ; a pontszám a szöveg rajzába, a bevezető nullák nélkül
 pont_ir:    ld hl, pont
             ld c, 0                     ; hányadik jegy
@@ -708,6 +607,8 @@ pont_ir:    ld hl, pont
             jr nz, .k
             ret
 vs_meret:   db 1, 128, 240, 2, 128, 240, 3, 128, 240, 4, 128, 240, 5, 160, 160, 6, 128, 240, 7, 128, 240, 8, 128, 16, 9, 128, 16, 0
+rt_db:      db 9
+spr_alap:   db S_ELOL
 ; a rétegek: parancs, jelzők, X, Y, cím
 vs_h:       db 1, 80h, KP_X, KP_Y, 0, 0, 0                          ; a háttér két fele: csíkok, csillagok
             db 2, 90h, low (KP_X + 256), KP_Y, 0, 0, 0
@@ -728,4 +629,5 @@ hely:       dw 0
 vs_tuz:     ds 20
 villan:     db 0
 vs_hol:     dw vs_ut
+            include "keret.inc"
             include "vegso.inc"         ; tuzek, hajo_v

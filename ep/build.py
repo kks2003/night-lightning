@@ -22,6 +22,7 @@ import csempe                                   # noqa: E402
 import hud                                      # noqa: E402
 import palyak                                   # noqa: E402
 import befejezes                                # noqa: E402
+import cimlap                                   # noqa: E402
 import vilag                                    # noqa: E402
 import zaro                                     # noqa: E402
 from palyak import B, EP, PALYAK, db, ki, nick  # noqa: E402
@@ -225,10 +226,31 @@ ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_R
     SOR - 30, SOR, zaro.T0 + zaro.SOROK, zaro.T0, *map(len, besz), len(PALYAK))
    + "felho_m:\n" + db(np.packbits((vilag.felho()[2].reshape(7, 8, 10, 8) > .35).mean((1, 3)) > .5, axis=1).tobytes()) + "h_adat:\n" + db(eredeti[1]) + cim + "\n" + tobbi + "\n" + "            align 256\nszinusz:\n" + db(szin, 16))
 
+ki("menu_tvc.inc", cimlap.forras())
+d = cimlap.olvas("demo.asm")
+i, j = d.index("            ld a, 2\n            call lap\n"), d.index("            ld hl, DEMO_IDO\n")
+d = d[:i] + "            call demo_rajz\n" + d[j:]
+d = csere(d, "            jp ujcim\n", "            jp menube\n")
+d = csere(d, 'demo_kep:   incbin "build/demo.zx7"', """; a felirat a GAME OVER sprite-jainak helyére, a kártya memóriájába
+demo_rajz:  ld a, 80h
+            out (0F8h), a
+            ld hl, .c
+            ld bc, 5 * 256 + 0F9h
+            otir
+            ld hl, demo_kep
+            otir
+            otir
+            otir
+            ret
+.c:         db 0, K_SZOV, 20h, 0, 3
+""")
+ki("demo.inc", d + cimlap.demo())
+URES = "".join("%-11s equ 0\n" % q for q in ("FO_HP0", "FO_HP1", "FO_HP2", "hullamok", "felhok", "h_valt"))
 with ProcessPoolExecutor(4) as tobb:
     keszek = list(tobb.map(palyak.keszit, range(1, len(PALYAK) + 1)))
 keszek.append((befejezes.hatterek(), *palyak.tomorit(len(PALYAK) + 1, befejezes.rajzok()), befejezes.adat()
-               + "FO_HP0      equ 0\nFO_HP1      equ 0\nFO_HP2      equ 0\nhullamok    equ 0\nfelhok      equ 0\nh_valt      equ 0\nhz_zene     equ hz_szokes\n"))
+               + URES + "hz_zene     equ hz_szokes\n"))
+keszek.append((cimlap.hatterek(), *palyak.tomorit(len(PALYAK) + 2, cimlap.rajzok()), cimlap.adat() + URES + "hz_zene     equ hz_intro\n"))
 kozos = None
 for n, (hatter, tomor, bont, tablak) in enumerate(keszek, 1):
     ki("palya.inc", tablak)

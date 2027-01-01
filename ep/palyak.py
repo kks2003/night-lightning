@@ -355,8 +355,8 @@ def rajzok(n):
 
 
 def tar(n):
-    """a befejezésé (6.) a 3. pálya rétegei után fér el"""
-    return TAR + (n - 1) * TAR_H if n < 6 else 0x790000
+    """a befejezésé (6.) a 3. pálya rétegei után fér el, a menüé (7.) utána"""
+    return TAR + (n - 1) * TAR_H if n < 6 else {6: 0x790000, 7: 0x7E8000}[n]
 
 
 def tomorit(n, reszek):
@@ -375,7 +375,7 @@ def tomorit(n, reszek):
             bont += (tar(n) + len(tomor)).to_bytes(3, "little") + c.to_bytes(3, "little")
             tomor += t[p + 4:p + 4 + h]
             p, c = p + 4 + h, c + DARAB
-    assert len(bont) <= 16 * 6 and len(tomor) <= (TAR_H if n < 6 else 0x70000), (len(bont) // 6, len(tomor))
+    assert len(bont) <= 16 * 6 and len(tomor) <= (TAR_H - 0x10000 if n < 6 else {6: 0x58000, 7: 0x18000}[n]), (len(bont) // 6, len(tomor))
     return tomor, bont
 
 

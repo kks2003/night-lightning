@@ -22,7 +22,7 @@ S_FELHO     equ 39
 S_ELOL      equ 43
 N_FELHO     equ 4
 
-start:      ld sp, 100h
+start:      di                          ; az EXOS 2.0 és 2.1 hibája: még az SP beállítása előtt befuthat egy megszakítás
             ld sp, verem
             ei
             call ablak
@@ -38,15 +38,19 @@ start:      ld sp, 100h
             ld de, exos_it
             ld bc, 3
             ldir
+            ld hl, valt                 ; a változók kezdőértéke
+            ld de, valt_m
+            ld bc, valt_v - valt
+            ldir
             call betolt
-            call z, tolt_palya
+            call z, tolt_palya          ; a menü
             ld hl, sz_fajl
             jr nz, hiba
             di
             call kep_be
             call jatek_it
             call hg_init
-            jp uj_jatek
+            jp ovl_kezd
 hiba:       call ir
             jr $
 
@@ -84,7 +88,7 @@ ir:         ld c, (hl)
             db 8
             ret
 sz_video:   db 6, "VIDEO:"
-sz_cim:     db .v - $ - 1, "NIGHT LIGHTNING - ENTERPRISE TEST", 13, 10, 10, "LOADING...", 13, 10
+sz_cim:     db .v - $ - 1, "NIGHT LIGHTNING", 13, 10, 10, "LOADING...", 13, 10
 .v:
 sz_kartya:  db .v - $ - 1, "2DFX CARD NEEDED!", 13, 10
 .v:
@@ -330,15 +334,7 @@ kartya_be:  ld e, 1
             ret
 
 ; a sprite-ok állandó adatai: jelzők, szélesség, magasság
-spr_be:     xor a                       ; az előző pályáéi eltűnnek
-.ki:        out (0F8h), a
-            ld b, a
-            xor a
-            out (0F9h), a
-            ld a, b
-            inc a
-            cp 64
-            jr nz, .ki
+spr_be:     call spr_ki                 ; az előző pályáéi eltűnnek
             ld hl, sp_allando
             ld b, 1
             ld d, S_TAJ
@@ -376,6 +372,17 @@ spr_be:     xor a                       ; az előző pályáéi eltűnnek
             djnz .csop
             ld bc, 9
             add hl, bc
+            ret
+; mind a 64 eltűnik
+spr_ki:     xor a
+.k:         out (0F8h), a
+            ld b, a
+            xor a
+            out (0F9h), a
+            ld a, b
+            inc a
+            cp 64
+            jr nz, .k
             ret
 ; L = sprite, D, E = szélesség, magasság
 spr_meret:  ld a, l
@@ -501,13 +508,16 @@ irq_kep:
             jr .s
 .k:         ld (kesz), a
 .vege:      push de
+            ld a, (szun)            ; szünetben néma, és nem lép tovább
+            or a
+            jr nz, .all
             call hg_tick
             di
             ld a, (bem_k)
             or a
             call nz, bem_fogy
             call bem_indit
-            pop de
+.all:       pop de
             pop hl
             pop bc
             pop af
@@ -528,20 +538,52 @@ csapas:     ld sp, verem
             ld hl, palya
             inc (hl)
             ld a, (hl)
-            jr .toltes              ; az utolsó után a befejezés: NIGHT6.DAT
-.elol:      xor a
-            ld (atvitt + 2), a
-            ld a, (palya)
-            ld hl, ovl_ujra
-            or (hl)
-            jr z, uj_jatek          ; az első pálya elölről: nem kell tölteni
-            xor a
-            ld (palya), a
-            di
+            jp tolt_indul             ; az utolsó után a befejezés: NIGHT6.DAT
+.elol:      di                      ; GAME OVER: fehér villanás, mennydörgés, sötét, aztán a ranglista
+            call bem_allj
+            ei
+            call hg_csend
+            ld a, EFF_DORGES
+            call hg_effekt
+            ld a, HANGERO
+            ld (cel_hang), a
             call spr_el
+            call spr_ki
             ld a, 1
             call kep_sotet
-.toltes:    call exos_vissza
+            ld hl, csapas_t
+.vi:        ld a, (hl)
+            inc hl
+            ld b, (hl)
+            inc hl
+            ld (LP_CIM + 4), a
+            ld (LP_CIM + 5), a
+            out (81h), a
+.vv:        halt
+            djnz .vv
+            ld a, (hl)
+            inc a
+            cp 2
+            jr nz, .vi
+            xor a
+            ld (cel_hang), a        ; elhal
+            ld b, 16
+.vh:        halt
+            djnz .vh
+.rang:      ld a, (palya)
+            ld (volt_palya), a
+            ld a, 1
+; a menü; A = 0: címkép, 1: ranglista a játék után
+menube:     di
+            ld sp, verem
+            ld (valasz), a
+            ld a, MENU
+            ld (palya), a
+            call spr_ki
+            ld a, 1
+            call kep_sotet
+; a (palya) fájlja, és indul
+tolt_indul: call exos_vissza
 .t:         call tolt_palya
             jr z, .jo
             ld a, 49h               ; hiba: piros keret, és újra próbálja
@@ -552,25 +594,19 @@ csapas:     ld sp, verem
             jr .t
 .jo:        di
             call jatek_it
-            call spr_el             ; a név eltűnik
-            call ny_varj            ; (a kártya egy képpel később mutatja)
-            call ny_varj
+            call spr_ki             ; a név eltűnik
+            xor a
+            ld (kesz), a
+            ei
+            halt                    ; (a kártya egy képpel később mutatja)
+            halt
             di
             ld a, (palya)
             cp PALYAK
-            jp z, ovl_kezd
+            jp nc, ovl_kezd         ; a befejezés és a menü
 uj_jatek:   di
             ld sp, verem
-            ld a, (elso)
-            or a
-            jr nz, .nem
-            inc a
-            ld (elso), a
-            ld hl, valt
-            ld de, valt_m
-            ld bc, valt_v - valt
-            ldir
-.nem:       ld hl, valt_m
+            ld hl, valt_m
             ld de, valt
             ld bc, valt_v - valt
             ldir
@@ -642,6 +678,9 @@ kor:        ld hl, 0
             call gorget
             call bemenet
             ld (nyers), a
+            ld a, (demo)
+            rlca
+            call c, ovl_demo
             ld a, (allapot)
             or a
             jr z, .j
@@ -659,15 +698,19 @@ kor:        ld hl, 0
             call targy
             call villam
             call vege
+            ld a, (demo)
+            rlca
+            call c, ovl_demoir
             call kep_lista
             ld a, 1
             ld (kesz), a
             call kijelzo_frissit
             ld a, (uj_gomb)
             bit 3, a
-            jr z, kor
-; ESC: vissza a géphez
-            di
+            call nz, szunet
+            jp kor
+; vissza a géphez
+kilep:      di
             call bem_allj
             call hg_init            ; csend
             ld a, 8Fh
@@ -1308,13 +1351,34 @@ F_TERKEP    equ 48
 TERKEP      equ 0
             include "jatek.inc"
             include "adat.inc"
+MENU        equ PALYAK + 1              ; a menü fájlja: NIGHT7.DAT
+csapas_t:   db 0FFh, 4, 0, 3, 0FFh, 3, 0B6h, 2, 0, 9, 0B6h, 2, 0FFh, 2, 0, 70, 1
+; a ranglista: név, pont, pálya (6: végigjátszva), fokozat; a fájlban is így
+SC_DB       equ 8
+SC_MERET    equ 17
+sc_fej:     db "NIGHT LIGHTNING!"
+sc:         db "KKS2003 ", "0500000", 5, 1
+            db "BERY    ", "0350000", 5, 1
+            db "DOBERDO ", "0250000", 4, 1
+            db "FAF     ", "0180000", 3, 1
+            db "ANYSTONE", "0120000", 3, 0
+            db "GECO    ", "0080000", 2, 1
+            db "PZSOLT  ", "0050000", 1, 1
+            db "MIROLI  ", "0020000", 1, 0
+            assert $ - sc == SC_DB * SC_MERET
+utnev:      ds 8, " "               ; az utoljára beírt név
+demo:       db 0                    ; a kihagyott ranglisták száma, 80h: megy a bemutató
+eg_dx:      dw 0
+            include "szunet.inc"
 
-elso:       db 0
 vilagos:    db 0
 hud_lap:    db 0FCh                 ; ide rajzol a műszerfal
 lat_lap:    db 0FCh                 ; ez látszik
 fo_lat:     db 0
-palya:      db 0
+palya:      db MENU
+volt_palya: db 0                    ; a ranglistához: itt ért véget a játék
+sc_volt:    db 0                    ; nem 0: a ranglista már be van olvasva
+valasz:     db 0                    ; a menü: 0: címkép, 1: ranglista a játék után
 atvitt:     ds 3                    ; fegyver, szint, hajók (0: új játék)
 taj_y:      dw 0                    ; a kép teteje a tájban, képpont
 felho_p:    dw 0
@@ -1361,13 +1425,14 @@ ovl_foe:    jp fo_kepe
             ENDIF
 ovl_felho:  dw felhok
 ovl_valt:   dw h_valt
-ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben, újra kell tölteni
+ovl_demo:   jp demo_jatek           ; a bemutató, csak az 1. pályán
+ovl_demoir: jp demo_ir
             include "palya.inc"
             IF RESZ != 4
 fo_ossze:
 .furok:     ret                     ; (itt a teljes rajzok készen vannak a kártyán)
             ENDIF
-            IF RESZ != 6
+            IF RESZ < 6
             include "fonok.inc"
             ENDIF
             IF RESZ == 1
@@ -1382,6 +1447,12 @@ fo_ossze:
             include "palya5.inc"
             ELSEIF RESZ == 6
             include "palya6.inc"
+            ELSEIF RESZ == 7
+            include "menu.inc"
+            ENDIF
+            IF RESZ != 1
+demo_jatek:
+demo_ir:    ret
             ENDIF
 ovl_v:
             assert $ <= 8000h
