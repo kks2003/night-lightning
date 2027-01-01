@@ -354,11 +354,15 @@ def rajzok(n):
     return reszek, lyuk, tomb
 
 
+def tar(n):
+    """a befejezésé (6.) a 3. pálya rétegei után fér el"""
+    return TAR + (n - 1) * TAR_H if n < 6 else 0x790000
+
+
 def tomorit(n, reszek):
     """-> (a tömörített adatok, a kibontás parancsai: 6 bájt darabonként)"""
     zx1 = os.path.join(B, "zx1")
     tomor, bont = b"", b""
-    tar = TAR + (n - 1) * TAR_H
     for cim, d in reszek:
         nev = os.path.join(B, "p%d_%06x" % (n, cim))
         if not (os.path.exists(nev + ".zx1") and open(nev, "rb").read() == d and os.path.getmtime(nev + ".zx1") > os.path.getmtime(os.path.join(HERE, "zx1.c"))):
@@ -368,10 +372,10 @@ def tomorit(n, reszek):
         t, p, c = open(nev + ".zx1", "rb").read(), 0, cim
         while p < len(t):
             h, = struct.unpack_from("<I", t, p)
-            bont += (tar + len(tomor)).to_bytes(3, "little") + c.to_bytes(3, "little")
+            bont += (tar(n) + len(tomor)).to_bytes(3, "little") + c.to_bytes(3, "little")
             tomor += t[p + 4:p + 4 + h]
             p, c = p + 4 + h, c + DARAB
-    assert len(bont) <= 16 * 6 and len(tomor) <= TAR_H, (len(bont) // 6, len(tomor))
+    assert len(bont) <= 16 * 6 and len(tomor) <= (TAR_H if n < 6 else 0x70000), (len(bont) // 6, len(tomor))
     return tomor, bont
 
 
@@ -385,7 +389,7 @@ def fajl(n, ovl, hatter, tomor, bont):
     d = ovl + hatter + (bytes([len(bont) // 6]) + bont).ljust(128, b"\0")
     for i in range(0, len(tomor), 8192):
         t = tomor[i:i + 8192]
-        d += b"\x80" + (TAR + (n - 1) * TAR_H + i).to_bytes(3, "little") + struct.pack("<H", len(t)) + t
+        d += b"\x80" + (tar(n) + i).to_bytes(3, "little") + struct.pack("<H", len(t)) + t
     return d + bytes(6)
 
 

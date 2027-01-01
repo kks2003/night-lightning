@@ -528,10 +528,7 @@ csapas:     ld sp, verem
             ld hl, palya
             inc (hl)
             ld a, (hl)
-            cp PALYAK
-            jr c, .toltes
-            ld (hl), 0              ; (a befejezés helyett)
-            jr .toltes
+            jr .toltes              ; az utolsó után a befejezés: NIGHT6.DAT
 .elol:      xor a
             ld (atvitt + 2), a
             ld a, (palya)
@@ -559,6 +556,9 @@ csapas:     ld sp, verem
             call ny_varj            ; (a kártya egy képpel később mutatja)
             call ny_varj
             di
+            ld a, (palya)
+            cp PALYAK
+            jp z, ovl_kezd
 uj_jatek:   di
             ld sp, verem
             ld a, (elso)
@@ -1367,7 +1367,9 @@ ovl_ujra:   db RESZ != 1            ; nem 0: a pálya változik játék közben,
 fo_ossze:
 .furok:     ret                     ; (itt a teljes rajzok készen vannak a kártyán)
             ENDIF
+            IF RESZ != 6
             include "fonok.inc"
+            ENDIF
             IF RESZ == 1
             include "palya1.inc"
             ELSEIF RESZ == 2
@@ -1378,6 +1380,8 @@ fo_ossze:
             include "palya4.inc"
             ELSEIF RESZ == 5
             include "palya5.inc"
+            ELSEIF RESZ == 6
+            include "palya6.inc"
             ENDIF
 ovl_v:
             assert $ <= 8000h

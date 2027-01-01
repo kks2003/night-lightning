@@ -1,14 +1,13 @@
 # Night Lightning – Enterprise 128 + 2dfx (próba)
 
 Mind az öt pálya (DEAD COLONY, CRYSTAL SHAFTS, METHANE SEA, THE FOUNDRY, THE CORE) a főellenségekkel, zenével, bemondással, kiértékeléssel és a villámmal kettényíló
-pályaváltással. Menü, ranglista és befejezés még nincs: az ötödik után az első jön újra.
+pályaváltással. Utána jön a befejezés a görgetett szöveggel. Menü és ranglista még nincs: a befejezés után elölről indul.
 
-- Kell hozzá: Enterprise 128, 2dfx kártya, és a hét fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`, `NIGHT3.DAT`, `NIGHT4.DAT`, `NIGHT5.DAT`) egy meghajtón.
+- Kell hozzá: Enterprise 128, 2dfx kártya, és a nyolc fájl (`NIGHTEP.COM`, `NIGHTEP.DAT`, `NIGHT1.DAT`, `NIGHT2.DAT`, `NIGHT3.DAT`, `NIGHT4.DAT`, `NIGHT5.DAT`, `NIGHT6.DAT`) egy meghajtón.
 - SD-kártyáról (SDEXT, FAT12-es partíció): `:F:`, aztán `LOAD "NIGHTEP.COM"`.
 - Irányítás: nyilak, WASD vagy joystick; SPACE lövés; CTRL, ALT vagy ENTER Arc; ESC kilép.
 - A 2dfx kártyát Vaczkó Károly készítette.
-- Hátravan: menü, szünet, ranglista, befejezés. A befejezés görgetett szövegében a TVC256K++ kártya (Zoltán Vass) helyére
-  *Károly Vaczkó for creating the 2DFX card* kerül.
+- Hátravan: menü, szünet, ranglista.
 - Fordítás: `python3 ep/build.py` (kell: sjasmplus, gcc, numpy, pillow, scipy) → `ep/build/`.
 
 A táj egyetlen nagy 2dfx sprite, a felhők és a gépek fölötte külön sprite-ok; a műszerfal a NICK 16 színű képe.
@@ -24,4 +23,5 @@ A 2. pálya kristályait a program a kártyán lévő tájból törli ki ([`paly
 tengere külön, 8 fázisban mozgó réteg a táj mögött, a víz alatti búvárgépek e mögött a réteg mögött vannak ([`palya3.inc`](palya3.inc)).
 A 4. pályán a táj mögött 16 soronként egy-egy sáv-sprite mozog (folyó fém, futószalag, prések), a főellenség kalapácsai is sprite-ok
 ([`palya4.inc`](palya4.inc)). Az 5. pálya plazmája, villámkapui és forgó jelei ugyanilyen sávok, a villámoszlop egy sprite
-([`palya5.inc`](palya5.inc)). A pályaváltás: [`nyil.inc`](nyil.inc).
+([`palya5.inc`](palya5.inc)). A befejezés ugyanilyen
+fájl, mint egy pálya: a képei a [`befejezes.py`](befejezes.py)-ban készülnek, a menete a [`palya6.inc`](palya6.inc). A pályaváltás: [`nyil.inc`](nyil.inc).

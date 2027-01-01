@@ -21,6 +21,7 @@ import betu                                     # noqa: E402
 import csempe                                   # noqa: E402
 import hud                                      # noqa: E402
 import palyak                                   # noqa: E402
+import befejezes                                # noqa: E402
 import vilag                                    # noqa: E402
 import zaro                                     # noqa: E402
 from palyak import B, EP, PALYAK, db, ki, nick  # noqa: E402
@@ -201,6 +202,9 @@ k = kivesz(k, "; HL = 2 x 4 csempe: a gömb alatt végig", "; három új őrszem
 k = csere(k, ".nd:        ld de, 8\n", ".nd:        ld de, 1\n")
 k = csere(k, "sz_ures:    ds 8\n", "sz_rajz:    db 0\nsz_ures     equ 0\nsz_villam   equ 1                       ; 1: az előjel, 2, 3: a kisülés\n")
 ki("sziv.inc", k)
+# ---- a befejezés: a robbanások és a Wisp útja ---------------------------------------------------------------------------------
+k = open(os.path.join(PROBA, "vegso.asm"), encoding="utf-8").read()
+ki("vegso.inc", "".join(k[k.index(a):k.index(b)] for a, b in (("; robbanások: tíz sprite", "; A = a kártya képének módja"), ("; a Wisp a THE END előtt", "vs_kov:"))))
 k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
 k = k[k.index("; egy lépés: (ny_e) bájtnyi nyílásról"):]
 k = csere(k, "ny_lep:     ld a, 90h\n            out (2), a\n", "ny_lep:\n")
@@ -223,6 +227,8 @@ ki("adat.inc", "KEZDO_SOR   equ %d\nSOROK       equ %d\nGYOZ_IDO    equ 420\nH_R
 
 with ProcessPoolExecutor(4) as tobb:
     keszek = list(tobb.map(palyak.keszit, range(1, len(PALYAK) + 1)))
+keszek.append((befejezes.hatterek(), *palyak.tomorit(len(PALYAK) + 1, befejezes.rajzok()), befejezes.adat()
+               + "FO_HP0      equ 0\nFO_HP1      equ 0\nFO_HP2      equ 0\nhullamok    equ 0\nfelhok      equ 0\nh_valt      equ 0\nhz_zene     equ hz_szokes\n"))
 kozos = None
 for n, (hatter, tomor, bont, tablak) in enumerate(keszek, 1):
     ki("palya.inc", tablak)
