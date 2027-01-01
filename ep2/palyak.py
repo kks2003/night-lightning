@@ -20,6 +20,7 @@ import vilag2
 import vilag3
 import vilag4
 import vilag5
+import villam
 import zaro
 from domborzat import EJ_FELHO, T
 from grafika import felirat
@@ -41,6 +42,7 @@ NEVEK = [p[5] for p in PALYAK][1:] + [None]              # a pálya végén ezek
 EROK = [foellen.adatok, foellen2.adatok, foellen3.adatok, foellen4.adatok, foellen5.adatok]
 HATTER = 0x0D8000                               # a három háttér, a tájképek között
 TAR, TAR_H = 0x300000, 0xC0000                  # a tömörített adatok a kártyán: pályánként külön helyen, ott is maradnak
+NYILAS = 0x1D8000                               # a pálya végi villám képei, a nappali táj után
 DARAB = 96 * SOR * 8 // 3                       # kicsomagolva ennyi egy darab: legfeljebb 16 kicsomagolás várhat a sorban
 
 # IRGB szín -> Enterprise színindex: 1-7 a világosak, 8-15 a sötétek (FIXBIAS = 0); 0 fekete, 8 átlátszó
@@ -330,6 +332,15 @@ def nevsor(n):
     return b"".join(kartya(q).ljust(256, b"\x88") for q in k)
 
 
+def nevkep(n):
+    """ugyanez egy képben, ahogy a villám mögött látszik: 288 x 47"""
+    o = np.full((47, 144), T, np.uint8)
+    if NEVEK[n - 1]:
+        o[:21, 24:120] = np.hstack(felirat("LEVEL %d" % (n + 1), 2, 8, (15, 14, 6), 96))
+        o[26:] = np.hstack(felirat(NEVEK[n - 1], 1, 8, (15, 11, 3), 144))
+    return np.repeat(o, 2, 1)
+
+
 def rajzok(n):
     """a kártya memóriájába kerülő részek; (a nevek helye páratlan és páros pályán más: a váltás alatt még az előző látszik)"""
     v, f, *_, fe, fj = PALYAK[n - 1]
@@ -354,6 +365,7 @@ def rajzok(n):
     if n == 5:
         reszek += [(VILLAM, villamok()), (SAVOK, magsavok(d)[0])]
     reszek.append((HATTER, b"".join(kartya(k) for k in finom(n))))
+    reszek.append((NYILAS, b"".join(kartya(k) for k in villam.kepek(finom(n)[v.HATTEREK[-1]], nevkep(n)))))
     return reszek, lyuk, tomb
 
 

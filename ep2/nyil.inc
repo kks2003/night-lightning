@@ -1,11 +1,8 @@
 ; ---- a pálya végén: a villám kettévágja a képet, a két fele a műszerfallal együtt szétcsúszik, mögötte a következő pálya neve.
-;      A hátteret a kártya vágja szét: 40 darab 6 soros csík, mindegyik két CROP_BLIT, a vágás széle két-két FILL_RECT. A parancsok
-;      előbb egy listába kerülnek (a puffer szegmens alján), és a képváltás után mennek ki egyben. A műszerfal a NICK képén csúszik.
-;      A név sprite-okból áll
-NY_PUF      equ 0C000h
-NY_DB       equ 40
-NY_BIBOR    equ 58h                     ; SET_COLOR: tinta * 16 + papír
-NY_FEHER    equ 78h
+;      Minden a kártya háttérrétegében van, kész képekből (villam.py): a villám az ágaival, és a háttér két széle a vágás mentén,
+;      rajta az izzással. Rekeszek szétcsúszás közben: 0: a név, 1: a bal fél, 2: a jobb fél, 3-4: a két szélük, 5: vége.
+;      A műszerfal a NICK képén csúszik: a kép kezdőcíme lép, balról a bal fél takarja, ami jobbról átfordul
+NY_BAL      equ 4                       ; a képek száma a kártyán (ny_t)
 spr_el:     ld hl, s_be
             ld b, 16
 .k:         ld (hl), 0
@@ -49,75 +46,102 @@ ny_villan:  ld a, 0FFh
             ld a, 52h
             ld (LP_CIM - 3), a
             ret
-nyilas:     call hg_csend
+; a (ny_varj) még a képváltás előtt visszatérhet: a képváltás utánig vár, hogy a parancsok egy képbe kerüljenek
+ny_utan:    ld bc, 360                  ; 26 órajel: 2,3 ms
+.k:         dec bc
+            ld a, b
+            or c
+            jr nz, .k
+            ret
+nyilas:     ld hl, ny_t                 ; a négy kép
+            ld b, 4
+.d:         push bc
+            ld a, 5Ch                   ; DEFINE_BITMAP
+            out (0F8h), a
+            ld bc, 7 * 256 + 0F9h
+            otir
+            pop bc
+            djnz .d
+            call hg_csend
             ld a, EFF_DORGES
             call hg_effekt
             ld a, HANGERO
             ld (cel_hang), a
             call spr_el
-            ld a, 0FCh                  ; a 2. lapon a NICK képe, a 3.-on a lista
+            ld a, 0FCh                  ; a 2. lapon a NICK képe
             out (0B2h), a
-            ld a, (puffer)
-            out (0B3h), a
             ld a, 1                     ; (a csillanások is eltűnnek)
             call hat_vege
             call ny_villan
-; a villám végigszalad: csíkonként négy rekesz az 1.-től
-            xor a
-            ld (ny_most), a
-            ld (ny_i), a
-            call ny_d8_be
-.v1:        ld ix, NY_PUF
-            ld b, 4
-.v2:        push bc
-            call ny_hely
-            ld a, (ny_i)
-            add a, a
-            add a, a
-            inc a
-            push af
-            ld c, NY_BIBOR
-            call ny_szin
-            ld hl, (ny_el)
-            ld de, -6
-            add hl, de
-            pop af
-            inc a
-            push af
-            ld c, 12
-            call ny_rect
-            pop af
-            inc a
-            push af
-            ld c, NY_FEHER
-            call ny_szin
-            ld de, 3
-            add hl, de
-            pop af
-            inc a
-            push af
-            ld c, 6
-            call ny_rect
-            ld hl, ny_i
-            inc (hl)
-            pop af
-            pop bc
-            djnz .v2
-            inc a
-            call ny_veg
+; a villám végigszalad: képkockánként 40 sorral hosszabb
+            call ny_utan
+            ld a, 2
+            call hat_vege
+            ld a, 40
+.v:         push af
+            call ny_vil
             call ny_varj
-            call ny_ki
-            ld a, (ny_i)
-            cp NY_DB
-            jr nz, .v1
-            call ny_varj
+            call ny_utan
+            pop af
+            add a, 40
+            cp 280 & 255
+            jr nz, .v
             call ny_villan
-; a név tíz sprite-ja, még kikapcsolva; az utolsó pálya után nincs név
-            ld a, (palya)
+            call ny_utan
+            ld hl, 0                    ; utána az ágai villódznak
+            ld (ny_d), hl
+            call ny_szel
+            ld a, 5
+            call hat_vege
+            ld b, 4
+.g:         push bc
+            ld a, b
+            and 1
+            ld a, 240
+            jr nz, .g1
+            xor a
+.g1:        call ny_vil
+            ld a, 2                     ; (a 2. rekesz ilyenkor üres)
+            call ny_ures
+            call ny_varj
+            call ny_utan
+            pop bc
+            djnz .g
+; szétnyílik
+            xor a
+            ld (ny_k), a
+            ld a, 71h                   ; a név
+            out (0F8h), a
+            ld hl, ny_nev
+            ld bc, 5 * 256 + 0F9h
+            otir
+            ld hl, ny_ut
+.l:         ld a, (hl)
+            or a
+            jr z, .kesz
+            push hl
+            ld l, a
+            ld h, 0
+            add hl, hl
+            ld (ny_d), hl
+            call ny_fel
+            call ny_szel
+            call ny_varj
+            call ny_hud
+            call ny_utan
+            pop hl
+            inc hl
+            jr .l
+; a név helyére a tíz sprite-ja kerül: töltés közben ez látszik; az utolsó pálya után nincs név
+.kesz:      ld a, (palya)
             sub PALYAK - 1
-            jr z, .utolso
+            jr z, .b
             ld a, 1
-.utolso:    ld (.egy + 1), a
+.b:         ld b, 10
+            ld hl, s_be
+.b1:        ld (hl), a
+            inc hl
+            djnz .b1
             ld a, (palya)
             rrca
             ld a, 8Ah
@@ -136,50 +160,22 @@ nyilas:     call hg_csend
             djnz .e
             ld hl, s_x
             ld bc, 4 * 256 + 80 + 24
-            ld e, 86 + 21
+            ld e, NY_NY + 21
             call .hely
             ld bc, 6 * 256 + 56 + 24
-            ld e, 112 + 21
+            ld e, NY_NY + 26 + 21
             call .hely
-            xor a
-            ld (ny_e), a
-            ld hl, ny_d
-.l:         ld a, (hl)
-            or a
-            jr z, .kesz
-            ld (ny_most), a
-            push hl
-            call ny_epit
-            ld a, (ny_most)         ; a név részei belülről kifelé, ahogy elférnek
-            ld hl, ny_be
-            ld de, s_be
-            ld b, 10
-.b:         cp (hl)
-            jr c, .n
-            ex de, hl
-.egy:       ld (hl), 1
-            ex de, hl
-.n:         inc hl
-            inc de
-            djnz .b
-            call ny_varj
-            call ny_ki
-            call ny_hud
-            ld a, (ny_most)
-            ld (ny_e), a
-            pop hl
-            inc hl
-            jr .l
-.kesz:      ld b, 24
+            ld b, 24
 .t:         call ny_varj
             djnz .t
+            call hat_ki
             xor a
-            ld (cel_hang), a        ; elhal
+            ld (cel_hang), a            ; elhal
             ld b, 16
 .h:         call ny_varj
             djnz .h
             ld a, 1
-            jp kep_sotet            ; a hátteret így észrevétlenül lehet betölteni
+            jp kep_sotet                ; a hátteret így észrevétlenül lehet betölteni
 ; B sprite egymás mellett C-től, E magasan
 .hely:      ld (hl), c
             push hl
@@ -197,239 +193,173 @@ nyilas:     call hg_csend
             djnz .hely
             ret
 
-; a lista kiírása: parancs, hossz, adat; 0: vége
-ny_ki:      ld hl, NY_PUF
-.k:         ld a, (hl)
-            or a
-            ret z
-            out (0F8h), a
-            inc hl
-            ld b, (hl)
-            inc hl
-            ld c, 0F9h
-            otir
-            jr .k
-ny_d8_be:   ld a, (ny_most)
-            ld l, a
-            ld h, 0
-            add hl, hl
-            add hl, hl
-            add hl, hl
-            ld (ny_d8), hl
+; a villám felső A sora, az 1. rekeszben
+ny_vil:     ld (ny_mag), a
+            ld hl, NY_BW
+            ld (ny_w), hl
+            ld hl, 0
+            ld bc, NY_B0
+            ld de, 1 * 256 + 3
+            call ny_vag
+            ld a, 240
+            ld (ny_mag), a
             ret
-; az (ny_i). csík: a vágás helye (ny_el), a sora a képben (ny_sy) és a kártyán (ny_yl, ny_yh: a felső bitje a helyén)
-ny_hely:    ld a, (ny_i)
+; az A. rekesz üres
+ny_ures:    ld b, a
+            ld a, 60h                   ; NOP
+            out (0F8h), a
+            ld a, b
+            out (0F9h), a
+            ret
+; a háttér két fele, (ny_d) képpontnyira szétcsúszva
+ny_fel:     ld hl, NY_X0                ; bal: a D. képponttól a széléig
+            ld de, (ny_d)
+            or a
+            sbc hl, de
+            call ny_nulla
+            ld hl, (ny_d)
+            ld bc, 0
+            ld a, (hat_most)
+            ld e, a
+            ld d, 1
+            call ny_vag
+            ld a, (ny_d)                ; jobb: a műszerfalig, az 8 képpontonként lép
+            cpl
+            and 7
             ld e, a
             ld d, 0
-            ld c, a
-            add a, a
-            add a, c
-            add a, a
-            ld (ny_sy), a
-            add a, KP_Y
-            ld (ny_yl), a
-            sbc a, a
-            and 8
-            ld (ny_yh), a
-            ld hl, ny_x
+            ld hl, 384 - NY_X1 - 7
             add hl, de
-            ld e, (hl)
-            ld hl, NY_X0
-            add hl, de
-            ld (ny_el), hl
-            ret
-; az egész kép szétvágva, (ny_most) * 8 képpontnyira. Rekeszek: 0-39: bal fél, 40-79: jobb fél, 80: bíbor, 81-160, 161: fehér, 162-241
-ny_epit:    call ny_d8_be
-            ld ix, NY_PUF
-            xor a
-.k:         ld (ny_i), a
-            call ny_hely
-            ld de, (ny_d8)              ; bal: a kép eleje kilóg, tehát a D. képponttól, a szélén kezdve
-            or a
-            sbc hl, de
-            jr nc, .w
-            ld hl, 0
-.w:         ld a, (ny_i)
-            ld bc, 0
-            call ny_blit
-            ld hl, 384                  ; jobb: a vágástól a végéig
-            ld de, (ny_el)
-            or a
-            sbc hl, de
-            push hl
-            ld hl, (ny_el)
-            ld bc, (ny_d8)
+            ld (ny_w), hl
+            ld hl, (ny_d)
+            ld bc, NY_X1
             add hl, bc
             ld b, h
             ld c, l
-            pop hl
-            ld a, (ny_i)
-            add a, NY_DB
-            call ny_blit
-            ld hl, (ny_el)              ; a szélük: kívül bíbor, a vágásnál fehér
-            ld de, (ny_d8)
+            ld hl, NY_X1
+            ld a, (hat_most)
+            ld e, a
+            ld d, 2
+            jr ny_vag
+; a két szélük: a 3. és a 4. rekesz
+ny_szel:    ld hl, NY_X1 - NY_X0
+            ld (ny_w), hl
+            ld hl, (ny_d)
+            ld bc, NY_X0
+            add hl, bc
+            ld b, h
+            ld c, l
+            ld hl, 0
+            ld de, 4 * 256 + NY_BAL + 1
+            call ny_vag
+            ld hl, NY_X0
+            ld de, (ny_d)
             or a
             sbc hl, de
-            ld de, -6
-            add hl, de
-            ld c, 6
-            ld a, (ny_i)
-            add a, 81
-            call ny_rect
-            ld de, 3
-            add hl, de
-            ld c, e
-            ld a, (ny_i)
-            add a, 162
-            call ny_rect
-            ld hl, (ny_el)
-            ld de, (ny_d8)
-            add hl, de
-            ld c, 6
-            ld a, (ny_i)
-            add a, 81 + NY_DB
-            call ny_rect
-            ld c, 3
-            ld a, (ny_i)
-            add a, 162 + NY_DB
-            call ny_rect
-            ld a, (ny_i)
-            inc a
-            cp NY_DB
-            jp nz, .k
-            ld a, 80
-            ld c, NY_BIBOR
-            call ny_szin
-            ld a, 161
-            ld c, NY_FEHER
-            call ny_szin
-            ld a, 242
-; a listába: az A. rekesznél vége, és a listának is
-ny_veg:     ld (ix), 7Fh
-            ld (ix + 1), 1
-            ld (ix + 2), a
-            ld (ix + 3), 0
-            ret
-; A = rekesz, C = a szín
-ny_szin:    ld (ix), 61h
-            ld (ix + 1), 2
-            ld (ix + 2), a
-            ld (ix + 3), c
-            ld bc, 4
-            add ix, bc
-            ret
-; A = rekesz, HL = X a képen belül (negatívnál semmi), C = szélesség; HL marad
-ny_rect:    push hl
-            ld (ix), 67h
-            ld (ix + 1), 6
-            ld (ix + 2), a
-            bit 7, h
-            jr z, .k
-            ld c, 0
-            ld h, c
-            ld l, c
-.k:         ld (ix + 6), c
-            call ny_xh
-            ld (ix + 3), a
-            ld (ix + 4), l
-            ld a, (ny_yl)
-            ld (ix + 5), a
-            ld (ix + 7), 6
-            ld bc, 8
-            add ix, bc
-            pop hl
-            ret
-; HL = X a képen belül -> HL a kártyán, A = a felső bitek bájtja az Y-éval együtt
-ny_xh:      ld bc, KP_X
+            ld b, h
+            ld c, l
+            ld hl, 0
+            jr nc, .k
+            ld hl, NY_X1                ; balra kilóg: a kép eleje kimarad
+            sbc hl, de                  ; (C = 1: eggyel kevesebb, a legszélső oszlop úgyis átlátszó)
+            call ny_nulla
+            ex de, hl
+            ld de, NY_X0
+            or a
+            sbc hl, de
+            ld bc, 0
+.k:         ld de, 3 * 256 + NY_BAL
+; CROP_BLIT, a képernyő tetejétől (ny_w) x (ny_mag) képpont: D = rekesz, E = kép, HL = honnan (X), BC = hová (X a képen belül)
+ny_vag:     ld a, 77h
+            out (0F8h), a
+            ld a, d
+            out (0F9h), a
+            ld a, (ny_w + 1)
+            ld d, a
+            ld a, h                     ; 1, X (2 bit), Y, szélesség (2), magasság
+            add a, a
+            add a, a
+            add a, a
+            or d
+            add a, a
+            or 80h                      ; az átlátszó képpontok kimaradnak
+            out (0F9h), a
+            ld a, l
+            out (0F9h), a
+            xor a
+            out (0F9h), a
+            ld a, (ny_w)
+            out (0F9h), a
+            ld a, (ny_mag)
+            out (0F9h), a
+            ld hl, KP_X
             add hl, bc
             ld a, h
             add a, a
             add a, a
             add a, a
             add a, a
-            ld b, a
-            ld a, (ny_yh)
-            or b
+            out (0F9h), a
+            ld a, l
+            out (0F9h), a
+            ld a, KP_Y
+            out (0F9h), a
+            ld a, e
+            out (0F9h), a
             ret
-; A = rekesz, DE = honnan (X), HL = szélesség, BC = hová (X a képen belül)
-ny_blit:    ld (ix), 77h                ; CROP_BLIT
-            ld (ix + 1), 10
-            ld (ix + 2), a
-            ld a, d
-            add a, a
-            add a, a
-            add a, a
-            or h
-            add a, a
-            ld (ix + 3), a
-            ld (ix + 4), e
-            ld a, (ny_sy)
-            ld (ix + 5), a
-            ld (ix + 6), l
-            ld (ix + 7), 6
-            ld h, b
-            ld l, c
-            call ny_xh
-            ld (ix + 8), a
-            ld (ix + 9), l
-            ld a, (ny_yl)
-            ld (ix + 10), a
-            ld a, (hat_most)
-            ld (ix + 11), a
-            ld bc, 12
-            add ix, bc
+; (ny_w) = HL, ha C = 0; különben 0: semmi sem látszik
+ny_nulla:   jr nc, .k
+            ld hl, 0
+.k:         ld (ny_w), hl
             ret
-; a műszerfal (ny_e)-ről (ny_most) bájtnyira jobbra; 16-nál már kint van
-ny_hud:     ld a, (ny_e)
+; a műszerfal is jobbra csúszik, 8 képpontonként: a NICK képe ennyi bájttal előbbről indul. Ami jobbról kicsúszott, az a következő sor
+; elején jönne elő: törli, amíg a bal fél takarja
+ny_hud:     ld hl, (ny_d)
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            add hl, hl
+            ld a, (ny_k)
+            ld c, a
             cp 16
             ret nc
-            ld c, a
-            ld a, (ny_most)
+            ld a, h
             cp 16
             jr c, .a
             ld a, 16
-.a:         ld b, a
+.a:         ld (ny_k), a
             sub c
             ret z
-            ld (.s1 + 1), a
-            ld (.s2 + 1), a
-            ld a, 16
-            sub b
-            ld (.n1 + 1), a
+            ld b, a                     ; ennyi új oszlop, az első a jobb széltől a C.
+            ld a, (ny_k)
+            and 15
+            neg
+            ld l, a
+            ld h, 0
+            jr z, .c
+            dec h
+.c:         push hl
+            ld de, 64
+.o:         push bc
             ld hl, 8000h + 63
-            ld a, 240
-.sor:       push af
-            push hl
-            ld d, h
-            ld e, l
-.s1:        ld bc, 0
+            ld b, 0
             or a
             sbc hl, bc
-.n1:        ld bc, 0
-            ld a, c
-            or a
-            jr z, .u
-            lddr
-.u:         ex de, hl
-.s2:        ld b, 0
-.z:         ld (hl), 0
-            dec hl
-            djnz .z
+            ld b, 240
+            xor a
+.s:         ld (hl), a
+            add hl, de
+            djnz .s
+            pop bc
+            inc c
+            djnz .o
             pop hl
-            ld bc, 64
-            add hl, bc
-            pop af
-            dec a
-            jr nz, .sor
+            ld (LP_CIM), hl
             ret
-ny_i:       db 0
-ny_el:      dw 0
-ny_d8:      dw 0
-ny_sy:      db 0
-ny_yl:      db 0
-ny_yh:      db 0
-ny_e:       db 0
-ny_most:    db 0
-ny_d:       db 1, 2, 3, 4, 5, 7, 9, 11, 13, 16, 19, 22, 26, 30, 34, 38, 0  ; ennyi * 8 képpontnyira van szét a két fél
-ny_be:      db 16, 11, 11, 16, 22, 16, 11, 11, 16, 22    ; ekkor jelenik meg a LEVEL n és a név egy-egy része
-            include "nyilas.inc"        ; NY_X0, ny_x: csíkonként a vágás helye
+ny_d:       dw 0
+ny_w:       dw 0
+ny_mag:     db 240
+ny_k:       db 0
+ny_nev:     db 0, 80h + high (KP_X + NY_NX) * 16, low (KP_X + NY_NX), KP_Y + NY_NY, 6
+            include "nyilas.inc"        ; NY_X0 .., ny_t: a képek, ny_ut: a fél távok fele, 0-val a végén

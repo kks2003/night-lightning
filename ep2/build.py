@@ -24,6 +24,7 @@ import palyak                                   # noqa: E402
 import befejezes                                # noqa: E402
 import cimlap                                   # noqa: E402
 import vilag                                    # noqa: E402
+import villam                                   # noqa: E402
 import zaro                                     # noqa: E402
 from palyak import B, EP, PALYAK, db, ki, nick  # noqa: E402
 
@@ -206,15 +207,8 @@ ki("sziv.inc", k)
 # ---- a befejezés: a robbanások és a Wisp útja ---------------------------------------------------------------------------------
 k = open(os.path.join(PROBA, "vegso.asm"), encoding="utf-8").read()
 ki("vegso.inc", "".join(k[k.index(a):k.index(b)] for a, b in (("; robbanások: tíz sprite", "; A = a kártya képének módja"), ("; a Wisp a THE END előtt", "vs_kov:"))))
-# ---- a kettényílás: 6 soronként a vágás helye képpontban; a TVC villáma (8 soronként egy bájt), finomabb cikcakkal -----------------------
-k = open(os.path.join(PROBA, "nyilas.asm"), encoding="utf-8").read()
-k = k[k.index("ny_c:"):]
-k = np.array([int(q) for q in re.findall(r"\d+", k[:k.index("assert")])])
-assert len(k) == 30
-k = np.interp(np.arange(40) * 6 + 3, np.arange(30) * 8 + 4, k * 8 + 8) + np.random.RandomState(4).randint(-3, 4, 40)
-k = k.round().astype(int) - 200
-assert k.min() >= 0 and k.max() < 184 - 6
-ki("nyilas.inc", "NY_X0       equ 200\nny_x:\n" + db(k))
+# ---- a kettényílás: a villám képeinek helye és a szétcsúszás menete ----------------------------------------------------------
+ki("nyilas.inc", villam.allandok(palyak.NYILAS))
 
 # ---- a program adatai -----------------------------------------------------------------------------------------------------
 csempe.tvc_bajtok = nick                        # a műszerfal rajzai is a NICK formájában
