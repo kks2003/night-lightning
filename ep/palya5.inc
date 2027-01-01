@@ -157,7 +157,7 @@ fo_mozgo:   ld (iy), S_BOSS2
             cp 240
             jp nc, kov
             ld e, a
-            ld a, 240
+            ld a, 240 + 8               ; (a gömb a rajza aljánál 8 sorral feljebb véget ér)
             sub e                       ; * 16
             ld l, a
             ld h, 0
