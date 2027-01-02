@@ -1,0 +1,62 @@
+NIGHT LIGHTNING - ENTERPRISE 128 + 2DFX - RENDERIDŐ MÉRÉSE OSZCILLOSZKÓPPAL
+
+MIT HASZNÁLJ
+  A tesztváltozatot:  LOAD "F:NIGHTEPT.COM"
+  Mérőpont: RTIME és a mellette lévő GND. Ahogy a kézikönyv írja: 0 V, amíg a
+  kártya rajzol. A 0 V-os szakasz hossza a renderidő, 20 ms-onként ismétlődik.
+  Javaslat: lefutó élre trigger, 2 ms/osztás, negatív impulzusszélesség mérése,
+  MAX statisztikával. A legnagyobb érték a fontos, nem az átlag.
+
+A BECSÜLT IDŐK
+  Nem mért értékek! Emulátorban számoltuk meg, képkockánként hány képpontot kell
+  feldolgoznia a kártyának, és a kézikönyvben közölt, EP-n mért demókból
+  (C1, C9, CD) számoltuk át időre:
+      0,13 ms + háttérkép 9,8 ns/képpont + sprite 30 ns/képpont
+  Az eltérés ettől akár 20-30% is lehet. Éppen erre vagyunk kíváncsiak.
+
+MÉRŐPONTOK, FONTOSSÁGI SORRENDBEN
+                                                          becsült renderidő
+  1. Befejezés: a címképen 6. Kb. 40 mp múlva
+     a felfelé úszó feliratok a csillagos ég előtt.           8,9 ms
+     Az eleje, amíg a Hold nagyban látszik:               7,5-7,8 ms
+     (Végig magától megy, percekig egyenletes.)
+  2. Címkép: betöltés után, gomb nélkül. Áll a kép.       7,7-8,0 ms
+  3. 3. pálya: a címképen 3. A legnehezebb játékrész,
+     végig egyforma: az egész képernyős tenger miatt.     7,0-7,5 ms
+  4. 5. pálya: a címképen 5.
+     Általában 5-6 ms, sok tárgynál csúcsok.           csúcs  7,0 ms
+     A csúcsok: a pálya kb. 5-7., 49. és 78. mp-énél, és
+     a 140. mp körül, a főellenség előtt.
+  5. 4. pálya: a címképen 4.
+     Általában 5 ms, csúcsok a kb. 4., 94. és 120. mp-nél,
+     és a 142. mp körül.                               csúcs  6,9 ms
+  6. 1. és 2. pálya                                    csúcs  4,8 ms
+  7. Főellenségek: a 4. pályáé 3,3-3,5 ms, a többi 2-2,5 ms.
+     Ezek könnyűek, mert a táj addigra kifut a képből.
+
+  Ha kevés az idő: az 1., a 2. és a 3. pont elég.
+
+GOMBOK JÁTÉK KÖZBEN
+  I    sérthetetlen (sötétzöld keret). Ezzel kezdd, nem kell játszani.
+  U    erősebb fegyver, többször nyomva több lövés: nagyobb terhelés.
+       Hozzá tartsd nyomva a tüzet.
+  B    ugrás a pálya végére. A 4. és az 5. pályán rögtön utána is közel
+       csúcsterhelés van, kb. 2 mp-ig (6,5 ms), aztán jön a főellenség.
+  ESC  szünet: megáll a kép, nyugodtan lehet mérni. (A PAUSE felirat maga
+       kb. 0,4-0,8 ms-ot hozzátesz.)
+
+MIRE FIGYELJ
+  - 20 ms alatt van-e mindig. Ha nem, a tesztváltozat nagy villogó
+    felkiáltójelet tesz ki. Az első próbán valódi gépen ez nem jelent meg.
+  - Van-e ritka, egy-egy képkockás kiugrás: ezt a MAX érték mutatja meg,
+    és ezt a becslés sem látja.
+  - TÖLTÉS KÖZBEN NE MÉRJ: a LOADING... alatt a kártya a pálya rajzait
+    csomagolja ki, ilyenkor a rajzolás szünetel, és a jel furcsa lehet.
+
+ELLENŐRZÉS A MÉRÉS ELŐTT
+  A CDh demó (teljes képernyős BLIT) a kézikönyv szerint EP-n 2,22 ms,
+  a C1h (transzformációk nélkül, mind a 64 sprite-tal) 5,81 ms.
+
+AMIT SZÍVESEN VISSZAKAPNÁNK
+  Mérőpontonként a legkisebb és a legnagyobb renderidő, és a kártya
+  firmware-verziója. Egy fotó a szkóp képernyőjéről is sokat segít.
